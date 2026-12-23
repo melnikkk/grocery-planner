@@ -1,7 +1,48 @@
-import { apiErrorSchema, type ApiError } from '@grocery-planner/shared';
+import { createApp } from './app';
+import { ConfigError, loadConfig } from './config';
+import { createDatabase } from './db/client';
+import { createLogger } from './logger';
+import { startServer } from './server';
 
-const notFound: ApiError = apiErrorSchema.parse({
-  error: { code: 'NOT_FOUND', message: 'Not found', details: {} },
-});
+const shutdownTimeoutMs = 10_000;
 
-console.log(notFound.error.message);
+const readConfig = () => {
+  try {
+    return loadConfig(process.env);
+  } catch (error) {
+    console.error(error instanceof ConfigError ? error.message : 'Invalid configuration');
+    return process.exit(1);
+  }
+};
+
+const config = readConfig();
+const logger = createLogger();
+const database = createDatabase({ url: config.DATABASE_URL, logger });
+const server = await startServer(createApp({ config, database, logger }), config.PORT);
+logger.info({ port: server.port }, 'listening');
+
+let shuttingDown = false;
+
+const shutdown = async (signal: string): Promise<void> => {
+  if (shuttingDown) {
+    return;
+  }
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  const { forced } = await server.shutdown(shutdownTimeoutMs);
+  if (forced) {
+    logger.warn('shutdown timed out, open connections were closed');
+  }
+  await database.$client.end();
+  logger.info('shutdown complete');
+  process.exit(forced ? 1 : 0);
+};
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    shutdown(signal).catch((error: unknown) => {
+      logger.error({ err: error }, 'shutdown failed');
+      process.exit(1);
+    });
+  });
+}
