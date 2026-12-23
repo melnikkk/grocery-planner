@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { createApp } from './app';
 import { ConfigError, loadConfig } from './config';
 import { createDatabase } from './db/client';
@@ -18,7 +19,10 @@ const readConfig = () => {
 const config = readConfig();
 const logger = createLogger();
 const database = createDatabase({ url: config.DATABASE_URL, logger });
-const server = await startServer(createApp({ config, database, logger }), config.PORT);
+const webRoot =
+  config.WEB_DIST_DIR ??
+  (config.NODE_ENV === 'production' ? resolve(import.meta.dirname, '../../web/dist') : undefined);
+const server = await startServer(createApp({ config, database, logger, webRoot }), config.PORT);
 logger.info({ port: server.port }, 'listening');
 
 let shuttingDown = false;

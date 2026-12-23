@@ -30,15 +30,21 @@ interface TestAppOptions {
   databaseUrl: string;
   queryTimeoutMs?: number;
   mountRoutes?: (api: Router) => void;
+  webRoot?: string;
 }
 
-export const createTestApp = ({ databaseUrl, queryTimeoutMs, mountRoutes }: TestAppOptions) => {
+export const createTestApp = ({
+  databaseUrl,
+  queryTimeoutMs,
+  mountRoutes,
+  webRoot,
+}: TestAppOptions) => {
   const logs: Array<LogLine> = [];
   const logger = createLogger({
     destination: { write: (line: string) => void logs.push(parseLogLine(line)) },
   });
   const database = createDatabase({ url: databaseUrl, logger, queryTimeoutMs });
   const config: Config = { NODE_ENV: 'test', PORT: 0, DATABASE_URL: databaseUrl };
-  const app = createApp({ config, database, logger }, mountRoutes);
+  const app = createApp({ config, database, logger, webRoot }, mountRoutes);
   return { app, database, logs, close: () => database.$client.end() };
 };
