@@ -23,6 +23,10 @@ const children = [
     stdio: 'inherit',
     detached: true,
   }),
+  spawn('pnpm', ['--filter', '@grocery-planner/web', 'dev'], {
+    stdio: 'inherit',
+    detached: true,
+  }),
 ];
 
 let stopping = false;

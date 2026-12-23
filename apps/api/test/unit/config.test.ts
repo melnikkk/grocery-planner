@@ -20,6 +20,11 @@ const failureOf = (env: NodeJS.ProcessEnv): ConfigError => {
 };
 
 describe('loadConfig', () => {
+  it('reads the optional web directory', () => {
+    expect(loadConfig({ ...valid, WEB_DIST_DIR: '/srv/web' }).WEB_DIST_DIR).toBe('/srv/web');
+    expect(loadConfig(valid).WEB_DIST_DIR).toBeUndefined();
+  });
+
   it('parses a valid environment', () => {
     expect(loadConfig(valid)).toEqual({
       NODE_ENV: 'development',
