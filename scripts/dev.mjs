@@ -37,7 +37,7 @@ let stopping = false;
 const stop = (signal) => {
   stopping = true;
   for (const child of children) {
-    if (child.exitCode === null && child.signalCode === null) {
+    if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
       process.kill(-child.pid, signal);
     }
   }

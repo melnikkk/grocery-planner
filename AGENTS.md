@@ -24,4 +24,4 @@ Read `docs/TECH.md` for the decisions, `docs/TECH_TASKS.md` for the task list an
 | `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                           |
 | `pnpm knip`             | Finds unused files, exports and dependencies                                  |
 | `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests                      |
-| `pnpm e2e`              | Playwright tests (not yet available)                                          |
+| `pnpm e2e`              | Builds the app and runs the Playwright tests on a separate database           |
