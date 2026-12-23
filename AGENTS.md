@@ -1,0 +1,26 @@
+# Agent guide
+
+Read `docs/TECH.md` for the decisions, `docs/TECH_TASKS.md` for the task list and `docs/USER_STORIES.md` for the stories. If they conflict, stop and ask.
+
+## Rules
+
+1. Read the story, its dependencies and `docs/TECH.md`.
+2. Build only that story, adding only the tables and columns it needs.
+3. Write tests for its acceptance criteria.
+4. Generate migrations with drizzle-kit and never edit one that has been applied.
+5. Run `pnpm verify` and `pnpm e2e`, and report failures honestly. Never skip Git hooks or turn off a lint rule to make a check pass.
+6. Use flat branch names such as `us-04-save-recipe`, and one pull request per story.
+7. Write commit messages that describe the change, not the tool that made it.
+8. Never commit secrets, personal data, or the address of the real deployment.
+
+## Commands
+
+| Command        | Does                                                                        |
+| -------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`     | Starts PostgreSQL, applies migrations, runs API and web (not yet available) |
+| `pnpm db:seed` | Creates two households with example data (not yet available)                |
+| `pnpm format`  | Formats all files                                                           |
+| `pnpm lint`    | Runs Oxlint; `pnpm lint:fix` also fixes what it can                         |
+| `pnpm knip`    | Finds unused files, exports and dependencies                                |
+| `pnpm verify`  | Format check, lint, type check, Knip, unit and API tests                    |
+| `pnpm e2e`     | Playwright tests (not yet available)                                        |

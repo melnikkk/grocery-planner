@@ -1,0 +1,30 @@
+{
+  "name": "grocery-planner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test:unit": "pnpm -r --if-present test:unit",
+    "knip": "knip",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test:unit",
+    "prepare": "node scripts/prepare.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "knip": "6.57.0",
+    "lefthook": "2.3.3",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "packageManager": "pnpm@11.29.1"
+}
