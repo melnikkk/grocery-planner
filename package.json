@@ -4,14 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm -r --if-present build",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "typecheck": "pnpm -r --if-present typecheck",
     "test:unit": "pnpm -r --if-present test:unit",
+    "test:api": "pnpm -r --if-present test:api",
+    "db:generate": "pnpm --filter @grocery-planner/api db:generate",
+    "db:migrate": "pnpm --filter @grocery-planner/api db:migrate",
     "knip": "knip",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test:unit",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test:unit && pnpm test:api",
     "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {
