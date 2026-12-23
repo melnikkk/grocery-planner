@@ -2,12 +2,13 @@
 
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
-The project is at the tooling stage: the repository skeleton exists, the apps do not yet.
+The project is at the tooling stage: the API and database base exist, the web app does not yet.
 
 ## Prerequisites
 
 - Node.js 26.13.1 (see `.nvmrc`)
 - pnpm 11.29.1 (pinned by `packageManager`; recent pnpm versions switch to it automatically)
+- Docker with Compose, for the local PostgreSQL
 
 ## Setup
 
@@ -17,17 +18,40 @@ pnpm install
 
 This also installs the Git hooks through Lefthook.
 
+## Run it
+
+```sh
+pnpm dev
+```
+
+On a fresh clone this creates `.env` from `.env.example`, starts PostgreSQL (port 5433, local only), applies migrations and runs the API on http://localhost:3001. Check it with `curl http://localhost:3001/api/health`. Ctrl+C stops the API; the database container keeps running (`docker compose -f compose.dev.yaml down` stops it, add `-v` to delete its data).
+
+The API tests use a separate database, `grocery_planner_test`, which is created and migrated automatically. Set `TEST_DATABASE_URL` to use another PostgreSQL server, for example in CI.
+
+## Production build
+
+```sh
+pnpm build
+```
+
+This bundles the API into `apps/api/dist`. Start it with plain `node apps/api/dist/index.js` and set `NODE_ENV`, `PORT` and `DATABASE_URL`. Apply migrations first with `node apps/api/dist/scripts/migrate.js`; it needs the `apps/api/drizzle` folder next to `dist`, and neither drizzle-kit nor dev dependencies.
+
 ## Commands
 
-| Command             | Does                                                |
-| ------------------- | --------------------------------------------------- |
-| `pnpm format`       | Formats all files with Oxfmt                        |
-| `pnpm format:check` | Checks formatting without changing files            |
-| `pnpm lint`         | Runs Oxlint; `pnpm lint:fix` also fixes what it can |
-| `pnpm typecheck`    | Type-checks every workspace                         |
-| `pnpm test:unit`    | Runs the unit tests                                 |
-| `pnpm knip`         | Finds unused files, exports and dependencies        |
-| `pnpm verify`       | Format check, lint, type check, Knip and unit tests |
+| Command             | Does                                                     |
+| ------------------- | -------------------------------------------------------- |
+| `pnpm dev`          | Starts PostgreSQL, applies migrations, runs the API      |
+| `pnpm build`        | Bundles the API for production                           |
+| `pnpm db:generate`  | Generates a migration from the Drizzle schema            |
+| `pnpm db:migrate`   | Applies migrations to the database in `.env`             |
+| `pnpm format`       | Formats all files with Oxfmt                             |
+| `pnpm format:check` | Checks formatting without changing files                 |
+| `pnpm lint`         | Runs Oxlint; `pnpm lint:fix` also fixes what it can      |
+| `pnpm typecheck`    | Type-checks every workspace                              |
+| `pnpm test:unit`    | Runs the unit tests (no database needed)                 |
+| `pnpm test:api`     | Runs the API tests against PostgreSQL                    |
+| `pnpm knip`         | Finds unused files, exports and dependencies             |
+| `pnpm verify`       | Format check, lint, type check, Knip, unit and API tests |
 
 ## Layout
 

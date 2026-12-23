@@ -89,13 +89,13 @@ This needs your accounts and hardware, so an agent cannot do it alone. It also a
 
 **Done when**
 
-- [ ] `pnpm dev` starts PostgreSQL, applies migrations and runs the API.
-- [ ] `/api/health` succeeds normally and fails when the database is stopped.
-- [ ] A missing environment variable stops startup and is named in the message.
-- [ ] Invalid input and unknown API routes return the shared error format.
-- [ ] Running the tests does not change development data.
-- [ ] An unexpected error returns a request ID that can be found in the logs, without a stack trace.
-- [ ] Stopping the server lets a running request finish.
+- [x] `pnpm dev` starts PostgreSQL, applies migrations and runs the API.
+- [x] `/api/health` succeeds normally and fails when the database is stopped.
+- [x] A missing environment variable stops startup and is named in the message.
+- [x] Invalid input and unknown API routes return the shared error format.
+- [x] Running the tests does not change development data.
+- [x] An unexpected error returns a request ID that can be found in the logs, without a stack trace.
+- [x] Stopping the server lets a running request finish.
 
 ## TT-04: Create the web app base
 

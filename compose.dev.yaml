@@ -1,0 +1,22 @@
+name: grocery-planner
+
+services:
+  postgres:
+    image: postgres:19.0-alpine3.25
+    ports:
+      - '127.0.0.1:5433:5432'
+    environment:
+      POSTGRES_USER: grocery_planner
+      POSTGRES_PASSWORD: grocery_planner
+      POSTGRES_DB: grocery_planner
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U grocery_planner -d grocery_planner']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  postgres-data:
