@@ -6,7 +6,7 @@ Read `docs/TECH.md` for the decisions, `docs/TECH_TASKS.md` for the task list an
 
 1. Read the story, its dependencies and `docs/TECH.md`.
 2. Build only that story, adding only the tables and columns it needs.
-3. Write tests for its acceptance criteria.
+3. Write tests for its acceptance criteria. Put unit tests in a `_tests_` folder next to the files they test, and tests that need PostgreSQL in `apps/api/test/api`.
 4. Generate migrations with drizzle-kit and never edit one that has been applied.
 5. Run `pnpm verify` and `pnpm e2e`, and report failures honestly. Never skip Git hooks or turn off a lint rule to make a check pass.
 6. Use flat branch names such as `us-04-save-recipe`, and one pull request per story.

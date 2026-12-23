@@ -6,7 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { createInterface } from 'node:readline';
 import { afterEach, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@grocery-planner/shared';
-import { startServer } from '../../src/server';
+import { startServer } from '../server';
 import {
   createTestApp,
   parseLogLine,
@@ -14,7 +14,7 @@ import {
   testAuthSecret,
   unreachableDatabaseUrl,
   type LogLine,
-} from '../support/test-app';
+} from '../../test/support/test-app';
 
 const apiDirectory = fileURLToPath(new URL('../..', import.meta.url));
 const cleanups: Array<() => void | Promise<void>> = [];

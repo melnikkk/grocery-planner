@@ -3,8 +3,8 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { apiErrorSchema, healthResponseSchema } from '@grocery-planner/shared';
-import { validate } from '../../src/errors';
-import { createTestApp, unreachableDatabaseUrl } from '../support/test-app';
+import { validate } from '../errors';
+import { createTestApp, unreachableDatabaseUrl } from '../../test/support/test-app';
 
 const mountRoutes = (api: Router): void => {
   api.post('/items', (req, res) => {

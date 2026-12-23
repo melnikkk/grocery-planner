@@ -1,7 +1,7 @@
 import { healthResponseSchema } from '@grocery-planner/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClientError } from './api-client-error';
-import { apiRequest } from './client';
+import { ApiClientError } from '../api-client-error';
+import { apiRequest } from '../client';
 
 const json = (body: unknown, init: ResponseInit = {}): Response =>
   new Response(JSON.stringify(body), {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@grocery-planner/shared';
-import { createTestApp, unreachableDatabaseUrl } from '../support/test-app';
+import { createTestApp, unreachableDatabaseUrl } from '../../test/support/test-app';
 
 const html = 'text/html';
 const indexHtml = '<!doctype html><title>app</title>';

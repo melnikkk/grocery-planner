@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertTestDatabase } from '../support/test-database';
+import { assertTestDatabase } from '../test-database';
 
 const base = 'postgres://u:p@127.0.0.1:5433';
 
