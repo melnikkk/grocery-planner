@@ -111,11 +111,11 @@ This needs your accounts and hardware, so an agent cannot do it alone. It also a
 
 **Done when**
 
-- [ ] `pnpm dev` now also starts the web app, and all tabs work at 360 px wide.
-- [ ] Refreshing a page inside the app does not return 404, in development or in the production build.
-- [ ] Unknown `/api` addresses return a JSON error, not the web page.
+- [x] `pnpm dev` now also starts the web app, and all tabs work at 360 px wide.
+- [x] Refreshing a page inside the app does not return 404, in development or in the production build.
+- [x] Unknown `/api` addresses return a JSON error, not the web page.
 - [ ] The bottom tabs are not covered by the iPhone home indicator.
-- [ ] The production build works with the content security policy and shows no browser console errors.
+- [x] The production build works with the content security policy and shows no browser console errors.
 
 ## TT-05: Add Google sign-in and access control
 
