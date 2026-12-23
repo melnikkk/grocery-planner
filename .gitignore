@@ -11,3 +11,4 @@ test-results/
 *.log
 .pi-tasks/
 .idea/
+.auth/
