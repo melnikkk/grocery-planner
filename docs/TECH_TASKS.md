@@ -170,10 +170,10 @@ This is the technical base for US-01. The screens for viewing, adding and removi
 
 **Done when**
 
-- [ ] `pnpm e2e` passes locally and in CI with no Google account.
+- [x] `pnpm e2e` passes locally and in CI with no Google account.
 - [x] The tests cover sign-in, the three tabs and sign-out.
-- [ ] A failing test makes the pull request check fail and saves a trace.
-- [ ] The checks need no repository secrets.
+- [x] A failing test makes the pull request check fail and saves a trace.
+- [x] The checks need no repository secrets.
 
 ## TT-08: Deploy to the Raspberry Pi
 

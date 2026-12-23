@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Request, RequestHandler, Response } from 'express';
 import type { Config } from './config';
@@ -51,11 +52,34 @@ const createLimiter = ({ rule, applies, keyOf }: LimiterOptions): RequestHandler
     },
   });
 
+const withoutIpv4MappedPrefix = (address: string): string => address.replace(/^::ffff:/i, '');
+
+export const clientAddressOf = (
+  req: { socket: { remoteAddress?: string | undefined }; headers: Request['headers'] },
+  trustedProxy: string | undefined,
+): string => {
+  const peer = req.socket.remoteAddress ?? '';
+  if (trustedProxy === undefined || withoutIpv4MappedPrefix(peer) !== trustedProxy) {
+    return peer;
+  }
+  const forwarded = req.headers['x-forwarded-for'];
+  const nearestHop = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)
+    ?.split(',')
+    .at(-1)
+    ?.trim();
+  return nearestHop !== undefined && isIP(nearestHop) !== 0 ? nearestHop : peer;
+};
+
 export const signInRateLimit = (
   rule: RateLimitRule,
   applies: (req: Request) => boolean,
+  trustedProxy?: string,
 ): RequestHandler =>
-  createLimiter({ rule, applies, keyOf: (req) => ipKeyGenerator(req.socket.remoteAddress ?? '') });
+  createLimiter({
+    rule,
+    applies,
+    keyOf: (req) => ipKeyGenerator(clientAddressOf(req, trustedProxy)),
+  });
 
 export const writeRateLimit = (
   rule: RateLimitRule,

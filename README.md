@@ -70,6 +70,10 @@ pnpm build
 
 This bundles the API into `apps/api/dist` and the web app into `apps/web/dist`. Start it with plain `node apps/api/dist/index.js` and set `NODE_ENV`, `PORT`, `DATABASE_URL`, `APP_ORIGIN`, `BETTER_AUTH_SECRET`, `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. With `NODE_ENV=production` the API also serves the web app from `apps/web/dist`; set `WEB_DIST_DIR` to serve it from another directory. Apply migrations first with `node apps/api/dist/scripts/migrate.js`; it needs the `apps/api/drizzle` folder next to `dist`, and neither drizzle-kit nor dev dependencies.
 
+## Deploying
+
+The `Dockerfile` builds the production image and `deploy/` holds the Compose file, deploy and backup scripts. See [deploy/README.md](deploy/README.md). Set `TRUSTED_PROXY_ADDRESS` to the one proxy address whose `X-Forwarded-For` header the sign-in limit may trust; it is off by default.
+
 ## Commands
 
 | Command                 | Does                                                                |

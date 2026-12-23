@@ -12,3 +12,5 @@ test-results/
 .pi-tasks/
 .idea/
 .auth/
+deploy/release.env*
+deploy/.deploy.lock

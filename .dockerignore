@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+.git
+.github
+.idea
+.pi-tasks
+.env
+.env.*
+docs
+deploy
+e2e/*
+!e2e/package.json
+**/coverage
+**/*.log
+**/*.tsbuildinfo
