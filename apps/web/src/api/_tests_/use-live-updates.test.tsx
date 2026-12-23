@@ -6,13 +6,14 @@ import { SessionGate } from '../../auth/session-gate';
 import { sessionQueryKey } from '../../auth/session-queries';
 import { FakeEventSource } from '../../test-support/fake-event-source';
 import { LiveUpdates } from '../live-updates';
+import { retryDelayMs } from '../live-connection';
 import { queryKeys } from '../query-keys';
-import { retryDelayMs, useLiveUpdates } from '../use-live-updates';
+import { useLiveUpdates } from '../use-live-updates';
 
 const menuId = '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 
 const Probe = ({ load }: { load: () => Promise<string> }) => {
-  useQuery({ queryKey: queryKeys.menus(), queryFn: load });
+  useQuery({ queryKey: queryKeys.topic('menus'), queryFn: load });
   return null;
 };
 

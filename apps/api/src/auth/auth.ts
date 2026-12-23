@@ -41,8 +41,7 @@ const refuse = (logger: Logger, code: string, message: string): never => {
 export const createAuth = ({ config, database, logger }: AuthDependencies) => {
   const authLogger = logger.child({ component: 'auth' });
   const secureCookies = new URL(config.APP_ORIGIN).protocol === 'https:';
-  const googleConfigured =
-    config.GOOGLE_CLIENT_ID !== undefined && config.GOOGLE_CLIENT_SECRET !== undefined;
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = config;
 
   return betterAuth({
     appName: 'Grocery Planner',
@@ -56,17 +55,18 @@ export const createAuth = ({ config, database, logger }: AuthDependencies) => {
       transaction: true,
     }),
     emailAndPassword: { enabled: config.AUTH_MODE === 'test', disableSignUp: true },
-    socialProviders: googleConfigured
-      ? {
-          google: {
-            clientId: config.GOOGLE_CLIENT_ID ?? '',
-            clientSecret: config.GOOGLE_CLIENT_SECRET ?? '',
-            prompt: 'select_account',
-            includeGrantedScopes: false,
-            overrideUserInfoOnSignIn: true,
-          },
-        }
-      : {},
+    socialProviders:
+      clientId !== undefined && clientSecret !== undefined
+        ? {
+            google: {
+              clientId,
+              clientSecret,
+              prompt: 'select_account',
+              includeGrantedScopes: false,
+              overrideUserInfoOnSignIn: true,
+            },
+          }
+        : {},
     account: {
       storeStateStrategy: 'cookie',
       accountLinking: { enabled: false },

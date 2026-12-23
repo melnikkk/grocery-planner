@@ -3,6 +3,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Request, RequestHandler, Response } from 'express';
 import type { Config } from './config';
 import { AppError } from './errors';
+import { isStateChanging } from './http-middleware';
 
 export interface RateLimitRule {
   limit: number;
@@ -21,10 +22,6 @@ export const rateLimitsFromConfig = (config: Config): RateLimits => ({
   signIn: { limit: config.SIGN_IN_RATE_LIMIT_MAX ?? defaultSignInAttempts, windowMs: 15 * 60_000 },
   write: { limit: config.WRITE_RATE_LIMIT_MAX ?? defaultWritesPerWindow, windowMs: 60_000 },
 });
-
-const stateChangingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-
-const isWrite = (req: Pick<Request, 'method'>): boolean => stateChangingMethods.has(req.method);
 
 interface LimiterOptions {
   rule: RateLimitRule;
@@ -84,4 +81,5 @@ export const signInRateLimit = (
 export const writeRateLimit = (
   rule: RateLimitRule,
   userIdOf: (res: Response) => string,
-): RequestHandler => createLimiter({ rule, applies: isWrite, keyOf: (_req, res) => userIdOf(res) });
+): RequestHandler =>
+  createLimiter({ rule, applies: isStateChanging, keyOf: (_req, res) => userIdOf(res) });

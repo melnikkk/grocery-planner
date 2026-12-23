@@ -247,14 +247,14 @@ describe('event bus', () => {
     const bus = createEventBus({ pingIntervalMs: 1_000 });
     const one = fakeStream();
     const two = fakeStream();
-    const disconnectOne = bus.connect(owner, one.stream, () => undefined);
-    bus.connect({ ...owner, userId: 'u2' }, two.stream, () => undefined);
+    const disconnectOne = bus.connect(owner, one.stream);
+    bus.connect({ ...owner, userId: 'u2' }, two.stream);
     expect(vi.getTimerCount()).toBe(1);
 
     vi.advanceTimersByTime(2_000);
 
-    expect(one.written).toHaveLength(3);
-    expect(two.written).toHaveLength(3);
+    expect(one.written).toHaveLength(2);
+    expect(two.written).toHaveLength(2);
     disconnectOne?.();
     bus.closeAll();
     expect(vi.getTimerCount()).toBe(0);
@@ -266,9 +266,9 @@ describe('event bus', () => {
     const healthy = fakeStream();
     const broken = fakeStream({ fail: true });
     const slow = fakeStream({ writableLength: 1_000 });
-    bus.connect({ ...owner, userId: 'a' }, healthy.stream, () => undefined);
-    bus.connect({ ...owner, userId: 'b' }, broken.stream, () => undefined);
-    bus.connect({ ...owner, userId: 'c' }, slow.stream, () => undefined);
+    bus.connect({ ...owner, userId: 'a' }, healthy.stream);
+    bus.connect({ ...owner, userId: 'b' }, broken.stream);
+    bus.connect({ ...owner, userId: 'c' }, slow.stream);
 
     expect(() => {
       bus.publish('h1', { topic: 'stores' });

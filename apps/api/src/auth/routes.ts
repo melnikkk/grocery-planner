@@ -4,9 +4,8 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { z } from 'zod';
 import { AppError } from '../errors';
 import type { Config } from '../config';
+import { maxBodyBytes } from '../http-middleware';
 import type { Auth } from './auth';
-
-const maxBodyBytes = 100 * 1024;
 
 const allowedEndpoints = (config: Config): ReadonlySet<string> =>
   new Set([
@@ -57,12 +56,11 @@ const toWebRequest = async (req: Request, origin: string): Promise<globalThis.Re
 
 const authErrorSchema = z.object({ code: z.string().min(1), message: z.string().min(1) });
 
-const sendErrorInSharedShape = async (res: Response, response: globalThis.Response) => {
+const toAppError = async (response: globalThis.Response): Promise<AppError> => {
   const parsed = authErrorSchema.safeParse(await response.json().catch(() => undefined));
   const code = parsed.success ? parsed.data.code : 'AUTH_ERROR';
   const message = parsed.success ? parsed.data.message : 'The request was refused';
-  copyCookies(res, response);
-  res.status(response.status).json({ error: { code, message, details: {} } });
+  return new AppError(response.status, code, message);
 };
 
 const withoutSessionToken = (body: unknown): unknown => {
@@ -112,8 +110,8 @@ const authHandler = (
       onSignedOut(session.session.id);
     }
     if (response.status >= 400) {
-      await sendErrorInSharedShape(res, response);
-      return;
+      copyCookies(res, response);
+      throw await toAppError(response);
     }
     copyHeaders(res, response);
     res.status(response.status);

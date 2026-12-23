@@ -1,23 +1,15 @@
 import { resolve } from 'node:path';
 import { createApp } from './app';
-import { ConfigError, loadConfig } from './config';
+import { loadConfig } from './config';
 import { createDatabase } from './db/client';
 import { createEventBus } from './events/event-bus';
+import { configOrExit } from './exit';
 import { createLogger } from './logger';
 import { startServer } from './server';
 
 const shutdownTimeoutMs = 10_000;
 
-const readConfig = () => {
-  try {
-    return loadConfig(process.env);
-  } catch (error) {
-    console.error(error instanceof ConfigError ? error.message : 'Invalid configuration');
-    return process.exit(1);
-  }
-};
-
-const config = readConfig();
+const config = configOrExit(loadConfig);
 const logger = createLogger();
 const events = createEventBus();
 const database = createDatabase({ url: config.DATABASE_URL, logger });

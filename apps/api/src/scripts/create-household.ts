@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
-import { ConfigError, loadDatabaseUrl } from '../config';
+import { loadDatabaseUrl } from '../config';
 import { createDatabase } from '../db/client';
+import { configOrExit, exitWith } from '../exit';
 import {
   createHousehold,
   createHouseholdInputSchema,
@@ -10,11 +11,6 @@ import { createLogger } from '../logger';
 
 const usage =
   'Usage: household:create --name "<household name>" --email "<first member email>" --time-zone "<IANA time zone>"';
-
-const fail = (message: string): never => {
-  console.error(message);
-  return process.exit(1);
-};
 
 const { values } = (() => {
   try {
@@ -27,7 +23,7 @@ const { values } = (() => {
       strict: true,
     });
   } catch {
-    return fail(usage);
+    return exitWith(usage);
   }
 })();
 
@@ -45,25 +41,18 @@ if (!parsed.success) {
   const problems = parsed.error.issues.map(
     (issue) => `${flags[String(issue.path[0])] ?? 'input'}: ${issue.message}`,
   );
-  fail(`${problems.join('\n')}\n${usage}`);
+  exitWith(`${problems.join('\n')}\n${usage}`);
 }
 
-const databaseUrl = (() => {
-  try {
-    return loadDatabaseUrl(process.env);
-  } catch (error) {
-    return fail(error instanceof ConfigError ? error.message : 'Invalid configuration');
-  }
-})();
-
-const database = createDatabase({ url: databaseUrl, logger: createLogger({ level: 'silent' }) });
+const database = createDatabase({
+  url: configOrExit(loadDatabaseUrl),
+  logger: createLogger({ level: 'silent' }),
+});
 try {
-  if (parsed.success) {
-    const { id } = await createHousehold(database, parsed.data);
-    console.log(`Created household ${id}`);
-  }
+  const { id } = await createHousehold(database, parsed.data);
+  console.log(`Created household ${id}`);
 } catch (error) {
-  fail(
+  exitWith(
     error instanceof EmailAlreadyUsedError
       ? error.message
       : 'Could not create the household. Check that the database is reachable and migrated.',

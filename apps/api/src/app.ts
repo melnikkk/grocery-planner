@@ -11,7 +11,7 @@ import { createErrorHandler, notFoundHandler } from './errors';
 import { healthRoutes } from './features/health/routes';
 import { meRoutes } from './features/me/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
-import { requestContext, requireJsonForWrites } from './http-middleware';
+import { maxBodyBytes, requestContext, requireJsonForWrites } from './http-middleware';
 import type { Logger } from './logger';
 import {
   rateLimitsFromConfig,
@@ -34,8 +34,6 @@ export interface AppRoutes {
   mountPublic?: (api: Router) => void;
   mountProtected?: (api: Router) => void;
 }
-
-const bodyLimit = '100kb';
 
 export const createApp = (
   {
@@ -85,7 +83,7 @@ export const createApp = (
       events.closeSession(sessionId);
     }),
   );
-  api.use(express.json({ limit: bodyLimit }));
+  api.use(express.json({ limit: maxBodyBytes }));
 
   api.use(healthRoutes(database, logger));
   api.use(signInOptionsRoutes(config));

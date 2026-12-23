@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { AppError } from './errors';
 import type { Logger } from './logger';
 
@@ -33,14 +33,17 @@ export const requestContext =
     next();
   };
 
+export const maxBodyBytes = 100 * 1024;
+
 const stateChangingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export const isStateChanging = ({ method }: Pick<Request, 'method'>): boolean =>
+  stateChangingMethods.has(method);
+
 const jsonContentType = /^application\/json\s*(;|$)/i;
 
 export const requireJsonForWrites: RequestHandler = (req, _res, next) => {
-  if (
-    stateChangingMethods.has(req.method) &&
-    !jsonContentType.test(req.headers['content-type'] ?? '')
-  ) {
+  if (isStateChanging(req) && !jsonContentType.test(req.headers['content-type'] ?? '')) {
     next(
       new AppError(
         415,

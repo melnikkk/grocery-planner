@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { signOut as requestSignOut } from './auth-api';
 import { SessionContext, type SessionValue } from './session-context';
 import { LoadingScreen, NotAMemberScreen, UnreachableScreen } from './session-problem-screens';
 import { clearUserData, fetchSession, sessionQueryKey } from './session-queries';
 import { SignInScreen } from './sign-in-screen';
+import { useSignOutAction } from './use-sign-out-action';
 
 interface SessionGateProps {
   children: ReactNode;
@@ -18,7 +19,6 @@ export const SessionGate = ({ children }: SessionGateProps) => {
     retry: false,
   });
   const { data: state, refetch } = session;
-  const [signOutFailed, setSignOutFailed] = useState(false);
   const hasAccess = state?.kind === 'member';
 
   useEffect(() => {
@@ -27,14 +27,12 @@ export const SessionGate = ({ children }: SessionGateProps) => {
     }
   }, [state, hasAccess, queryClient]);
 
-  const signOut = useMemo(
-    () => async (): Promise<void> => {
-      await requestSignOut();
-      clearUserData(queryClient);
-      await refetch();
-    },
-    [queryClient, refetch],
-  );
+  const signOut = useCallback(async (): Promise<void> => {
+    await requestSignOut();
+    clearUserData(queryClient);
+    await refetch();
+  }, [queryClient, refetch]);
+  const signOutAction = useSignOutAction(signOut);
 
   const value = useMemo<SessionValue | undefined>(
     () => (state?.kind === 'member' ? { me: state.me, signOut } : undefined),
@@ -50,13 +48,8 @@ export const SessionGate = ({ children }: SessionGateProps) => {
   if (state?.kind === 'not-a-member') {
     return (
       <NotAMemberScreen
-        signOutFailed={signOutFailed}
-        onSignOut={() => {
-          setSignOutFailed(false);
-          signOut().catch(() => {
-            setSignOutFailed(true);
-          });
-        }}
+        signOutFailed={signOutAction.failed}
+        onSignOut={signOutAction.run}
         onCheckAgain={() => void refetch()}
       />
     );

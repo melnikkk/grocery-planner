@@ -14,11 +14,7 @@ interface StreamOwner {
 }
 
 export interface EventBus {
-  connect: (
-    owner: StreamOwner,
-    stream: EventStream,
-    onAccepted: () => void,
-  ) => (() => void) | undefined;
+  connect: (owner: StreamOwner, stream: EventStream) => (() => void) | undefined;
   publish: (householdId: string, event: ChangedEvent) => void;
   closeUser: (userId: string) => void;
   closeSession: (sessionId: string) => void;
@@ -36,46 +32,22 @@ interface Connection extends StreamOwner {
   stream: EventStream;
 }
 
-const pingFrame = 'event: ping\ndata: {}\n\n';
-
-const addTo = <Key>(index: Map<Key, Set<Connection>>, key: Key, connection: Connection): void => {
-  const set = index.get(key) ?? new Set<Connection>();
-  set.add(connection);
-  index.set(key, set);
-};
-
-const removeFrom = <Key>(
-  index: Map<Key, Set<Connection>>,
-  key: Key,
-  connection: Connection,
-): void => {
-  const set = index.get(key);
-  set?.delete(connection);
-  if (set?.size === 0) {
-    index.delete(key);
-  }
-};
+export const pingFrame = 'event: ping\ndata: {}\n\n';
 
 export const createEventBus = ({
   pingIntervalMs = 15_000,
   maxConnectionsPerUser = 10,
   maxBufferedBytes = 16 * 1024,
 }: EventBusOptions = {}): EventBus => {
-  const byHousehold = new Map<string, Set<Connection>>();
-  const byUser = new Map<string, Set<Connection>>();
-  const bySession = new Map<string, Set<Connection>>();
-  let total = 0;
+  const connections = new Set<Connection>();
   let timer: NodeJS.Timeout | undefined;
 
+  const userConnections = (userId: string): Array<Connection> =>
+    [...connections].filter((connection) => connection.userId === userId);
+
   const remove = (connection: Connection): void => {
-    if (!byUser.get(connection.userId)?.has(connection)) {
-      return;
-    }
-    removeFrom(byHousehold, connection.householdId, connection);
-    removeFrom(byUser, connection.userId, connection);
-    removeFrom(bySession, connection.sessionId, connection);
-    total -= 1;
-    if (total === 0 && timer !== undefined) {
+    connections.delete(connection);
+    if (connections.size === 0) {
       clearInterval(timer);
       timer = undefined;
     }
@@ -110,57 +82,41 @@ export const createEventBus = ({
     }
   };
 
-  const closeAllIn = (connections: Set<Connection> | undefined): void => {
-    for (const connection of connections ?? []) {
-      finish(connection);
-    }
-  };
-
   const ping = (): void => {
-    for (const connections of byUser.values()) {
-      for (const connection of connections) {
-        send(connection, pingFrame);
-      }
+    for (const connection of connections) {
+      send(connection, pingFrame);
     }
   };
 
   return {
-    connect: (owner, stream, onAccepted) => {
-      if ((byUser.get(owner.userId)?.size ?? 0) >= maxConnectionsPerUser) {
+    connect: (owner, stream) => {
+      if (userConnections(owner.userId).length >= maxConnectionsPerUser) {
         return undefined;
       }
       const connection: Connection = { ...owner, stream };
-      addTo(byHousehold, owner.householdId, connection);
-      addTo(byUser, owner.userId, connection);
-      addTo(bySession, owner.sessionId, connection);
-      total += 1;
-      if (timer === undefined) {
-        timer = setInterval(ping, pingIntervalMs);
-        timer.unref();
-      }
-      onAccepted();
-      send(connection, pingFrame);
+      connections.add(connection);
+      timer ??= setInterval(ping, pingIntervalMs).unref();
       return () => {
         remove(connection);
       };
     },
     publish: (householdId, event) => {
       const frame = `event: changed\ndata: ${JSON.stringify(event)}\n\n`;
-      for (const connection of byHousehold.get(householdId) ?? []) {
-        send(connection, frame);
+      for (const connection of connections) {
+        if (connection.householdId === householdId) {
+          send(connection, frame);
+        }
       }
     },
     closeUser: (userId) => {
-      closeAllIn(byUser.get(userId));
+      userConnections(userId).forEach(finish);
     },
     closeSession: (sessionId) => {
-      closeAllIn(bySession.get(sessionId));
+      [...connections].filter((connection) => connection.sessionId === sessionId).forEach(finish);
     },
     closeAll: () => {
-      for (const connections of byUser.values()) {
-        closeAllIn(connections);
-      }
+      [...connections].forEach(finish);
     },
-    connectionCount: () => total,
+    connectionCount: () => connections.size,
   };
 };

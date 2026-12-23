@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clientAddressOf } from '../rate-limit';
+import { inSequence } from '../in-sequence';
 import { createTestApp, testAppOrigin, unreachableDatabaseUrl } from '../../test/support/test-app';
 
 const requestFrom = (peer: string, forwarded?: string | Array<string>) => ({
@@ -45,18 +46,29 @@ describe('clientAddressOf', () => {
   });
 });
 
+const attempt = (app: Parameters<typeof request>[0], forwarded: string) =>
+  request(app)
+    .post('/api/auth/sign-in/email')
+    .set({ Origin: testAppOrigin, 'X-Forwarded-For': forwarded })
+    .send({ email: 'someone@example.com', password: 'wrong' });
+
+const attemptsLimited = async (
+  app: Parameters<typeof request>[0],
+  clients: ReadonlyArray<string>,
+): Promise<Array<boolean>> => {
+  const limited: Array<boolean> = [];
+  await inSequence(clients, async (client) => {
+    limited.push((await attempt(app, client)).status === 429);
+  });
+  return limited;
+};
+
 describe('sign-in limit with a trusted proxy', () => {
   const open: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
     await Promise.all(open.splice(0).map((close) => close()));
   });
-
-  const attempt = (app: Parameters<typeof request>[0], forwarded: string) =>
-    request(app)
-      .post('/api/auth/sign-in/email')
-      .set({ Origin: testAppOrigin, 'X-Forwarded-For': forwarded })
-      .send({ email: 'someone@example.com', password: 'wrong' });
 
   const setup = async (trustedProxy: string | undefined) => {
     const testApp = createTestApp({
@@ -73,28 +85,24 @@ describe('sign-in limit with a trusted proxy', () => {
 
   it('counts each forwarded client separately when the sender is trusted', async () => {
     const app = await setup('127.0.0.1');
-    const statuses: Array<number> = [];
-    for (const client of ['203.0.113.1', '203.0.113.1', '203.0.113.1', '203.0.113.2']) {
-      statuses.push((await attempt(app, client)).status);
-    }
-    expect(statuses.map((status) => status === 429)).toEqual([false, false, true, false]);
+    const limited = await attemptsLimited(app, [
+      '203.0.113.1',
+      '203.0.113.1',
+      '203.0.113.1',
+      '203.0.113.2',
+    ]);
+    expect(limited).toEqual([false, false, true, false]);
   });
 
   it('counts one client by default, whatever the header says', async () => {
     const app = await setup(undefined);
-    const statuses: Array<number> = [];
-    for (const client of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
-      statuses.push((await attempt(app, client)).status);
-    }
-    expect(statuses.map((status) => status === 429)).toEqual([false, false, true]);
+    const limited = await attemptsLimited(app, ['203.0.113.1', '203.0.113.2', '203.0.113.3']);
+    expect(limited).toEqual([false, false, true]);
   });
 
   it('does not let an untrusted sender spread attempts with a forged header', async () => {
     const app = await setup('172.30.0.1');
-    const statuses: Array<number> = [];
-    for (const client of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
-      statuses.push((await attempt(app, client)).status);
-    }
-    expect(statuses.map((status) => status === 429)).toEqual([false, false, true]);
+    const limited = await attemptsLimited(app, ['203.0.113.1', '203.0.113.2', '203.0.113.3']);
+    expect(limited).toEqual([false, false, true]);
   });
 });
