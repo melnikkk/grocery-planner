@@ -9,6 +9,11 @@ pre-commit:
       run: pnpm exec oxfmt --write --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
+commit-msg:
+  commands:
+    message:
+      run: node scripts/check-commit-message.mjs {1}
+
 pre-push:
   commands:
     typecheck:
