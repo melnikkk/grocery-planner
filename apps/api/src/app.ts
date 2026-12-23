@@ -80,7 +80,7 @@ export const createApp = (
   api.use(requireJsonForWrites);
   api.use(
     '/auth',
-    signInRateLimit(rateLimits.signIn, isSignInAttempt),
+    signInRateLimit(rateLimits.signIn, isSignInAttempt, config.TRUSTED_PROXY_ADDRESS),
     authRoutes(auth, config, (sessionId) => {
       events.closeSession(sessionId);
     }),

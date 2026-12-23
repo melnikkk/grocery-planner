@@ -508,6 +508,7 @@ A nightly `pg_dump` is copied off the Pi and kept for 14 days.
 | `BETTER_AUTH_SECRET`                       | Long random value, different in each environment |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud                                |
 | `AUTH_MODE`                                | `google` or `test`                               |
+| `TRUSTED_PROXY_ADDRESS`                    | The only sender whose forwarded address counts   |
 
 ### Moving to Railway
 

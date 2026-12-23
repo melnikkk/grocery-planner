@@ -18,6 +18,8 @@ const databaseShape = { DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) };
 const optionalWhenBlank = <Schema extends z.ZodType>(schema: Schema) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
+const ipAddress = z.union([z.ipv4(), z.ipv6()]);
+
 const positiveInteger = z.coerce.number().int().min(1);
 
 const configSchema = z
@@ -33,6 +35,7 @@ const configSchema = z
     GOOGLE_CLIENT_SECRET: optionalWhenBlank(z.string().min(1)),
     SIGN_IN_RATE_LIMIT_MAX: optionalWhenBlank(positiveInteger),
     WRITE_RATE_LIMIT_MAX: optionalWhenBlank(positiveInteger),
+    TRUSTED_PROXY_ADDRESS: optionalWhenBlank(ipAddress),
   })
   .superRefine((config, context) => {
     const reject = (path: keyof typeof config, message: string): void => {

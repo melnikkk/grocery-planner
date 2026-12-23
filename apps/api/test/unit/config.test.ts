@@ -86,6 +86,19 @@ describe('loadConfig', () => {
     ]);
   });
 
+  it('reads the optional trusted proxy address and rejects anything but an IP address', () => {
+    expect(loadConfig(valid).TRUSTED_PROXY_ADDRESS).toBeUndefined();
+    expect(
+      loadConfig({ ...valid, TRUSTED_PROXY_ADDRESS: '' }).TRUSTED_PROXY_ADDRESS,
+    ).toBeUndefined();
+    expect(
+      loadConfig({ ...valid, TRUSTED_PROXY_ADDRESS: '172.30.0.1' }).TRUSTED_PROXY_ADDRESS,
+    ).toBe('172.30.0.1');
+    expect(failureOf({ ...valid, TRUSTED_PROXY_ADDRESS: 'proxy.local' }).variables).toEqual([
+      'TRUSTED_PROXY_ADDRESS (invalid)',
+    ]);
+  });
+
   it('normalises the app origin and rejects anything but an origin', () => {
     expect(loadConfig({ ...valid, APP_ORIGIN: 'http://localhost:5173/' }).APP_ORIGIN).toBe(
       'http://localhost:5173',
