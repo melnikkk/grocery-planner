@@ -5,6 +5,8 @@ import { createAuth } from './auth/auth';
 import { authRoutes, isSignInAttempt } from './auth/routes';
 import type { Config } from './config';
 import type { Database } from './db/client';
+import { eventRoutes } from './events/routes';
+import type { EventBus } from './events/event-bus';
 import { createErrorHandler, notFoundHandler } from './errors';
 import { healthRoutes } from './features/health/routes';
 import { meRoutes } from './features/me/routes';
@@ -23,6 +25,7 @@ export interface AppDependencies {
   config: Config;
   database: Database;
   logger: Logger;
+  events: EventBus;
   webRoot?: string;
   rateLimits?: RateLimits;
 }
@@ -35,7 +38,14 @@ export interface AppRoutes {
 const bodyLimit = '100kb';
 
 export const createApp = (
-  { config, database, logger, webRoot, rateLimits = rateLimitsFromConfig(config) }: AppDependencies,
+  {
+    config,
+    database,
+    logger,
+    events,
+    webRoot,
+    rateLimits = rateLimitsFromConfig(config),
+  }: AppDependencies,
   { mountPublic, mountProtected }: AppRoutes = {},
 ): Express => {
   const app = express();
@@ -68,7 +78,13 @@ export const createApp = (
     next();
   });
   api.use(requireJsonForWrites);
-  api.use('/auth', signInRateLimit(rateLimits.signIn, isSignInAttempt), authRoutes(auth, config));
+  api.use(
+    '/auth',
+    signInRateLimit(rateLimits.signIn, isSignInAttempt),
+    authRoutes(auth, config, (sessionId) => {
+      events.closeSession(sessionId);
+    }),
+  );
   api.use(express.json({ limit: bodyLimit }));
 
   api.use(healthRoutes(database, logger));
@@ -78,6 +94,7 @@ export const createApp = (
   api.use(requireMember(auth, database));
   api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
   api.use(meRoutes(database));
+  api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);
 

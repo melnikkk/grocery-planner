@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { fromNodeHeaders } from 'better-auth/node';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors';
@@ -89,7 +90,11 @@ const copyHeaders = (res: Response, response: globalThis.Response): void => {
   copyCookies(res, response);
 };
 
-const authHandler = (auth: Auth, config: Config): RequestHandler => {
+const authHandler = (
+  auth: Auth,
+  config: Config,
+  onSignedOut: (sessionId: string) => void,
+): RequestHandler => {
   const allowed = allowedEndpoints(config);
   return async (req, res) => {
     if (!allowed.has(`${req.method} ${req.path}`)) {
@@ -98,7 +103,14 @@ const authHandler = (auth: Auth, config: Config): RequestHandler => {
     if (req.method !== 'GET' && req.headers.origin !== config.APP_ORIGIN) {
       throw new AppError(403, 'INVALID_ORIGIN', 'Requests must come from the app');
     }
+    const signingOut = req.path === '/sign-out';
+    const session = signingOut
+      ? await auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
+      : null;
     const response = await auth.handler(await toWebRequest(req, config.APP_ORIGIN));
+    if (session !== null && response.status < 400) {
+      onSignedOut(session.session.id);
+    }
     if (response.status >= 400) {
       await sendErrorInSharedShape(res, response);
       return;
@@ -114,8 +126,12 @@ const authHandler = (auth: Auth, config: Config): RequestHandler => {
   };
 };
 
-export const authRoutes = (auth: Auth, config: Config): Router => {
+export const authRoutes = (
+  auth: Auth,
+  config: Config,
+  onSignedOut: (sessionId: string) => void,
+): Router => {
   const router = Router();
-  router.use(authHandler(auth, config));
+  router.use(authHandler(auth, config, onSignedOut));
   return router;
 };
