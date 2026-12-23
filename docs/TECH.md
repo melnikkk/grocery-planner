@@ -1,0 +1,547 @@
+# Grocery Planner: Technical Vision
+
+Status: draft v0.6, 2026-12-22. Based on `PRODUCT.md` v1.1 and `USER_STORIES.md` v0.3.
+
+`PRODUCT.md` explains why, `USER_STORIES.md` defines what, and this document defines how. If they conflict, stop and ask.
+
+## 1. Summary
+
+The app must be production ready: secure, tested, observable and recoverable. This applies to the quality of what we build and is not a reason to add features or services.
+
+One Express server serves the API and the built React app from the same address. It uses one PostgreSQL database and pushes live updates over SSE. Everything runs in Docker on a Raspberry Pi, reachable through Tailscale Funnel.
+
+```text
+Phone (React PWA) ──HTTPS──> Tailscale Funnel ──> Raspberry Pi
+      │                                            ├─ app: Express (API, sign-in, SSE, static files)
+      └──sign-in──> Google <──verify, profile──────┤
+                                                   └─ postgres
+```
+
+### Main decisions
+
+| Area          | Decision                                                                  | Rejected, and why                                                                               |
+| ------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| App type      | Web app, installable from the browser                                     | Native: two builds and store releases for no needed feature                                     |
+| Offline       | Manifest only, no service worker                                          | Caching service worker: offline is out of scope and stale versions are hard to debug            |
+| Live updates  | SSE that says "this changed"; the client then refetches                   | Polling: simpler, but constant requests. WebSockets: two-way traffic is not needed              |
+| Saving        | Optimistic updates with rollback                                          | Waiting for the server: feels slow in a shop                                                    |
+| Conflicts     | Set explicit values, last write wins                                      | CRDTs or merging: too complex for these edits                                                   |
+| Sign-in       | Better Auth, Google only; users and sessions live in our database         | Clerk: production needs a domain we own. Hand-written authentication: more code to secure       |
+| UI            | Tailwind CSS with shadcn/ui components                                    | MUI: heavier and harder to restyle. Custom components only: more to build and make accessible   |
+| API           | REST with shared Zod schemas                                              | tRPC: less code, but harder to check with curl                                                  |
+| Hosting       | Raspberry Pi first                                                        | Railway: about $5/month, kept as the fallback                                                   |
+| Remote access | Tailscale Funnel: free public HTTPS address, nothing to install on phones | Cloudflare Tunnel: a stable address needs a domain. Open router ports: exposes the home network |
+
+## 2. Story decisions behind this design
+
+These were agreed during the technical discussion and are included in `USER_STORIES.md` v0.3.
+
+| Story            | Decision                                                                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| US-01            | A member must have an email, which is how they are added. They are listed before their first sign-in. Their name comes from Google at first sign-in; until then the email is shown.                        |
+| US-06.8, US-08.1 | Every menu has a list from the start. There is no "create list" step and a dish is not required, so a list may contain only extras.                                                                        |
+| US-10.7          | A tick shows immediately. If saving fails or takes over 5 seconds, it reverts and the line shows "Not saved" with a retry.                                                                                 |
+| US-12.1          | A list is frozen once its menu's end date has passed: menu, recipe and product changes no longer recalculate it. Ticks and manual edits still work. Moving the end date to today or later recalculates it. |
+| US-15.1          | People who do not use the app, such as a child, are stored separately from members because they have no email.                                                                                             |
+
+Related rules, also in the stories:
+
+- **Product changes** (name, store, pack size, brand note, "buy fresh") update current lists, not frozen ones.
+- **Deleting a product** is blocked only by recipes that are not deleted, and by restrictions.
+- **One open line per product.** Unticking a line merges it with that product's other open line. The unticked line keeps its own edits and move.
+- **Taken lines remember what was bought** (section 6), so lowering and raising a need never asks for it twice.
+
+## 3. Tech stack
+
+Pin exact versions when scaffolding, using the current stable release unless a major is stated.
+
+| Area       | Choice                                                                 |
+| ---------- | ---------------------------------------------------------------------- |
+| Language   | TypeScript, `strict`, no `any`                                         |
+| Runtime    | Node.js LTS                                                            |
+| Monorepo   | pnpm workspaces, without Turborepo                                     |
+| Validation | Zod, for requests, responses, forms and environment variables          |
+| Frontend   | React, Vite, React Router, TanStack React Query v5                     |
+| Forms      | React Hook Form with the shared Zod schemas                            |
+| UI         | Tailwind CSS and shadcn/ui                                             |
+| Backend    | Express 5, Better Auth with its Drizzle adapter, Pino for logs         |
+| Database   | PostgreSQL, same major version everywhere; Drizzle ORM and drizzle-kit |
+| Tests      | Vitest, Supertest, Playwright                                          |
+| Linting    | Oxlint with type-aware rules (`oxlint-tsgolint`)                       |
+| Formatting | Oxfmt, including Tailwind class sorting                                |
+| Git hooks  | Lefthook                                                               |
+| Dead code  | Knip                                                                   |
+
+**Tool configuration:** `.oxlintrc.json`, `.oxfmtrc.json` and `lefthook.yml` are already in the repository root. Keep their rules. File names use kebab-case, including React components, which matches the files shadcn/ui generates.
+
+**Why these tools:** Oxlint and Oxfmt replace ESLint and Prettier because they are much faster and need fewer packages. Oxfmt was still in beta when last checked, so pin its exact version and update it in a separate pull request. If it causes problems, Prettier is the fallback, as its output is nearly the same. Lefthook replaces Husky with lint-staged: one tool and one config file.
+
+The TypeScript version must be one that `oxlint-tsgolint` supports.
+
+Do not add a global state library. React Query holds server data; the URL and component state hold the rest.
+
+## 4. Repository structure
+
+```text
+grocery-planner/
+├── apps/
+│   ├── api/
+│   │   ├── src/
+│   │   │   ├── index.ts            starts the server
+│   │   │   ├── app.ts              builds the Express app, used by tests
+│   │   │   ├── config.ts           validated environment variables
+│   │   │   ├── auth/               Better Auth setup, membership check
+│   │   │   ├── db/                 schema.ts, client.ts, starter-products.ts
+│   │   │   ├── events/             SSE endpoint and in-memory event bus
+│   │   │   ├── features/           households, stores, products, recipes, menus, list
+│   │   │   └── scripts/            create-household.ts, seed-dev.ts
+│   │   ├── drizzle/                generated SQL migrations
+│   │   └── test/
+│   └── web/
+│       ├── public/                 manifest and icons
+│       └── src/
+│           ├── app/                router, providers, layout
+│           ├── auth/               Better Auth client, sign-in screen
+│           ├── api/                fetch client, query keys, SSE hook
+│           ├── features/           same names as in the API
+│           └── ui/                 shadcn/ui and other shared components
+├── packages/
+│   └── shared/
+│       └── src/
+│           ├── schemas/            Zod request and response schemas
+│           └── domain/             units, packs, scaling, list calculation
+├── e2e/                            Playwright tests
+├── deploy/                         compose.yaml, deploy.sh, backup.sh
+├── compose.dev.yaml                local PostgreSQL
+├── Dockerfile
+├── .oxlintrc.json, .oxfmtrc.json, lefthook.yml, knip.json
+├── AGENTS.md, CLAUDE.md            CLAUDE.md only imports AGENTS.md
+└── docs/                           PRODUCT.md, USER_STORIES.md, STARTER_PRODUCTS.md, TECH.md, TECH_TASKS.md
+```
+
+- Each API feature has `routes.ts` (HTTP and validation) and `service.ts` (logic and queries). Do not add repository classes or dependency injection.
+- `packages/shared/domain` contains only pure functions: no database, HTTP, React or current time.
+- `web` never imports from `api`, and `api` never imports from `web`.
+
+## 5. Architecture
+
+### 5.1 Sign-in and access
+
+1. The user signs in with Google through Better Auth, which handles `/api/auth/*`. No other method is enabled in production.
+2. Before creating a user, a Better Auth database hook checks that the **verified** Google email, in lower case, exists in `members.email`. If not, sign-in is refused and nothing is stored.
+3. Better Auth stores the user and session in our database and sets an HTTP-only, secure, same-origin cookie.
+4. On each request, the API finds the member by `user_id`. If there is none, it looks for an unlinked member with the user's verified email and links it. This also covers someone who was removed and added again. Without a match, it returns 403 `NOT_A_MEMBER`.
+5. The stored name and picture are updated from Google at each sign-in.
+
+Sessions last 90 days and are extended during use, at most once a day. Better Auth's default is 7 days, too short for a trip every two weeks.
+
+Mount the Better Auth handler **before** `express.json()`, otherwise its requests hang.
+
+Every request checks membership, so removing a member takes effect immediately. It also deletes their sessions and closes their open SSE connections.
+
+All queries are limited to the signed-in member's `household_id`, which never comes from the request. An ID from another household returns 404.
+
+### 5.2 Live updates
+
+`GET /api/events` is one SSE stream per open app. Events carry no data beyond what to refetch:
+
+```text
+event: changed
+data: {"topic":"list","menuId":"..."}
+```
+
+Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household`, `regular-items` and `restrictions`.
+
+**Server**
+
+- Publish only after the transaction commits, to connections in the same household.
+- Send a `ping` event every 15 seconds.
+- Send `Content-Type: text/event-stream` and `Cache-Control: no-cache`, and exclude this route from compression.
+- The event bus is in memory, so exactly one API process may run. Move to PostgreSQL `LISTEN/NOTIFY` before running more.
+
+**Client**
+
+- `EventSource` sends the same-origin session cookie automatically.
+- On every connect, refetch active queries, because events may have been missed.
+- If no event arrives for 35 seconds, or the connection closes, reconnect with increasing delays of up to 10 seconds. If the session is no longer valid, show the sign-in screen.
+- Reconnect and refetch when the app returns to the foreground.
+- While disconnected, show a small "Reconnecting" notice.
+
+### 5.3 Optimistic updates
+
+Optimistic updates apply to ticking, "Already at home", moving a line, and changing portions or days. Forms wait for the server and keep the input if saving fails.
+
+1. Cancel running list queries, remember the previous line, and update the cache.
+2. Send the explicit result, such as `{"status":"taken"}`, never "toggle". This makes retries safe.
+3. Abort after 5 seconds.
+4. On failure, restore **only that line** and show "Not saved" with a retry. A full-list rollback could undo a newer tick.
+5. Refetch once no list changes are still being saved. Ignore SSE refetches until then, so ticks do not flicker.
+
+Changes to the same line are sent in order, using a React Query mutation `scope` per line. A timed-out request may still have reached the server; the final refetch shows the true state and clears the error if it was saved.
+
+### 5.4 Consistency
+
+Any write that can affect a list runs in one transaction that first locks the household row with `SELECT ... FOR UPDATE`. Writes in a household therefore run one at a time, which prevents conflicting recalculations and deadlocks. The cost is negligible at household scale.
+
+### 5.5 API
+
+JSON under `/api`. Main routes:
+
+| Route                                        | Purpose                                       |
+| -------------------------------------------- | --------------------------------------------- |
+| `GET /me`                                    | User, household and members                   |
+| `POST /members`, `DELETE /members/:id`       | Add by email, remove                          |
+| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete            |
+| `PATCH /products/bulk`                       | Set store or "buy fresh" for several products |
+| `/menus/:id/dishes`                          | Add, change and remove dishes                 |
+| `GET /menus/:id/list`                        | The shopping list                             |
+| `POST /menus/:id/list/items`                 | Add an extra                                  |
+| `PATCH`, `DELETE /list-items/:id`            | Status, move, amount; delete extras only      |
+| `POST /menus/:id/copy`                       | US-14                                         |
+| `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                            |
+| `GET /events`                                | SSE                                           |
+| `GET /health`                                | Server and database check, no sign-in         |
+
+Errors share one shape: `{"error":{"code":"PRODUCT_IN_USE","message":"...","details":{}}}`. Use 400 for invalid input, 401 not signed in, 403 not a member, 404 not found and 409 conflicts.
+
+## 6. Shopping list calculation
+
+This is the riskiest part of the app. It lives in `packages/shared/domain` as pure functions and is tested before any UI exists.
+
+**Why lines are stored.** Calculating the list on every read would need less storage, but frozen lists must not change when recipes do.
+
+### Units
+
+Amounts are entered in any unit and calculated in three base units:
+
+| Dimension | Base unit | Conversions                                 |
+| --------- | --------- | ------------------------------------------- |
+| Weight    | g         | 1 kg = 1000 g                               |
+| Volume    | ml        | 1 l = 1000 ml, 1 tsp = 5 ml, 1 tbsp = 15 ml |
+| Pieces    | pcs       | none                                        |
+
+- Round to 3 decimals after summing and before rounding packs up, so that floating-point noise never adds a pack.
+- Round only for display: whole g and ml from 10 upwards, up to 2 decimals for kg and l, pieces rounded up.
+
+### Recalculation
+
+Runs when dishes, recipes, products or menu dates change, for every affected menu that is not frozen. For each product:
+
+1. **Need:** add up all dishes per dimension. "To taste" means needed with no amount.
+2. **Covered:** add up what the product's taken and "at home" lines cover.
+3. **Missing:** need minus covered, never below zero.
+4. **Open line:** if something is missing, or the product is needed and has no taken or "at home" line, create or update its one open line. Otherwise delete it. An updated line keeps its manual amount and move.
+5. **Taken and "at home" lines:** distribute the need over them, oldest first, up to what each covers. This is the amount shown.
+6. **No longer needed:** delete open and "at home" lines. Keep taken lines with `is_needed = false`.
+
+Extras are never touched.
+
+### What a line covers
+
+Stored when the line leaves the open state and cleared when it is reopened:
+
+- **Taken:** the largest of the amount needed, the manual amount, and the packs bought × pack size. Pieces are rounded up.
+- **At home:** the larger of the amount needed and the manual amount. Packs do not count.
+
+The largest amount is chosen separately for each dimension.
+
+**Reopening a line:** if the product has another open line, add its need to the reopened line and delete it. Then recalculate, unless the list is frozen.
+
+### Frozen lists
+
+A list is frozen when `menus.end_date` is before today in the household's time zone. This is checked at each write, so no scheduled job is needed.
+
+## 7. Data model
+
+```text
+households ─┬─ members ──── users
+            ├─ stores
+            ├─ products ──── recipe_ingredients ──── recipes
+            ├─ menus ─┬───── menu_dishes ─────────── recipes
+            │         └───── list_items ──────────── products (none for extras)
+            ├─ regular_items                         (milestone 2)
+            └─ people, restrictions                  (milestone 3)
+```
+
+Conventions:
+
+- Primary keys are UUIDs. Every table has `created_at` and `updated_at`, stored with time zone.
+- Amounts are `numeric(12,3)`, and calendar days are `date`.
+- `unit` is an enum: `g`, `kg`, `ml`, `l`, `tsp`, `tbsp`, `pcs`.
+- Names are trimmed. "Unique name" means unique `lower(name)` within a household.
+- `?` marks a nullable column.
+
+### Milestone 1
+
+**`households`**: `name`, `time_zone`
+
+**`users`**: managed by Better Auth
+
+| Column           | Notes               |
+| ---------------- | ------------------- |
+| `email`          | unique, from Google |
+| `email_verified` |                     |
+| `name`, `image?` | from Google         |
+
+Better Auth also needs `sessions`, `accounts` and `verifications`. Generate their columns with its CLI instead of writing them by hand, and configure it to use UUIDs and these table names.
+
+**`members`**
+
+| Column         | Notes                                              |
+| -------------- | -------------------------------------------------- |
+| `household_id` | → households                                       |
+| `email`        | required, lower case, unique across all households |
+| `user_id?`     | → users, unique; empty until the first sign-in     |
+
+The two unique rules enforce one household per person. Dropping them later allows several.
+
+**`stores`**: `household_id`, `name` (unique)
+
+**`products`**
+
+| Column                       | Notes                                                        |
+| ---------------------------- | ------------------------------------------------------------ |
+| `household_id`               | → households                                                 |
+| `name`                       | unique among products that are not deleted                   |
+| `unit`                       | usual unit                                                   |
+| `store_id?`                  | → stores, set to null when the store is deleted              |
+| `buy_fresh`                  | default false                                                |
+| `pack_amount?`, `pack_unit?` | both or neither; amount above 0; unit compatible with `unit` |
+| `brand_note?`                |                                                              |
+| `deleted_at?`                | soft delete, because old menus may still use it              |
+
+**`recipes`**: `household_id`, `name`, `portions` (1 or more), `source_url?` (http or https only), `note?`, `deleted_at?`
+
+Recipe names may repeat, as no story forbids it.
+
+**`recipe_ingredients`**
+
+| Column             | Notes                                   |
+| ------------------ | --------------------------------------- |
+| `recipe_id`        | → recipes, cascade                      |
+| `product_id`       | → products; unique with `recipe_id`     |
+| `amount?`, `unit?` | both or neither; empty means "to taste" |
+| `position`         | display order                           |
+
+**`menus`**: `household_id`, `start_date`, `end_date` (not before `start_date`)
+
+**`menu_dishes`**
+
+| Column      | Notes                                          |
+| ----------- | ---------------------------------------------- |
+| `menu_id`   | → menus, cascade                               |
+| `recipe_id` | → recipes; may repeat within a menu            |
+| `portions`  | 1 or more                                      |
+| `day?`      | within the menu's dates; empty means "Any day" |
+
+**`list_items`**: menu lines and extras share a table because both are ticked, moved and edited the same way
+
+| Column                                              | Notes                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `household_id`                                      | → households                                                                   |
+| `menu_id`                                           | → menus, cascade                                                               |
+| `product_id?`                                       | → products; empty for extras                                                   |
+| `name`, `brand_note?`, `pack_amount?`, `pack_unit?` | copied from the product so frozen lists stay unchanged; extras use only `name` |
+| `need_g?`, `need_ml?`, `need_pcs?`                  | calculated need; all empty means "to taste" or an extra                        |
+| `custom_amount?`, `custom_unit?`                    | manual amount on a menu line, or the typed amount of an extra                  |
+| `status`                                            | `open`, `taken` or `at_home`; extras cannot be `at_home`                       |
+| `covered_g?`, `covered_ml?`, `covered_pcs?`         | see section 6                                                                  |
+| `is_needed`                                         | false shows "No longer needed"                                                 |
+| `group`, `store_id?`                                | normal group: `store`, `fresh` or `any`                                        |
+| `moved_group?`, `moved_store_id?`                   | current group if moved; empty when returned                                    |
+
+- A partial unique index on (`menu_id`, `product_id`) where `status = 'open'` enforces one open line per product.
+- Deleting a store changes lines in that store's group to `any`, in the same transaction.
+
+### Milestone 2
+
+**`regular_items`**: `household_id`, `name`, `amount?`, `unit?`, `store_id?`
+
+Also adds `list_items.regular_item_id?`, set to null on delete, so the list can show which items were already added.
+
+### Milestone 3
+
+**`people`**: `household_id`, `name`. People who do not use the app.
+
+**`restrictions`**
+
+| Column                     | Notes                                        |
+| -------------------------- | -------------------------------------------- |
+| `household_id`             | → households                                 |
+| `member_id?`, `person_id?` | exactly one is set; cascade                  |
+| `product_id`               | → products; unique per member and per person |
+| `type`                     | `allergy` or `dislike`                       |
+
+Warnings are calculated when read and never stored, so they are always current.
+
+### Creating a household
+
+`pnpm household:create --name "..." --email "..." --time-zone "..."` creates the household, its first member and the 120 starter products in one transaction. Products are never added again later. A test checks that `starter-products.ts` matches `STARTER_PRODUCTS.md`.
+
+## 8. Technical requirements
+
+- **Live updates:** a saved change reaches another connected phone within 5 seconds.
+- **Phones:** current iOS Safari and Android Chrome, from 360 px wide. Tap targets are at least 44 px.
+- **Security:**
+  - HTTPS only, secrets in environment variables, and all input validated.
+  - Better Auth's trusted origins are limited to the app's address, and state-changing routes accept only JSON.
+  - Helmet sets security headers, including a content security policy without inline scripts.
+  - Sign-in and write routes are rate limited, request bodies are limited to 100 kB, and each user can have at most 10 live connections.
+  - Errors sent to the browser never contain stack traces or SQL.
+- **Reliability:** on shutdown, the server stops accepting requests, closes live connections, finishes running requests and closes the database pool. Database queries have a timeout.
+- **Observability:** JSON logs with a request ID that is also returned in error responses. An external monitor checks `/api/health` and sends an email when it fails.
+- **Frontend errors:** an error boundary shows a clear message and a reload button instead of a blank screen.
+- **Privacy:** logs contain no emails, names, tokens or list contents.
+- **Accessibility:** labelled controls, full keyboard use, and status never shown by colour alone. Automated axe checks run on the main screens.
+- **Backups:** daily and stored off the Pi, with a restore tested before the first real trip.
+
+## 9. UI approach
+
+- Three bottom tabs: **Menus**, **Recipes** and **Household** (members, stores and products; later regular items and restrictions).
+- A menu has two views: **Dishes** and **Shopping list**. The app opens on the current menu if there is one.
+- The whole list row toggles the tick. Less common actions (move, at home, edit amount) open in a bottom sheet.
+- The store filter is a row of chips kept in the URL, so it is personal and survives a refresh.
+- Frozen lists show "This menu has ended, so its list no longer updates".
+- Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
+- Add each shadcn/ui component when a story first needs it, not all at once.
+- Style with Tailwind classes and the default shadcn/ui theme. Do not add another component or styling library.
+- Avoid dashboards, custom themes and decorative animation.
+
+## 10. Testing
+
+| Level                   | Covers                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Unit (Vitest)           | Units, packs, rounding and list calculation. Every worked example in US-08 and US-12 is a test.                         |
+| API (Vitest, Supertest) | Every route against real PostgreSQL, including access from another household and by removed members                     |
+| End to end (Playwright) | Main flows at phone size. US-10 uses two browser sessions and checks the 5-second limit, failed saves and reconnecting. |
+
+The database is never mocked or replaced with SQLite, because constraints and locking are part of the behaviour.
+
+**Sign-in without Google.** `AUTH_MODE=test` also enables Better Auth's email and password sign-in, for seeded users only, and shows a "Continue as demo user" button. It is the default in `.env.example`, so anyone can run the project without Google credentials. Tests sign in through the API and then use real sessions and cookies, so only the Google step is skipped. The server refuses to start if this is combined with `NODE_ENV=production`. Real Google sign-in is checked by hand in TT-05, TT-09 and before releases that touch authentication.
+
+## 11. Working with coding agents
+
+| Command        | Does                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`     | Starts PostgreSQL, applies migrations, runs API and web                                                      |
+| `pnpm db:seed` | Creates two households with example data, so data separation can be checked and the app can be tried locally |
+| `pnpm format`  | Formats all files                                                                                            |
+| `pnpm lint`    | Runs Oxlint; `pnpm lint:fix` also fixes what it can                                                          |
+| `pnpm knip`    | Finds unused files, exports and dependencies                                                                 |
+| `pnpm verify`  | Format check, lint, type check, Knip, unit and API tests                                                     |
+| `pnpm e2e`     | Playwright tests                                                                                             |
+
+Git hooks give quick feedback. CI remains the real check, because hooks can be skipped:
+
+| Hook         | Runs                                  |
+| ------------ | ------------------------------------- |
+| `pre-commit` | Oxfmt and Oxlint on staged files only |
+| `pre-push`   | Type check, unit tests and Knip       |
+
+In development, Vite forwards `/api` to Express, so the browser sees one address as in production.
+
+**Before US-01**, complete the tasks in `TECH_TASKS.md`. They create the tooling, empty apps, sign-in, live update connection, CI and deployment.
+
+`AGENTS.md` tells agents to:
+
+1. Read the story, its dependencies and this document.
+2. Build only that story, adding only the tables and columns it needs.
+3. Write tests for its acceptance criteria.
+4. Generate migrations with drizzle-kit and never edit one that has been applied.
+5. Run `pnpm verify` and `pnpm e2e`, and report failures honestly. Never skip Git hooks or turn off a lint rule to make a check pass.
+6. Use flat branch names such as `us-04-save-recipe`, and one pull request per story.
+7. Write commit messages that describe the change, not the tool that made it.
+8. Never commit secrets, personal data, or the address of the real deployment.
+
+## 12. Deployment
+
+### Raspberry Pi
+
+Requires a 64-bit OS. Keep the database on an SSD, because SD cards wear out under database writes.
+
+`deploy/compose.yaml` runs two services:
+
+| Service    | Purpose                                                           |
+| ---------- | ----------------------------------------------------------------- |
+| `app`      | API and built web app in one image, published only on `127.0.0.1` |
+| `postgres` | Database, not reachable from outside Docker                       |
+
+Tailscale is installed on the Pi itself, not in Docker, because Funnel forwards to `127.0.0.1`. The services, Tailscale and Funnel must all start again after a reboot or power cut.
+
+### Public address
+
+Funnel provides a free address such as `https://groceries.<tailnet>.ts.net`, with HTTPS certificates included. No domain is needed.
+
+- Anyone on the internet can reach this address, so sign-in is the only protection. Do not publish the address in the repository.
+- Trust forwarded client addresses only from the local proxy. Check that the real client address arrives; otherwise per-address rate limits would treat everyone as one client.
+- Never expose anything else through Funnel.
+- Choose the machine and tailnet names before installing the app on phones, because changing them changes the address.
+- Funnel is in beta and has bandwidth limits that Tailscale does not publish. The app sends little data, so this should not matter.
+
+### Google sign-in
+
+Create an OAuth client in Google Cloud that requests only email and profile, with these redirect addresses:
+
+- `http://localhost:5173/api/auth/callback/google`
+- `https://groceries.<tailnet>.ts.net/api/auth/callback/google`
+
+If Google does not allow publishing the app with a `ts.net` address, keep it in testing mode and add each member as a test user in Google Cloud.
+
+### Releases
+
+1. GitHub Actions runs `pnpm verify` and `pnpm e2e` on every pull request.
+2. Merging to `master` builds an ARM64 image tagged with the commit and pushes it to GitHub Container Registry.
+3. `deploy/deploy.sh <commit>` connects to the Pi over SSH, takes a backup, pulls the image, applies migrations, restarts the app and checks `/api/health`.
+
+Deploying is manual, so a release never interrupts a shopping trip. To roll back, deploy the previous commit; migrations must therefore keep working with the previous version.
+
+### Backups
+
+A nightly `pg_dump` is copied off the Pi and kept for 14 days.
+
+### Configuration
+
+| Variable                                   | Notes                                            |
+| ------------------------------------------ | ------------------------------------------------ |
+| `DATABASE_URL`, `PORT`, `NODE_ENV`         |                                                  |
+| `APP_ORIGIN`                               | Public address                                   |
+| `BETTER_AUTH_SECRET`                       | Long random value, different in each environment |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud                                |
+| `AUTH_MODE`                                | `google` or `test`                               |
+
+### Moving to Railway
+
+Move if home power or internet proves unreliable. Build the same image for Railway's architecture, restore the latest backup there, and add the new address to `APP_ORIGIN` and the Google client. The code does not change, but the address does, so members sign in and install the app again. Buying a domain first would avoid this.
+
+## 13. Risks and open points
+
+| Item                                                    | Response                                                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A home outage makes the list unavailable while shopping | Accepted for now. Do a trial trip first; Railway is the fallback.                                              |
+| Google may not accept a `ts.net` address                | Test first, in TT-01. Fall back to testing mode, then to buying a domain.                                      |
+| Google sign-in inside the installed iPhone app          | Test on a real phone in TT-09.                                                                                 |
+| Tailscale does not document how Funnel handles SSE      | Test on mobile data in TT-09, including after the phone has been locked. Fall back to polling every 3 seconds. |
+| Pi model and backup location are not chosen             | Chosen in TT-01 and kept in the private note.                                                                  |
+
+## 14. Repository standards
+
+- **Privacy:** the repository contains no real household data, member emails, deployment address or Pi details. Those live in a private note. Examples and screenshots use seeded data.
+- **Commits:** use a personal or GitHub no-reply email, set for this repository only.
+- **Automated checks:** Dependabot, CodeQL and GitHub secret scanning are on. Pull request checks need no secrets, so they are safe for forks.
+- **Deployment access:** GitHub never holds credentials for the Pi, because deployment is started by hand.
+- **Local setup:** the project runs locally with one command and seeded data, without Google credentials.
+
+### Documentation checklist
+
+Complete this after milestone 1:
+
+- [ ] The README explains the problem, shows phone screenshots and a short recording of two phones syncing, and has an architecture diagram.
+- [ ] The README explains the main design decisions and links to the code: list recalculation, optimistic updates with rollback, and household data separation.
+- [ ] A fresh clone runs by following only the README, without Google credentials.
+- [ ] CI is green, and its badge is in the README.
+- [ ] The repository has a description, topics and an MIT licence.
+- [ ] The Git history has been checked for secrets and personal data.
+
+## 15. Not building
+
+Kubernetes, Terraform, a metrics stack, a separate error tracking service, a staging server, offline support, background jobs, message queues, Redis, microservices, GraphQL, roles, several households per person, push notifications and translations.
