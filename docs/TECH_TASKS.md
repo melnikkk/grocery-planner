@@ -153,10 +153,10 @@ This is the technical base for US-01. The screens for viewing, adding and removi
 
 **Done when**
 
-- [ ] Tests show that an event reaches every connection in the same household and none in another.
-- [ ] Signed-out users cannot connect.
-- [ ] After the API restarts, the app reconnects by itself and refetches its data.
-- [ ] Closed connections are removed from the server.
+- [x] Tests show that an event reaches every connection in the same household and none in another.
+- [x] Signed-out users cannot connect.
+- [x] After the API restarts, the app reconnects by itself and refetches its data.
+- [x] Closed connections are removed from the server.
 
 ## TT-07: Add end-to-end tests and CI
 

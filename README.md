@@ -47,6 +47,10 @@ From a production build run `node apps/api/dist/scripts/create-household.js` wit
 
 Sign-in attempts are limited per address (20 per 15 minutes) and writes per signed-in user (120 per minute). `SIGN_IN_RATE_LIMIT_MAX` and `WRITE_RATE_LIMIT_MAX` change the limits, for example for end-to-end tests.
 
+## Live updates
+
+`GET /api/events` is a server-sent events stream per open app (at most 10 per user). The event bus is in memory, so run exactly one API process.
+
 ## Production build
 
 ```sh
