@@ -1,5 +1,7 @@
 # Grocery Planner
 
+[![CI](https://github.com/melnikkk/grocery-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/melnikkk/grocery-planner/actions/workflows/ci.yml)
+
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
 The project is at the base stage: the API, the database, sign-in with access control and an empty web app with three tabs exist; the features come story by story.
@@ -27,6 +29,15 @@ pnpm dev
 On a fresh clone this creates `.env` from `.env.example`, starts PostgreSQL (port 5433, local only), applies migrations, creates two example households (`pnpm db:seed`), runs the API on http://localhost:3001 and the web app on http://localhost:5173, which forwards `/api` to the API. If you already have a `.env` from an earlier version, add the variables that are new in `.env.example`; the API names the missing ones when it refuses to start. Open http://localhost:5173 and choose **Continue as demo user**: no Google account is needed. Check the API with `curl http://localhost:3001/api/health`. Ctrl+C stops both; the database container keeps running (`docker compose -f compose.dev.yaml down` stops it, add `-v` to delete its data).
 
 The API tests use a separate database, `grocery_planner_test`, which is created and migrated automatically. Set `TEST_DATABASE_URL` to use another PostgreSQL server, for example in CI.
+
+## End-to-end tests
+
+```sh
+pnpm --filter @grocery-planner/e2e exec playwright install chromium webkit   # once
+pnpm e2e
+```
+
+`pnpm e2e` builds the app, starts PostgreSQL, recreates and seeds the database `grocery_planner_e2e`, serves the production build on http://127.0.0.1:3101 with `AUTH_MODE=test`, runs Playwright at phone size (Chromium as a Pixel, WebKit as an iPhone) and stops the server. No `.env` or Google account is needed. Set `E2E_DATABASE_URL` to use another PostgreSQL server (as CI does); the database is dropped and recreated on every run, so the command refuses a name that does not end in `_e2e`. Extra arguments go to Playwright, for example `pnpm e2e --project=chromium-pixel`. Failed tests keep a trace: open it with `pnpm --filter @grocery-planner/e2e exec playwright show-trace <trace.zip>` from `e2e/test-results`. The server log is `e2e/server.log`.
 
 ## Signing in
 
@@ -61,22 +72,23 @@ This bundles the API into `apps/api/dist` and the web app into `apps/web/dist`. 
 
 ## Commands
 
-| Command                 | Does                                                              |
-| ----------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs API and web           |
-| `pnpm build`            | Bundles the API and the web app for production                    |
-| `pnpm db:generate`      | Generates a migration from the Drizzle schema                     |
-| `pnpm db:migrate`       | Applies migrations to the database in `.env`                      |
-| `pnpm db:seed`          | Creates two example households with demo users (development only) |
-| `pnpm household:create` | Creates a household and its first member                          |
-| `pnpm format`           | Formats all files with Oxfmt                                      |
-| `pnpm format:check`     | Checks formatting without changing files                          |
-| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can               |
-| `pnpm typecheck`        | Type-checks every workspace                                       |
-| `pnpm test:unit`        | Runs the unit tests (no database needed)                          |
-| `pnpm test:api`         | Runs the API tests against PostgreSQL                             |
-| `pnpm knip`             | Finds unused files, exports and dependencies                      |
-| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests          |
+| Command                 | Does                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs API and web             |
+| `pnpm build`            | Bundles the API and the web app for production                      |
+| `pnpm db:generate`      | Generates a migration from the Drizzle schema                       |
+| `pnpm db:migrate`       | Applies migrations to the database in `.env`                        |
+| `pnpm db:seed`          | Creates two example households with demo users (development only)   |
+| `pnpm household:create` | Creates a household and its first member                            |
+| `pnpm format`           | Formats all files with Oxfmt                                        |
+| `pnpm format:check`     | Checks formatting without changing files                            |
+| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                 |
+| `pnpm typecheck`        | Type-checks every workspace                                         |
+| `pnpm test:unit`        | Runs the unit tests (no database needed)                            |
+| `pnpm test:api`         | Runs the API tests against PostgreSQL                               |
+| `pnpm knip`             | Finds unused files, exports and dependencies                        |
+| `pnpm e2e`              | Builds the app and runs the Playwright tests on a separate database |
+| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests            |
 
 ## Layout
 

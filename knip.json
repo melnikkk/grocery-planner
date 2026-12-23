@@ -16,6 +16,9 @@
       "entry": ["src/**/*.test.ts"],
       "project": ["src/**/*.ts"]
     },
-    "e2e": {}
+    "e2e": {
+      "entry": ["run.mjs", "playwright.config.ts", "tests/**/*.spec.ts"],
+      "project": ["**/*.{ts,mjs}"]
+    }
   }
 }
