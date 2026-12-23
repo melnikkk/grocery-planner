@@ -1,11 +1,22 @@
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
+import { accessOf, requireMember } from './auth/access';
+import { createAuth } from './auth/auth';
+import { authRoutes, isSignInAttempt } from './auth/routes';
 import type { Config } from './config';
 import type { Database } from './db/client';
 import { createErrorHandler, notFoundHandler } from './errors';
 import { healthRoutes } from './features/health/routes';
+import { meRoutes } from './features/me/routes';
+import { signInOptionsRoutes } from './features/sign-in-options/routes';
 import { requestContext, requireJsonForWrites } from './http-middleware';
 import type { Logger } from './logger';
+import {
+  rateLimitsFromConfig,
+  signInRateLimit,
+  writeRateLimit,
+  type RateLimits,
+} from './rate-limit';
 import { webApp } from './web-app';
 
 export interface AppDependencies {
@@ -13,15 +24,22 @@ export interface AppDependencies {
   database: Database;
   logger: Logger;
   webRoot?: string;
+  rateLimits?: RateLimits;
+}
+
+export interface AppRoutes {
+  mountPublic?: (api: Router) => void;
+  mountProtected?: (api: Router) => void;
 }
 
 const bodyLimit = '100kb';
 
 export const createApp = (
-  { database, logger, webRoot }: AppDependencies,
-  mountRoutes: (api: Router) => void = () => {},
+  { config, database, logger, webRoot, rateLimits = rateLimitsFromConfig(config) }: AppDependencies,
+  { mountPublic, mountProtected }: AppRoutes = {},
 ): Express => {
   const app = express();
+  const auth = createAuth({ config, database, logger });
   app.use(requestContext(logger));
   app.use(
     helmet({
@@ -45,10 +63,22 @@ export const createApp = (
   );
 
   const api = Router();
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use(requireJsonForWrites);
+  api.use('/auth', signInRateLimit(rateLimits.signIn, isSignInAttempt), authRoutes(auth, config));
   api.use(express.json({ limit: bodyLimit }));
+
   api.use(healthRoutes(database, logger));
-  mountRoutes(api);
+  api.use(signInOptionsRoutes(config));
+  mountPublic?.(api);
+
+  api.use(requireMember(auth, database));
+  api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
+  api.use(meRoutes(database));
+  mountProtected?.(api);
   api.use(notFoundHandler);
 
   app.use('/api', api);

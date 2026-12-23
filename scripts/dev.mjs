@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
 const composeArgs = ['compose', '-f', 'compose.dev.yaml'];
 
@@ -17,6 +18,9 @@ if (!existsSync('.env')) {
 
 runOrExit('docker', [...composeArgs, 'up', '-d', '--wait', 'postgres']);
 runOrExit('pnpm', ['db:migrate']);
+if (parseEnv(readFileSync('.env', 'utf8')).AUTH_MODE === 'test') {
+  runOrExit('pnpm', ['db:seed']);
+}
 
 const children = [
   spawn('pnpm', ['--filter', '@grocery-planner/api', 'dev'], {

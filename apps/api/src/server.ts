@@ -6,9 +6,9 @@ export interface RunningServer {
   shutdown: (timeoutMs: number) => Promise<{ forced: boolean }>;
 }
 
-export const startServer = (app: Express, port: number): Promise<RunningServer> =>
+export const startServer = (app: Express, port: number, host?: string): Promise<RunningServer> =>
   new Promise((resolve, reject) => {
-    const server: Server = app.listen(port);
+    const server: Server = host === undefined ? app.listen(port) : app.listen(port, host);
     let closing = false;
     server.on('request', (req, res) => {
       res.on('finish', () => {

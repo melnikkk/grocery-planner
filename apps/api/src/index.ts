@@ -22,8 +22,13 @@ const database = createDatabase({ url: config.DATABASE_URL, logger });
 const webRoot =
   config.WEB_DIST_DIR ??
   (config.NODE_ENV === 'production' ? resolve(import.meta.dirname, '../../web/dist') : undefined);
-const server = await startServer(createApp({ config, database, logger, webRoot }), config.PORT);
-logger.info({ port: server.port }, 'listening');
+const host = config.AUTH_MODE === 'test' ? '127.0.0.1' : undefined;
+const server = await startServer(
+  createApp({ config, database, logger, webRoot }),
+  config.PORT,
+  host,
+);
+logger.info({ port: server.port, authMode: config.AUTH_MODE }, 'listening');
 
 let shuttingDown = false;
 
