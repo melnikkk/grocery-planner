@@ -1,17 +1,10 @@
-import { useState } from 'react';
 import { useSession } from '../../auth/session-context';
+import { useSignOutAction } from '../../auth/use-sign-out-action';
 import { Button } from '../../ui/button';
 
 export const HouseholdPage = () => {
   const { me, signOut } = useSession();
-  const [signOutFailed, setSignOutFailed] = useState(false);
-
-  const handleSignOut = (): void => {
-    setSignOutFailed(false);
-    signOut().catch(() => {
-      setSignOutFailed(true);
-    });
-  };
+  const signOutAction = useSignOutAction(signOut);
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-6">
@@ -20,8 +13,8 @@ export const HouseholdPage = () => {
       <p>
         Signed in as <strong>{me.user.displayName}</strong> in {me.household.name}.
       </p>
-      {signOutFailed && <p role="alert">Could not sign out. Try again.</p>}
-      <Button onClick={handleSignOut}>Sign out</Button>
+      {signOutAction.failed && <p role="alert">Could not sign out. Try again.</p>}
+      <Button onClick={signOutAction.run}>Sign out</Button>
     </main>
   );
 };

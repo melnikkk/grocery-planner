@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { losesAccess, sessionQueryKey } from '../auth/session-queries';
+import { isSessionQuery, losesAccess, sessionQueryKey } from '../auth/session-queries';
 
 export const createQueryClient = (): QueryClient => {
   const refreshSessionWhenAccessIsLost = (error: unknown): void => {
@@ -10,7 +10,7 @@ export const createQueryClient = (): QueryClient => {
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
-        if (query.queryKey[0] !== sessionQueryKey[0]) {
+        if (!isSessionQuery(query)) {
           refreshSessionWhenAccessIsLost(error);
         }
       },

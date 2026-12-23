@@ -15,21 +15,28 @@ export interface MemberRecord {
 
 const memberColumns = { id: members.id, householdId: members.householdId };
 
+const unclaimedWithEmail = (email: string) =>
+  and(eq(members.email, email.toLowerCase()), isNull(members.userId));
+
 export const isEmailInMembers = async (database: Database, email: string): Promise<boolean> => {
   const [match] = await database
     .select({ id: members.id })
     .from(members)
-    .where(and(eq(members.email, email.toLowerCase()), isNull(members.userId)))
+    .where(unclaimedWithEmail(email))
     .limit(1);
   return match !== undefined;
 };
 
 export const canSignIn = async (database: Database, user: IdentifiedUser): Promise<boolean> => {
-  const claimableByEmail = and(eq(members.email, user.email.toLowerCase()), isNull(members.userId));
   const [match] = await database
     .select({ id: members.id })
     .from(members)
-    .where(or(eq(members.userId, user.id), user.emailVerified ? claimableByEmail : undefined))
+    .where(
+      or(
+        eq(members.userId, user.id),
+        user.emailVerified ? unclaimedWithEmail(user.email) : undefined,
+      ),
+    )
     .limit(1);
   return match !== undefined;
 };
@@ -54,7 +61,7 @@ export const findMemberAndLink = async (
   const [claimed] = await database
     .update(members)
     .set({ userId: user.id })
-    .where(and(eq(members.email, user.email.toLowerCase()), isNull(members.userId)))
+    .where(unclaimedWithEmail(user.email))
     .returning(memberColumns);
   return claimed ?? (await findLinked());
 };

@@ -13,8 +13,8 @@ const canonicalTimeZone = (value: string): string | undefined => {
     return undefined;
   }
   try {
-    const { timeZone } = Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions();
-    return knownTimeZones.get(value.toLowerCase()) ?? (timeZone === '' ? undefined : value);
+    Intl.DateTimeFormat('en', { timeZone: value });
+    return knownTimeZones.get(value.toLowerCase()) ?? value;
   } catch {
     return undefined;
   }

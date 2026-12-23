@@ -1,10 +1,11 @@
 import { loadDatabaseUrl } from '../config';
 import { createDatabase } from '../db/client';
 import { runMigrations } from '../db/migrate';
+import { configOrExit } from '../exit';
 import { createLogger } from '../logger';
 
 const logger = createLogger();
-const database = createDatabase({ url: loadDatabaseUrl(process.env), logger });
+const database = createDatabase({ url: configOrExit(loadDatabaseUrl), logger });
 
 try {
   await runMigrations(database);

@@ -106,6 +106,14 @@ describe('household:create', () => {
   });
 });
 
+describe('configuration errors', () => {
+  it.each([['migrate'], ['seed-dev']])('%s names a missing variable in one line', async (name) => {
+    const result = await script(name, [], { NODE_ENV: 'test', DATABASE_URL: '' });
+    expect(result.code).toBe(1);
+    expect(result.output.trim()).toBe('Invalid environment variables: DATABASE_URL (invalid)');
+  });
+});
+
 describe('db:seed', () => {
   it('seeds two households in development and again without changes', async () => {
     const first = await script('seed-dev', [], { NODE_ENV: 'development' });

@@ -6,6 +6,9 @@ import { apiRequest } from '../api/client';
 export const sessionQueryKey = ['session'] as const;
 export const signInOptionsQueryKey = ['sign-in-options'] as const;
 
+export const isSessionQuery = ({ queryKey }: { queryKey: ReadonlyArray<unknown> }): boolean =>
+  queryKey[0] === sessionQueryKey[0];
+
 export type SessionState =
   | { kind: 'member'; me: MeResponse }
   | { kind: 'signed-out' }

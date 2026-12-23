@@ -16,4 +16,3 @@ export const changedEventSchema = z.discriminatedUnion('topic', [
 ]);
 
 export type ChangedEvent = z.infer<typeof changedEventSchema>;
-export type LiveTopic = ChangedEvent['topic'];
