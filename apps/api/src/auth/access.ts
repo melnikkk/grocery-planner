@@ -7,6 +7,7 @@ import { findMemberAndLink } from './membership';
 
 export interface AccessContext {
   user: { id: string; email: string; name: string };
+  sessionId: string;
   memberId: string;
   householdId: string;
 }
@@ -47,6 +48,7 @@ export const requireMember =
     }
     res.locals.access = {
       user: { id: user.id, email: user.email, name: user.name },
+      sessionId: session.session.id,
       memberId: member.id,
       householdId: member.householdId,
     };

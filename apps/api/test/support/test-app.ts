@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createApp, type AppRoutes } from '../../src/app';
 import type { Config } from '../../src/config';
 import { createDatabase } from '../../src/db/client';
+import { createEventBus, type EventBus } from '../../src/events/event-bus';
 import { createLogger } from '../../src/logger';
 import type { RateLimits } from '../../src/rate-limit';
 
@@ -41,6 +42,7 @@ interface TestAppOptions {
   webRoot?: string;
   config?: Partial<Config>;
   rateLimits?: RateLimits;
+  events?: EventBus;
 }
 
 export const createTestApp = ({
@@ -50,6 +52,7 @@ export const createTestApp = ({
   webRoot,
   config: overrides,
   rateLimits = generousRateLimits,
+  events = createEventBus(),
 }: TestAppOptions) => {
   const logs: Array<LogLine> = [];
   const logger = createLogger({
@@ -65,6 +68,6 @@ export const createTestApp = ({
     AUTH_MODE: 'test',
     ...overrides,
   };
-  const app = createApp({ config, database, logger, webRoot, rateLimits }, routes);
-  return { app, config, database, logs, close: () => database.$client.end() };
+  const app = createApp({ config, database, logger, events, webRoot, rateLimits }, routes);
+  return { app, config, database, logs, events, close: () => database.$client.end() };
 };

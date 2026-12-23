@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { createApp } from './app';
 import { ConfigError, loadConfig } from './config';
 import { createDatabase } from './db/client';
+import { createEventBus } from './events/event-bus';
 import { createLogger } from './logger';
 import { startServer } from './server';
 
@@ -18,15 +19,17 @@ const readConfig = () => {
 
 const config = readConfig();
 const logger = createLogger();
+const events = createEventBus();
 const database = createDatabase({ url: config.DATABASE_URL, logger });
 const webRoot =
   config.WEB_DIST_DIR ??
   (config.NODE_ENV === 'production' ? resolve(import.meta.dirname, '../../web/dist') : undefined);
 const host = config.AUTH_MODE === 'test' ? '127.0.0.1' : undefined;
 const server = await startServer(
-  createApp({ config, database, logger, webRoot }),
+  createApp({ config, database, logger, events, webRoot }),
   config.PORT,
   host,
+  events.closeAll,
 );
 logger.info({ port: server.port, authMode: config.AUTH_MODE }, 'listening');
 
