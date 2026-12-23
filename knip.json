@@ -5,7 +5,7 @@
       "entry": ["scripts/*.mjs"]
     },
     "apps/api": {
-      "entry": ["test/**/*.test.ts"],
+      "entry": ["{src,test}/**/*.test.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "apps/web": {

@@ -96,7 +96,7 @@ grocery-planner/
 │   │   │   ├── features/           households, stores, products, recipes, menus, list
 │   │   │   └── scripts/            create-household.ts, seed-dev.ts
 │   │   ├── drizzle/                generated SQL migrations
-│   │   └── test/
+│   │   └── test/                   API tests and test support
 │   └── web/
 │       ├── public/                 manifest and icons
 │       └── src/
@@ -121,6 +121,7 @@ grocery-planner/
 
 - Each API feature has `routes.ts` (HTTP and validation) and `service.ts` (logic and queries). Do not add repository classes or dependency injection.
 - `packages/shared/domain` contains only pure functions: no database, HTTP, React or current time.
+- Unit tests live in a `_tests_` folder next to the files they test. Tests that need PostgreSQL live in `apps/api/test/api`.
 - `web` never imports from `api`, and `api` never imports from `web`.
 
 ## 5. Architecture

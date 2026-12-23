@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SessionGate } from '../auth/session-gate';
-import { sessionQueryKey } from '../auth/session-queries';
-import { FakeEventSource } from '../test-support/fake-event-source';
-import { LiveUpdates } from './live-updates';
-import { queryKeys } from './query-keys';
-import { retryDelayMs, useLiveUpdates } from './use-live-updates';
+import { SessionGate } from '../../auth/session-gate';
+import { sessionQueryKey } from '../../auth/session-queries';
+import { FakeEventSource } from '../../test-support/fake-event-source';
+import { LiveUpdates } from '../live-updates';
+import { queryKeys } from '../query-keys';
+import { retryDelayMs, useLiveUpdates } from '../use-live-updates';
 
 const menuId = '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, exampleAuthSecret, loadConfig, loadDatabaseUrl } from '../../src/config';
+import { ConfigError, exampleAuthSecret, loadConfig, loadDatabaseUrl } from '../config';
 
 const valid = {
   NODE_ENV: 'development',

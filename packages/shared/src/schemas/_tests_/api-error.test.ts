@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiErrorSchema } from './api-error';
+import { apiErrorSchema } from '../api-error';
 
 describe('apiErrorSchema', () => {
   it('accepts the documented error shape', () => {

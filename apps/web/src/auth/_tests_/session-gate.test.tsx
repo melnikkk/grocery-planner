@@ -6,11 +6,11 @@ import {
 } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest } from '../api/client';
-import { createQueryClient } from '../app/query-client';
-import { HouseholdPage } from '../features/household/household-page';
-import { navigateTo } from './navigate';
-import { SessionGate } from './session-gate';
+import { apiRequest } from '../../api/client';
+import { createQueryClient } from '../../app/query-client';
+import { HouseholdPage } from '../../features/household/household-page';
+import { navigateTo } from '../navigate';
+import { SessionGate } from '../session-gate';
 import { z } from 'zod';
 
 const me = {
@@ -42,7 +42,7 @@ const json = (status: number, body: unknown): Response =>
 const apiError = (status: number, code: string): Response =>
   json(status, { error: { code, message: 'Message', details: {} } });
 
-vi.mock('./navigate', () => ({ navigateTo: vi.fn() }));
+vi.mock('../navigate', () => ({ navigateTo: vi.fn() }));
 
 const calls: Array<RecordedCall> = [];
 let handlers: Record<string, Handler> = {};
