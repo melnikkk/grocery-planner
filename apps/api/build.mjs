@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 
 await build({
-  entryPoints: ['src/index.ts', 'src/scripts/migrate.ts'],
+  entryPoints: ['src/index.ts', 'src/scripts/migrate.ts', 'src/scripts/create-household.ts'],
   outdir: 'dist',
   outbase: 'src',
   bundle: true,

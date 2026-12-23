@@ -15,12 +15,13 @@ Read `docs/TECH.md` for the decisions, `docs/TECH_TASKS.md` for the task list an
 
 ## Commands
 
-| Command        | Does                                                                |
-| -------------- | ------------------------------------------------------------------- |
-| `pnpm dev`     | Starts PostgreSQL, applies migrations, runs the API and the web app |
-| `pnpm db:seed` | Creates two households with example data (not yet available)        |
-| `pnpm format`  | Formats all files                                                   |
-| `pnpm lint`    | Runs Oxlint; `pnpm lint:fix` also fixes what it can                 |
-| `pnpm knip`    | Finds unused files, exports and dependencies                        |
-| `pnpm verify`  | Format check, lint, type check, Knip, unit and API tests            |
-| `pnpm e2e`     | Playwright tests (not yet available)                                |
+| Command                 | Does                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs the API and the web app           |
+| `pnpm db:seed`          | Creates two example households with demo sign-in users (development only)     |
+| `pnpm household:create` | Creates a household and its first member (`--name`, `--email`, `--time-zone`) |
+| `pnpm format`           | Formats all files                                                             |
+| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                           |
+| `pnpm knip`             | Finds unused files, exports and dependencies                                  |
+| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests                      |
+| `pnpm e2e`              | Playwright tests (not yet available)                                          |

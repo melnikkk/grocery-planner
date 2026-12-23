@@ -25,7 +25,10 @@ const mountRoutes = (api: Router): void => {
 const open: Array<() => Promise<void>> = [];
 
 const setup = async () => {
-  const testApp = createTestApp({ databaseUrl: await unreachableDatabaseUrl(), mountRoutes });
+  const testApp = createTestApp({
+    databaseUrl: await unreachableDatabaseUrl(),
+    routes: { mountPublic: mountRoutes },
+  });
   open.push(testApp.close);
   return testApp;
 };
@@ -108,20 +111,24 @@ describe('error responses', () => {
     expect(response.status).toBe(500);
   });
 
-  it('returns 404 in the shared shape for unknown API routes and other paths', async () => {
+  it('returns 404 in the shared shape for unknown paths outside the API', async () => {
     const { app } = await setup();
-    const responses = await Promise.all(
-      ['/api/nope', '/api', '/nope'].map((path) => request(app).get(path)),
-    );
+    const response = await request(app).get('/nope');
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.parse(response.body).error.code).toBe('NOT_FOUND');
+  });
+
+  it('asks signed-out callers to sign in on unknown API routes instead of revealing them', async () => {
+    const { app } = await setup();
+    const responses = await Promise.all([
+      request(app).get('/api/nope'),
+      request(app).get('/api'),
+      request(app).post('/api/nope').set('Content-Type', 'application/json').send({}),
+    ]);
     for (const response of responses) {
-      expect(response.status).toBe(404);
-      expect(apiErrorSchema.parse(response.body).error.code).toBe('NOT_FOUND');
+      expect(response.status).toBe(401);
+      expect(apiErrorSchema.parse(response.body).error.code).toBe('UNAUTHENTICATED');
     }
-    const write = await request(app)
-      .post('/api/nope')
-      .set('Content-Type', 'application/json')
-      .send({});
-    expect(write.status).toBe(404);
   });
 
   it('hides the cause of an unexpected error, returns a request ID found in the logs', async () => {
@@ -154,7 +161,7 @@ describe('request context', () => {
     const { app, logs } = await setup();
     await request(app).get('/api/nope?email=person@example.com&token=abc');
     const line = logs.find((entry) => entry.msg === 'request completed');
-    expect(line).toMatchObject({ method: 'GET', path: '/api/nope', status: 404 });
+    expect(line).toMatchObject({ method: 'GET', path: '/api/nope', status: 401 });
     expect(JSON.stringify(logs)).not.toMatch(/person@example|token=abc/);
   });
 });

@@ -82,12 +82,13 @@ describe('serving the built web app', () => {
   });
 
   it.each(['get', 'post', 'put', 'patch', 'delete'] as const)(
-    'keeps the JSON 404 for unknown /api paths with %s',
+    'answers unknown /api paths with JSON, never the app, for %s',
     async (method) => {
       const app = await setup();
       const response = await request(app)[method]('/api/nope').set('Accept', html).send({});
-      expect(response.status).toBe(404);
-      expect(apiErrorSchema.parse(response.body).error.code).toBe('NOT_FOUND');
+      expect(response.status).toBe(401);
+      expect(response.headers['content-type']).toContain('application/json');
+      expect(apiErrorSchema.parse(response.body).error.code).toBe('UNAUTHENTICATED');
     },
   );
 
