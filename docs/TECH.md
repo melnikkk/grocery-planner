@@ -437,6 +437,7 @@ Git hooks give quick feedback. CI remains the real check, because hooks can be s
 | Hook         | Runs                                  |
 | ------------ | ------------------------------------- |
 | `pre-commit` | Oxfmt and Oxlint on staged files only |
+| `commit-msg` | Commit message format                 |
 | `pre-push`   | Type check, unit tests and Knip       |
 
 In development, Vite forwards `/api` to Express, so the browser sees one address as in production.
@@ -451,7 +452,7 @@ In development, Vite forwards `/api` to Express, so the browser sees one address
 4. Generate migrations with drizzle-kit and never edit one that has been applied.
 5. Run `pnpm verify` and `pnpm e2e`, and report failures honestly. Never skip Git hooks or turn off a lint rule to make a check pass.
 6. Use flat branch names such as `us-04-save-recipe`, and one pull request per story.
-7. Write commit messages that describe the change, not the tool that made it.
+7. Write commit messages that describe the change, not the tool that made it, in the form `[feature|tech|fix] <message>`, with the message starting in lower case.
 8. Never commit secrets, personal data, or the address of the real deployment.
 
 ## 12. Deployment
