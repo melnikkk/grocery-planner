@@ -2,7 +2,7 @@
 
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
-The project is at the base stage: the API, the database and an empty web app with three tabs exist; the features come story by story.
+The project is at the base stage: the API, the database, sign-in with access control and an empty web app with three tabs exist; the features come story by story.
 
 ## Prerequisites
 
@@ -24,9 +24,28 @@ This also installs the Git hooks through Lefthook.
 pnpm dev
 ```
 
-On a fresh clone this creates `.env` from `.env.example`, starts PostgreSQL (port 5433, local only), applies migrations, runs the API on http://localhost:3001 and the web app on http://localhost:5173, which forwards `/api` to the API. Open http://localhost:5173. Check the API with `curl http://localhost:3001/api/health`. Ctrl+C stops both; the database container keeps running (`docker compose -f compose.dev.yaml down` stops it, add `-v` to delete its data).
+On a fresh clone this creates `.env` from `.env.example`, starts PostgreSQL (port 5433, local only), applies migrations, creates two example households (`pnpm db:seed`), runs the API on http://localhost:3001 and the web app on http://localhost:5173, which forwards `/api` to the API. If you already have a `.env` from an earlier version, add the variables that are new in `.env.example`; the API names the missing ones when it refuses to start. Open http://localhost:5173 and choose **Continue as demo user**: no Google account is needed. Check the API with `curl http://localhost:3001/api/health`. Ctrl+C stops both; the database container keeps running (`docker compose -f compose.dev.yaml down` stops it, add `-v` to delete its data).
 
 The API tests use a separate database, `grocery_planner_test`, which is created and migrated automatically. Set `TEST_DATABASE_URL` to use another PostgreSQL server, for example in CI.
+
+## Signing in
+
+Only members of a household can sign in, and only with Google. `AUTH_MODE` in `.env` selects the mode:
+
+- `test` (the default in `.env.example`): also allows email and password sign-in for the seeded users and shows **Continue as demo user**. The API then listens on 127.0.0.1 only and refuses to start when `NODE_ENV=production`.
+- `google`: Google only. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud create an OAuth client that requests only email and profile, with the redirect address `<APP_ORIGIN>/api/auth/callback/google` (for local use `http://localhost:5173/api/auth/callback/google`). Google sign-in can also be added in `test` mode by setting both variables.
+
+`APP_ORIGIN` is the address people open in the browser; it is the only trusted origin and decides whether cookies are `Secure` (https). `BETTER_AUTH_SECRET` must be a random value of at least 32 characters, different in each environment (`openssl rand -base64 48`); production refuses the example value.
+
+Create the first household, and its first member, with:
+
+```sh
+pnpm household:create --name "Our home" --email "someone@example.com" --time-zone "Europe/Berlin"
+```
+
+From a production build run `node apps/api/dist/scripts/create-household.js` with the same options and `DATABASE_URL` set. People are matched by the verified Google email, so add the address they sign in with.
+
+Sign-in attempts are limited per address (20 per 15 minutes) and writes per signed-in user (120 per minute). `SIGN_IN_RATE_LIMIT_MAX` and `WRITE_RATE_LIMIT_MAX` change the limits, for example for end-to-end tests.
 
 ## Production build
 
@@ -34,24 +53,26 @@ The API tests use a separate database, `grocery_planner_test`, which is created 
 pnpm build
 ```
 
-This bundles the API into `apps/api/dist` and the web app into `apps/web/dist`. Start it with plain `node apps/api/dist/index.js` and set `NODE_ENV`, `PORT` and `DATABASE_URL`. With `NODE_ENV=production` the API also serves the web app from `apps/web/dist`; set `WEB_DIST_DIR` to serve it from another directory. Apply migrations first with `node apps/api/dist/scripts/migrate.js`; it needs the `apps/api/drizzle` folder next to `dist`, and neither drizzle-kit nor dev dependencies.
+This bundles the API into `apps/api/dist` and the web app into `apps/web/dist`. Start it with plain `node apps/api/dist/index.js` and set `NODE_ENV`, `PORT`, `DATABASE_URL`, `APP_ORIGIN`, `BETTER_AUTH_SECRET`, `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. With `NODE_ENV=production` the API also serves the web app from `apps/web/dist`; set `WEB_DIST_DIR` to serve it from another directory. Apply migrations first with `node apps/api/dist/scripts/migrate.js`; it needs the `apps/api/drizzle` folder next to `dist`, and neither drizzle-kit nor dev dependencies.
 
 ## Commands
 
-| Command             | Does                                                     |
-| ------------------- | -------------------------------------------------------- |
-| `pnpm dev`          | Starts PostgreSQL, applies migrations, runs API and web  |
-| `pnpm build`        | Bundles the API and the web app for production           |
-| `pnpm db:generate`  | Generates a migration from the Drizzle schema            |
-| `pnpm db:migrate`   | Applies migrations to the database in `.env`             |
-| `pnpm format`       | Formats all files with Oxfmt                             |
-| `pnpm format:check` | Checks formatting without changing files                 |
-| `pnpm lint`         | Runs Oxlint; `pnpm lint:fix` also fixes what it can      |
-| `pnpm typecheck`    | Type-checks every workspace                              |
-| `pnpm test:unit`    | Runs the unit tests (no database needed)                 |
-| `pnpm test:api`     | Runs the API tests against PostgreSQL                    |
-| `pnpm knip`         | Finds unused files, exports and dependencies             |
-| `pnpm verify`       | Format check, lint, type check, Knip, unit and API tests |
+| Command                 | Does                                                              |
+| ----------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs API and web           |
+| `pnpm build`            | Bundles the API and the web app for production                    |
+| `pnpm db:generate`      | Generates a migration from the Drizzle schema                     |
+| `pnpm db:migrate`       | Applies migrations to the database in `.env`                      |
+| `pnpm db:seed`          | Creates two example households with demo users (development only) |
+| `pnpm household:create` | Creates a household and its first member                          |
+| `pnpm format`           | Formats all files with Oxfmt                                      |
+| `pnpm format:check`     | Checks formatting without changing files                          |
+| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can               |
+| `pnpm typecheck`        | Type-checks every workspace                                       |
+| `pnpm test:unit`        | Runs the unit tests (no database needed)                          |
+| `pnpm test:api`         | Runs the API tests against PostgreSQL                             |
+| `pnpm knip`             | Finds unused files, exports and dependencies                      |
+| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests          |
 
 ## Layout
 

@@ -1,10 +1,10 @@
 import { createServer } from 'node:net';
-import type { Router } from 'express';
 import { z } from 'zod';
-import { createApp } from '../../src/app';
+import { createApp, type AppRoutes } from '../../src/app';
 import type { Config } from '../../src/config';
 import { createDatabase } from '../../src/db/client';
 import { createLogger } from '../../src/logger';
+import type { RateLimits } from '../../src/rate-limit';
 
 const logLineSchema = z.record(z.string(), z.unknown());
 
@@ -26,25 +26,45 @@ const freeClosedPort = (): Promise<number> =>
 export const unreachableDatabaseUrl = async (): Promise<string> =>
   `postgres://user:pass@127.0.0.1:${await freeClosedPort()}/none`;
 
+export const testAuthSecret = 'test-only-secret-with-more-than-thirty-two-characters';
+export const testAppOrigin = 'http://localhost:5173';
+
+const generousRateLimits: RateLimits = {
+  signIn: { limit: 1_000, windowMs: 60_000 },
+  write: { limit: 1_000, windowMs: 60_000 },
+};
+
 interface TestAppOptions {
   databaseUrl: string;
   queryTimeoutMs?: number;
-  mountRoutes?: (api: Router) => void;
+  routes?: AppRoutes;
   webRoot?: string;
+  config?: Partial<Config>;
+  rateLimits?: RateLimits;
 }
 
 export const createTestApp = ({
   databaseUrl,
   queryTimeoutMs,
-  mountRoutes,
+  routes,
   webRoot,
+  config: overrides,
+  rateLimits = generousRateLimits,
 }: TestAppOptions) => {
   const logs: Array<LogLine> = [];
   const logger = createLogger({
     destination: { write: (line: string) => void logs.push(parseLogLine(line)) },
   });
   const database = createDatabase({ url: databaseUrl, logger, queryTimeoutMs });
-  const config: Config = { NODE_ENV: 'test', PORT: 0, DATABASE_URL: databaseUrl };
-  const app = createApp({ config, database, logger, webRoot }, mountRoutes);
-  return { app, database, logs, close: () => database.$client.end() };
+  const config: Config = {
+    NODE_ENV: 'test',
+    PORT: 0,
+    DATABASE_URL: databaseUrl,
+    APP_ORIGIN: testAppOrigin,
+    BETTER_AUTH_SECRET: testAuthSecret,
+    AUTH_MODE: 'test',
+    ...overrides,
+  };
+  const app = createApp({ config, database, logger, webRoot, rateLimits }, routes);
+  return { app, config, database, logs, close: () => database.$client.end() };
 };

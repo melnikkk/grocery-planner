@@ -135,12 +135,12 @@ This is the technical base for US-01. The screens for viewing, adding and removi
 **Done when**
 
 - [ ] A person whose email was added can sign in with Google on `localhost`, stays signed in after a restart, and can sign out.
-- [ ] A person whose email was not added sees a clear message, and nothing about them is stored.
-- [ ] `/api/me` returns 401 when signed out and 403 when the membership was removed.
-- [ ] Tests show that each seeded user gets only their own household.
-- [ ] The server does not start with `AUTH_MODE=test` and `NODE_ENV=production`.
-- [ ] A fresh clone can be run and signed in to without Google credentials.
-- [ ] Too many sign-in attempts return 429.
+- [x] A person whose email was not added sees a clear message, and nothing about them is stored.
+- [x] `/api/me` returns 401 when signed out and 403 when the membership was removed.
+- [x] Tests show that each seeded user gets only their own household.
+- [x] The server does not start with `AUTH_MODE=test` and `NODE_ENV=production`.
+- [x] A fresh clone can be run and signed in to without Google credentials.
+- [x] Too many sign-in attempts return 429.
 
 ## TT-06: Add the live update connection
 
