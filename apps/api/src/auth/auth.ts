@@ -2,10 +2,10 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
-import type { Config } from '../config';
+import type { Config } from '../platform/config';
 import type { Database } from '../db/client';
 import { schema, users } from '../db/schema';
-import type { Logger } from '../logger';
+import type { Logger } from '../platform/logger';
 import { canSignIn, isEmailInMembers } from './membership';
 
 export const sessionLifetimeSeconds = 90 * 24 * 60 * 60;

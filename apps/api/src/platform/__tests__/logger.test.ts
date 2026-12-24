@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLogger } from '../logger';
-import { parseLogLine, type LogLine } from '../../test/support/test-app';
+import { parseLogLine, type LogLine } from '../../../test/support/test-app';
 
 const capture = () => {
   const lines: Array<LogLine> = [];

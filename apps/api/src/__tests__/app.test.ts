@@ -3,7 +3,8 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { apiErrorSchema, healthResponseSchema } from '@grocery-planner/shared';
-import { validate } from '../errors';
+import { DomainError } from '../platform/domain-error';
+import { validate } from '../platform/http/errors';
 import { createTestApp, unreachableDatabaseUrl } from '../../test/support/test-app';
 
 const mountRoutes = (api: Router): void => {
@@ -16,6 +17,12 @@ const mountRoutes = (api: Router): void => {
   });
   api.get('/teapot', () => {
     throw Object.assign(new Error('teapot'), { status: 418 });
+  });
+  api.get('/missing', () => {
+    throw new DomainError('not-found', 'NOT_FOUND', 'Not found');
+  });
+  api.get('/refused', () => {
+    throw new DomainError('conflict', 'LAST_ONE', 'Keep one', { count: 1 });
   });
   api.get('/boom', () => {
     throw new Error('secret detail: person@example.com');
@@ -103,6 +110,16 @@ describe('error responses', () => {
     expect(response.status).toBe(400);
     expect(apiErrorSchema.parse(response.body).error.code).toBe('BAD_REQUEST');
     expect(logs.some((line) => line.msg === 'unhandled error')).toBe(false);
+  });
+
+  it.each([
+    ['missing', 404, { code: 'NOT_FOUND', message: 'Not found', details: {} }],
+    ['refused', 409, { code: 'LAST_ONE', message: 'Keep one', details: { count: 1 } }],
+  ])('answers a domain error from /%s with %i', async (path, status, error) => {
+    const { app } = await setup();
+    const response = await request(app).get(`/api/${path}`);
+    expect(response.status).toBe(status);
+    expect(response.body).toEqual({ error });
   });
 
   it('still treats other errors that carry a status as unexpected', async () => {

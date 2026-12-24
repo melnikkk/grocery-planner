@@ -14,9 +14,9 @@ import {
   testAuthSecret,
   unreachableDatabaseUrl,
   type LogLine,
-} from '../../test/support/test-app';
+} from '../../../../test/support/test-app';
 
-const apiDirectory = fileURLToPath(new URL('../..', import.meta.url));
+const apiDirectory = fileURLToPath(new URL('../../../..', import.meta.url));
 const cleanups: Array<() => void | Promise<void>> = [];
 
 afterEach(async () => {

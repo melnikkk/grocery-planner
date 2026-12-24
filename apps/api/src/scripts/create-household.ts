@@ -1,13 +1,13 @@
 import { parseArgs } from 'node:util';
-import { loadDatabaseUrl } from '../config';
+import { loadDatabaseUrl } from '../platform/config';
 import { createDatabase } from '../db/client';
-import { configOrExit, exitWith } from '../exit';
+import { configOrExit, exitWith } from '../platform/exit';
 import {
   createHousehold,
   createHouseholdInputSchema,
   EmailAlreadyUsedError,
 } from '../features/households/service';
-import { createLogger } from '../logger';
+import { createLogger } from '../platform/logger';
 
 const usage =
   'Usage: household:create --name "<household name>" --email "<first member email>" --time-zone "<IANA time zone>"';

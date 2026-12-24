@@ -1,9 +1,9 @@
 import { isIP } from 'node:net';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Request, RequestHandler, Response } from 'express';
-import type { Config } from './config';
+import type { Config } from '../config';
 import { AppError } from './errors';
-import { isStateChanging } from './http-middleware';
+import { isStateChanging } from './middleware';
 
 export interface RateLimitRule {
   limit: number;

@@ -3,7 +3,7 @@ import type { MeResponse } from '@grocery-planner/shared';
 import type { AccessContext } from '../../auth/access';
 import type { Database } from '../../db/client';
 import { households, members, users } from '../../db/schema';
-import { AppError } from '../../errors';
+import { DomainError } from '../../platform/domain-error';
 
 const displayName = (name: string | null, email: string): string => name?.trim() || email;
 
@@ -17,7 +17,7 @@ export const loadMe = async (
     .where(eq(households.id, householdId))
     .limit(1);
   if (household === undefined) {
-    throw new AppError(404, 'NOT_FOUND', 'Not found');
+    throw new DomainError('not-found', 'NOT_FOUND', 'Not found');
   }
   const rows = await database
     .select({ id: members.id, email: members.email, name: users.name })

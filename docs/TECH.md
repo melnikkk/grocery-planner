@@ -89,11 +89,10 @@ grocery-planner/
 │   │   ├── src/
 │   │   │   ├── index.ts            starts the server
 │   │   │   ├── app.ts              builds the Express app, used by tests
-│   │   │   ├── config.ts           validated environment variables
 │   │   │   ├── auth/               Better Auth setup, membership check
-│   │   │   ├── db/                 schema.ts, client.ts, starter-products.ts
-│   │   │   ├── events/             SSE endpoint and in-memory event bus
-│   │   │   ├── features/           households, stores, products, recipes, menus, list
+│   │   │   ├── db/                 schema.ts, client.ts, change-household.ts, starter-products.ts
+│   │   │   ├── features/           households, members, stores, products, recipes, menus, list, events
+│   │   │   ├── platform/           config, logger, errors, event bus, http/
 │   │   │   └── scripts/            create-household.ts, seed-dev.ts
 │   │   ├── drizzle/                generated SQL migrations
 │   │   └── test/                   API tests and test support
@@ -115,11 +114,14 @@ grocery-planner/
 ├── compose.dev.yaml                local PostgreSQL
 ├── Dockerfile
 ├── .oxlintrc.json, .oxfmtrc.json, lefthook.yml, knip.json
+├── ARCHITECTURE.md                 overview, links to the guide in each app
+├── lint/                           Oxlint wiring for the architecture rules
 ├── AGENTS.md, CLAUDE.md            CLAUDE.md only imports AGENTS.md
 └── docs/                           PRODUCT.md, USER_STORIES.md, STARTER_PRODUCTS.md, TECH.md, TECH_TASKS.md
 ```
 
 - Each API feature has `routes.ts` (HTTP and validation) and `service.ts` (logic and queries). Do not add repository classes or dependency injection.
+- In the API, imports only go down: `features` → `auth` → `db` → `platform`. Services do not handle HTTP, and routes do not query the database. `apps/api/ARCHITECTURE.md` has the details, and lint enforces them.
 - `packages/shared/domain` contains only pure functions: no database, HTTP, React or current time.
 - Unit tests live in a `__tests__` folder next to the files they test. Tests that need PostgreSQL live in `apps/api/test/api`.
 - In the web app, imports only go down: `app` → `pages` → `features` → `auth` → `shared`. Features do not import each other. `apps/web/ARCHITECTURE.md` has the details, and lint enforces them.
@@ -156,7 +158,7 @@ Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household`, `regul
 
 **Server**
 
-- Publish only after the transaction commits, to connections in the same household.
+- Publish only after the transaction commits, to connections in the same household. `changeHousehold` does both.
 - Send a `ping` event every 15 seconds.
 - Send `Content-Type: text/event-stream` and `Cache-Control: no-cache`, and exclude this route from compression.
 - The event bus is in memory, so exactly one API process may run. Move to PostgreSQL `LISTEN/NOTIFY` before running more.

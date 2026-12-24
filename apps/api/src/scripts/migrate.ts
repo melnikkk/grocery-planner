@@ -1,8 +1,8 @@
-import { loadDatabaseUrl } from '../config';
+import { loadDatabaseUrl } from '../platform/config';
 import { createDatabase } from '../db/client';
 import { runMigrations } from '../db/migrate';
-import { configOrExit } from '../exit';
-import { createLogger } from '../logger';
+import { configOrExit } from '../platform/exit';
+import { createLogger } from '../platform/logger';
 
 const logger = createLogger();
 const database = createDatabase({ url: configOrExit(loadDatabaseUrl), logger });

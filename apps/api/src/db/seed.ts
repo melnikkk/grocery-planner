@@ -1,8 +1,8 @@
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import { demoUser } from '@grocery-planner/shared';
-import { inSequence } from '../in-sequence';
-import type { Database } from './client';
+import { inSequence } from '../platform/in-sequence';
+import type { Database, Transaction } from './client';
 import { accounts, households, members, users } from './schema';
 
 interface SeedMember {
@@ -36,8 +36,6 @@ export const seedHouseholds: ReadonlyArray<SeedHousehold> = [
 ];
 
 const seedPassword = demoUser.password;
-
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const ensureHousehold = async (transaction: Transaction, seed: SeedHousehold): Promise<string> => {
   const [firstMember] = seed.members;

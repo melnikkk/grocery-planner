@@ -1,6 +1,6 @@
 # Web app architecture
 
-How `apps/web/src` is organised and which imports are allowed. `docs/TECH.md` explains the wider technical decisions.
+How `apps/web/src` is organised and which imports are allowed. The [root guide](../../ARCHITECTURE.md) shows how the web app fits with the rest, and `docs/TECH.md` explains the wider decisions.
 
 ## Layers
 
@@ -68,7 +68,7 @@ Keep pages thin: they set the layout and connect features, without requests or b
 
 ## How the rules are enforced
 
-`lint/architecture.ts` is a small Oxlint plugin, run by `pnpm lint`, the pre-commit hook and CI. Its tests are in `lint/__tests__`.
+`lint/architecture.ts` holds the rules, and `lint/__tests__` tests them. The [root guide](../../ARCHITECTURE.md#how-the-rules-are-enforced) explains how they run.
 
 | Rule                                 | Reports                                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -76,7 +76,5 @@ Keep pages thin: they set the layout and connect features, without requests or b
 | `web-architecture/import-boundaries` | Upward imports, imports between features, relative paths to another folder, test code in app code |
 
 The built-in `no-restricted-imports` was not used because it only compares import text. It cannot tell which feature `../api` belongs to, and every folder depth would need its own copy of the rules.
-
-Oxlint's JavaScript plugins are still in alpha. When updating Oxlint, add a forbidden import and check that `pnpm lint` still fails. If the plugin stops working, `no-restricted-imports` is the fallback.
 
 The rules do not check the names of files inside a feature or whether a page is thin. Check those in review.

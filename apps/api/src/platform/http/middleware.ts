@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Request, RequestHandler } from 'express';
 import { AppError } from './errors';
-import type { Logger } from './logger';
+import type { Logger } from '../logger';
 
 declare global {
   namespace Express {

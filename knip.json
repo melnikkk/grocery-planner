@@ -5,8 +5,8 @@
       "entry": ["scripts/*.mjs"]
     },
     "apps/api": {
-      "entry": ["{src,test}/**/*.test.ts"],
-      "project": ["src/**/*.ts", "test/**/*.ts"]
+      "entry": ["{src,test,lint}/**/*.test.ts"],
+      "project": ["{src,test,lint}/**/*.ts"]
     },
     "apps/web": {
       "entry": ["src/main.tsx", "src/index.css", "src/**/*.test.{ts,tsx}", "lint/**/*.test.ts"],

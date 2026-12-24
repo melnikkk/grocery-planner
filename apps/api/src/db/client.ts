@@ -1,9 +1,11 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import type { Logger } from '../logger';
+import type { Logger } from '../platform/logger';
 import { schema } from './schema';
 
 export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
+
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const defaultQueryTimeoutMs = 10_000;
 const connectTimeoutMs = 2_000;

@@ -1,0 +1,128 @@
+# API architecture
+
+How `apps/api/src` is organised, which imports are allowed and how to write a feature. The [root guide](../../ARCHITECTURE.md) shows how the API fits with the rest, and `docs/TECH.md` explains the wider decisions.
+
+## Layers
+
+```text
+src/
+├── index.ts            starts the server
+├── app.ts              builds the Express app and mounts every route
+├── scripts/            command line entry points
+├── features/<name>/    one domain, such as members, recipes or list
+│   ├── routes.ts       HTTP: validation, handlers and the route list
+│   └── service.ts      rules and queries
+├── auth/               sign-in, sessions, membership check
+├── db/                 client, schema, migrations, seed, household write helper
+└── platform/           code that knows nothing about the domain
+    ├── http/           HTTP errors, middleware, rate limits, server, static files
+    └── ...             config, logger, domain errors, event bus
+```
+
+## Import rules
+
+Imports only go down. A layer may use any layer below it:
+
+```text
+app.ts, index.ts, scripts → features → auth → db → platform
+```
+
+1. **Only `routes.ts`, `auth/` and `platform/http/` handle HTTP.** Services do not import Express or HTTP errors, so scripts and other services can use them.
+2. **Routes do not query the database.** They pass it to a service, which owns the queries.
+3. **A feature does not import another feature** unless that direction is allowed.
+4. **Only tests import test code.** Tests may import from any layer.
+
+### When a feature needs another feature
+
+Editing a recipe, product or menu must recalculate shopping lists in the same transaction, so those features will need `list`. When the first story needs it, allow only that direction in `.oxlintrc.json`:
+
+```json
+"api-architecture/import-boundaries": ["error", { "featureImports": { "recipes": ["list"] } }]
+```
+
+`list` must never import them back. If two other features seem to need each other, look for a rule that belongs in `packages/shared` or a single owner for the data.
+
+## Writing a feature
+
+### Routes
+
+Name each handler, and list the routes at the bottom of the file. A handler reads the request, calls one service function and sends the answer:
+
+```ts
+const removeMemberHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(memberParamsSchema, req.params);
+    await removeMember(dependencies, accessOf(res).householdId, id);
+    res.status(204).end();
+  };
+
+export const memberRoutes = (dependencies: ChangeDependencies): Router => {
+  const router = Router();
+  router.delete('/members/:id', removeMemberHandler(dependencies));
+  return router;
+};
+```
+
+The household always comes from `accessOf(res)`, never from the request.
+
+### Services
+
+Change a household's data through `changeHousehold`. It locks the household, runs the change in one transaction and announces it only after the commit:
+
+```ts
+export const removeMember = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  memberId: string,
+): Promise<void> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    assertCanRemove(await memberIds(transaction, householdId), memberId);
+    await deleteMember(transaction, householdId, memberId);
+    afterCommit.publish({ topic: 'household' });
+  });
+```
+
+- Functions that take part in a change receive the `Transaction`, not the `Database`, so they can be combined.
+- Never call `changeHousehold` inside another one: the inner call would wait for the outer lock until it times out.
+- Every query on household data filters by `householdId`. A record from another household is "not found".
+- Keep rules in named functions, apart from the queries. Put real calculations in `packages/shared` as pure functions.
+- Do not add repositories, controllers or dependency injection. Tests use a real database, so nothing needs to be swapped.
+
+### Errors
+
+| Situation                       | Throw                                         | Answer           |
+| ------------------------------- | --------------------------------------------- | ---------------- |
+| A record does not exist         | `DomainError('not-found', ...)`               | 404              |
+| A rule refuses the change       | `DomainError('conflict', ...)`                | 409              |
+| Invalid input                   | nothing, `validate` does it in the route      | 400              |
+| Something only HTTP knows about | `AppError(status, ...)` in a route or `auth/` | the given status |
+| A bug                           | `Error`                                       | 500, no details  |
+
+Throwing inside a transaction is correct, because the exception is what rolls it back. Do not check for duplicates before inserting: insert, then use `isUniqueViolation` to recognise the refused row. Checking first leaves a race.
+
+### Data ownership
+
+- `features/members` owns `/me` and the members of a household. `auth/membership.ts` only answers who may sign in and links a user to their member.
+- `features/households` creates households for the command line script.
+- Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.
+- All tables stay in `db/schema.ts`, because they reference each other across features.
+
+## Tests
+
+Unit tests live in a `__tests__` folder next to the code. Tests that need PostgreSQL live in `test/api` and go through real routes where possible. Every route needs a test for another household's data.
+
+## How the rules are enforced
+
+`lint/architecture.ts` holds the rules, and `lint/__tests__` tests them.
+
+| Rule                                 | Reports                                                                                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-architecture/file-location`     | Unknown folders, loose files in `src` or `features`                                                                                    |
+| `api-architecture/import-boundaries` | Upward imports, imports between features, HTTP in services, `db/` or the rest of `platform/`, queries in routes, test code in app code |
+
+Lint reads imports, not behaviour. In review, also check that:
+
+- writes to household data use `changeHousehold`
+- queries filter by household
+- handlers stay short, and services use only the tables they own

@@ -1,24 +1,9 @@
 import { z } from 'zod';
 import type { Database } from '../../db/client';
 import { households, members } from '../../db/schema';
-
-const ianaNamePattern = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
-
-const knownTimeZones = new Map(
-  [...Intl.supportedValuesOf('timeZone'), 'UTC'].map((zone) => [zone.toLowerCase(), zone]),
-);
-
-const canonicalTimeZone = (value: string): string | undefined => {
-  if (!ianaNamePattern.test(value)) {
-    return undefined;
-  }
-  try {
-    Intl.DateTimeFormat('en', { timeZone: value });
-    return knownTimeZones.get(value.toLowerCase()) ?? value;
-  } catch {
-    return undefined;
-  }
-};
+import { isUniqueViolation } from '../../db/unique-violation';
+import { DomainError } from '../../platform/domain-error';
+import { canonicalTimeZone } from './time-zone';
 
 export const createHouseholdInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -38,25 +23,15 @@ export const createHouseholdInputSchema = z.object({
 
 export type CreateHouseholdInput = z.output<typeof createHouseholdInputSchema>;
 
-export class EmailAlreadyUsedError extends Error {
+export class EmailAlreadyUsedError extends DomainError {
   constructor() {
-    super('That email already belongs to a member of a household');
+    super(
+      'conflict',
+      'EMAIL_ALREADY_USED',
+      'That email already belongs to a member of a household',
+    );
   }
 }
-
-const uniqueViolationCode = '23505';
-
-const isEmailTaken = (error: unknown): boolean => {
-  const cause: unknown = error instanceof Error ? error.cause : undefined;
-  const details = z
-    .object({ code: z.string(), constraint: z.string().optional() })
-    .safeParse(cause);
-  return (
-    details.success &&
-    details.data.code === uniqueViolationCode &&
-    details.data.constraint === 'members_email_unique'
-  );
-};
 
 export const createHousehold = async (
   database: Database,
@@ -75,6 +50,6 @@ export const createHousehold = async (
       return household;
     });
   } catch (error) {
-    throw isEmailTaken(error) ? new EmailAlreadyUsedError() : error;
+    throw isUniqueViolation(error, 'members_email_unique') ? new EmailAlreadyUsedError() : error;
   }
 };

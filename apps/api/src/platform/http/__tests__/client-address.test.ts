@@ -1,8 +1,12 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clientAddressOf } from '../rate-limit';
-import { inSequence } from '../in-sequence';
-import { createTestApp, testAppOrigin, unreachableDatabaseUrl } from '../../test/support/test-app';
+import { inSequence } from '../../in-sequence';
+import {
+  createTestApp,
+  testAppOrigin,
+  unreachableDatabaseUrl,
+} from '../../../../test/support/test-app';
 
 const requestFrom = (peer: string, forwarded?: string | Array<string>) => ({
   socket: { remoteAddress: peer },

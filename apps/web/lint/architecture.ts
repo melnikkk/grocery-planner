@@ -1,17 +1,15 @@
 import { posix } from 'node:path';
+import {
+  createArchitecturePlugin,
+  featureOf,
+  folderOf,
+  isForbiddenFeatureImport,
+  type FeatureImports,
+} from '../../../lint/architecture-plugin.ts';
 
 const layers = ['shared', 'auth', 'features', 'pages', 'app'] as const;
 const testSupport = 'test-support';
 const rootFiles: ReadonlySet<string> = new Set(['main.tsx', 'test-setup.ts']);
-const sourceRoot = 'apps/web/src/';
-
-type FeatureImports = Readonly<Record<string, ReadonlyArray<string>>>;
-
-const folderOf = (path: string): string | undefined =>
-  path.includes('/') ? path.split('/')[0] : undefined;
-
-const featureOf = (path: string): string | undefined =>
-  path.startsWith('features/') ? path.split('/')[1] : undefined;
 
 const rankOf = (folder: string | undefined): number =>
   layers.findIndex((layer) => layer === folder);
@@ -84,99 +82,15 @@ export const importProblem = (
   if (to === undefined || rankOf(to) > rankOf(from)) {
     return `"${from}" must not import from "${to ?? target}". Imports only go down: ${layers.toReversed().join(' → ')}.`;
   }
-  if (
-    fromFeature !== undefined &&
-    to === 'features' &&
-    fromFeature !== toFeature &&
-    (toFeature === undefined || !featureImports[fromFeature]?.includes(toFeature))
-  ) {
+  if (isForbiddenFeatureImport(file, target, featureImports)) {
     return `Feature "${fromFeature}" must not import from "${target}". Combine them in a page.`;
   }
   return undefined;
 };
 
-interface SourceNode {
-  type: string;
-  value?: unknown;
-}
-
-interface ImportingNode {
-  source?: SourceNode | null;
-}
-
-interface RuleContext {
-  filename: string;
-  options: ReadonlyArray<unknown>;
-  report: (problem: { node: object; message: string }) => void;
-}
-
-const sourcePath = (filename: string): string | undefined => {
-  const path = filename.replaceAll('\\', '/');
-  const start = path.lastIndexOf(sourceRoot);
-  return start === -1 ? undefined : path.slice(start + sourceRoot.length);
-};
-
-const isFeatureImports = (value: unknown): value is FeatureImports =>
-  typeof value === 'object' && value !== null && Object.values(value).every(Array.isArray);
-
-const featureImportsFrom = ([option]: ReadonlyArray<unknown>): FeatureImports =>
-  typeof option === 'object' &&
-  option !== null &&
-  'featureImports' in option &&
-  isFeatureImports(option.featureImports)
-    ? option.featureImports
-    : {};
-
-const fileLocation = {
-  meta: { schema: [] },
-  create: (context: RuleContext) => ({
-    Program: (node: object): void => {
-      const file = sourcePath(context.filename);
-      const message = file === undefined ? undefined : locationProblem(file);
-      if (message !== undefined) {
-        context.report({ node, message });
-      }
-    },
-  }),
-};
-
-const importBoundaries = {
-  meta: {
-    schema: [
-      {
-        type: 'object',
-        properties: {
-          featureImports: {
-            type: 'object',
-            additionalProperties: { type: 'array', items: { type: 'string' } },
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
-  },
-  create: (context: RuleContext) => {
-    const check = ({ source }: ImportingNode): void => {
-      const file = sourcePath(context.filename);
-      if (file === undefined || source == null || typeof source.value !== 'string') {
-        return;
-      }
-      const message = importProblem(file, source.value, featureImportsFrom(context.options));
-      if (message !== undefined) {
-        context.report({ node: source, message });
-      }
-    };
-    return {
-      ImportDeclaration: check,
-      ExportNamedDeclaration: check,
-      ExportAllDeclaration: check,
-      ImportExpression: check,
-      TSImportType: check,
-    };
-  },
-};
-
-export default {
-  meta: { name: 'web-architecture' },
-  rules: { 'file-location': fileLocation, 'import-boundaries': importBoundaries },
-};
+export default createArchitecturePlugin({
+  name: 'web-architecture',
+  sourceRoot: 'apps/web/src/',
+  locationProblem,
+  importProblem,
+});
