@@ -1,13 +1,6 @@
 import { eq } from 'drizzle-orm';
-import type request from 'supertest';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import {
-  apiErrorSchema,
-  demoUser,
-  memberSchema,
-  meResponseSchema,
-  type MeResponse,
-} from '@grocery-planner/shared';
+import { demoUser, memberSchema } from '@grocery-planner/shared';
 import { members, sessions, users } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
@@ -18,9 +11,19 @@ import {
   signInWithPassword,
 } from '../support/auth-flow';
 import { installGoogleStandIn } from '../support/google-stand-in';
+import {
+  benEmail,
+  changedFrame,
+  cleoEmail,
+  codeOf,
+  deleteThrough,
+  loadMe,
+  signInAs,
+  unknownId,
+  watchEvents,
+  type Agent,
+} from '../support/household-session';
 import { createTestApp } from '../support/test-app';
-
-type Agent = ReturnType<typeof request.agent>;
 
 const events = createEventBus();
 const { app, database, logs, close } = createTestApp({
@@ -30,18 +33,8 @@ const { app, database, logs, close } = createTestApp({
 });
 const googleStandIn = installGoogleStandIn();
 
-const benEmail = 'ben@example.com';
-const cleoEmail = 'cleo@example.com';
-const unknownId = '3f9d7c1e-3c33-4b8b-8f0a-0d1c2b3a4e5f';
-
-const signIn = async (email: string): Promise<Agent> => {
-  const { agent, response } = await signInWithPassword(app, email, demoUser.password);
-  expect(response.status).toBe(200);
-  return agent;
-};
-
-const loadMe = async (agent: Agent): Promise<MeResponse> =>
-  meResponseSchema.parse((await agent.get('/api/me')).body);
+const signIn = (email: string): Promise<Agent> => signInAs(app, email);
+const watch = (email: string) => watchEvents(app, events, email);
 
 const memberIdOf = async (email: string): Promise<string> => {
   const [member] = await database.select().from(members).where(eq(members.email, email));
@@ -50,34 +43,7 @@ const memberIdOf = async (email: string): Promise<string> => {
 
 const add = (agent: Agent, body: Record<string, unknown>) => agent.post('/api/members').send(body);
 
-const remove = (agent: Agent, id: string) =>
-  agent.delete(`/api/members/${id}`).set('Content-Type', 'application/json').send();
-
-const codeOf = (response: { body: unknown }): string =>
-  apiErrorSchema.parse(response.body).error.code;
-
-const watchEvents = async (email: string) => {
-  const me = await loadMe(await signIn(email));
-  const frames: Array<string> = [];
-  const state = { ended: false };
-  events.connect(
-    { userId: me.user.id, householdId: me.household.id, sessionId: 'watched' },
-    {
-      write: (frame) => {
-        frames.push(frame);
-        return true;
-      },
-      end: () => {
-        state.ended = true;
-      },
-      destroy: () => undefined,
-      writableLength: 0,
-    },
-  );
-  return { frames, state };
-};
-
-const householdChanged = 'event: changed\ndata: {"topic":"household"}\n\n';
+const remove = (agent: Agent, id: string) => deleteThrough(agent, `/api/members/${id}`);
 
 beforeEach(async () => {
   events.closeAll();
@@ -159,12 +125,12 @@ describe('POST /api/members', () => {
   });
 
   it('tells only the same household that it changed', async () => {
-    const ben = await watchEvents(benEmail);
-    const cleo = await watchEvents(cleoEmail);
+    const ben = await watch(benEmail);
+    const cleo = await watch(cleoEmail);
 
     await add(await signIn(demoUser.email), { email: 'new.person@example.com' });
 
-    expect(ben.frames).toEqual([householdChanged]);
+    expect(ben.frames).toEqual([changedFrame('household')]);
     expect(cleo.frames).toEqual([]);
   });
 });
@@ -189,15 +155,15 @@ describe('DELETE /api/members/:id', () => {
   });
 
   it('closes the live connections of the removed person and tells the others', async () => {
-    const ana = await watchEvents(demoUser.email);
-    const ben = await watchEvents(benEmail);
+    const ana = await watch(demoUser.email);
+    const ben = await watch(benEmail);
 
     await remove(await signIn(demoUser.email), await memberIdOf(benEmail));
 
     expect(ben.state.ended).toBe(true);
     expect(ben.frames).toEqual([]);
     expect(ana.state.ended).toBe(false);
-    expect(ana.frames).toEqual([householdChanged]);
+    expect(ana.frames).toEqual([changedFrame('household')]);
   });
 
   it('gives access back to a removed person who is added again', async () => {

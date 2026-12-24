@@ -1,15 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, cleo, dan, storageStatePath } from '../support/members';
+import { openHousehold } from '../support/pages';
 import { signInThroughApi } from '../support/sign-in';
-
-const openHousehold = async (page: Page): Promise<void> => {
-  const connected = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/api/events',
-  );
-  await page.goto('/household');
-  await connected;
-};
 
 const addPerson = async (page: Page, email: string): Promise<void> => {
   await page.getByLabel('Add a person by email').fill(email);

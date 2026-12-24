@@ -118,6 +118,22 @@ export const members = pgTable(
   ],
 );
 
+export const stores = pgTable(
+  'stores',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('stores_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    uniqueIndex('stores_household_name_unique').on(table.householdId, sql`lower(${table.name})`),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -138,6 +154,7 @@ export const schema = {
   accounts,
   verifications,
   members,
+  stores,
   usersRelations,
   sessionsRelations,
   accountsRelations,

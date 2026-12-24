@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { ChangedEvent } from '@grocery-planner/shared';
-import { DomainError } from '../platform/domain-error';
+import { notFound } from '../platform/domain-error';
 import type { EventBus } from '../platform/event-bus';
 import type { Database, Transaction } from './client';
 import { households } from './schema';
@@ -40,7 +40,7 @@ export const changeHousehold = async <Result>(
       .where(eq(households.id, householdId))
       .for('update');
     if (household === undefined) {
-      throw new DomainError('not-found', 'NOT_FOUND', 'Not found');
+      throw notFound();
     }
     return change(transaction, afterCommit);
   });

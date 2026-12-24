@@ -11,6 +11,7 @@ import { createErrorHandler, notFoundHandler } from './platform/http/errors';
 import { healthRoutes } from './features/health/routes';
 import { memberRoutes } from './features/members/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
+import { storeRoutes } from './features/stores/routes';
 import { maxBodyBytes, requestContext, requireJsonForWrites } from './platform/http/middleware';
 import type { Logger } from './platform/logger';
 import {
@@ -92,6 +93,7 @@ export const createApp = (
   api.use(requireMember(auth, database));
   api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
   api.use(memberRoutes({ database, events }));
+  api.use(storeRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

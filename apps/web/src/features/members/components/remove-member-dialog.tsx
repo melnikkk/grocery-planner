@@ -18,17 +18,7 @@ export const RemoveMemberDialog = ({
   onRemoved,
   onCancel,
 }: RemoveMemberDialogProps) => {
-  const { mutateAsync, isPending, isError } = useRemoveMember();
-
-  // The refreshed list can unmount this dialog first, which would skip callbacks passed to mutate.
-  const remove = async (): Promise<void> => {
-    try {
-      await mutateAsync(member.id);
-    } catch {
-      return;
-    }
-    onRemoved();
-  };
+  const { mutateAsync } = useRemoveMember();
 
   return (
     <ConfirmDialog
@@ -39,10 +29,10 @@ export const RemoveMemberDialog = ({
           : 'They will lose access to this household at once. You can add them again later.'
       }
       confirmLabel="Remove"
-      busy={isPending}
-      error={isError ? 'Not removed. Check your connection and try again.' : undefined}
+      failureMessage="Not removed. Check your connection and try again."
       fallbackFocusRef={fallbackFocusRef}
-      onConfirm={() => void remove()}
+      action={() => mutateAsync(member.id)}
+      onDone={onRemoved}
       onCancel={onCancel}
     />
   );

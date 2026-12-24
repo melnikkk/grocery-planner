@@ -1,7 +1,7 @@
 import type { MeResponse, Member } from '@grocery-planner/shared';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '@/shared/ui/button';
+import { DialogTrigger } from '@/shared/ui/dialog';
 import { RemoveMemberDialog } from './remove-member-dialog';
 
 interface MemberListProps {
@@ -38,18 +38,16 @@ export const MemberList = ({ me, onRemoved }: MemberListProps) => {
               )}
             </div>
             {canRemove && (
-              <Button
+              <DialogTrigger
                 variant="ghost"
                 size="icon"
                 aria-label={`Remove ${member.displayName}`}
-                onClick={(event) => {
-                  // Safari does not focus a clicked button, so focus could not return to it.
-                  event.currentTarget.focus();
+                onClick={() => {
                   setSelectedId(member.id);
                 }}
               >
                 <X aria-hidden className="size-5" />
-              </Button>
+              </DialogTrigger>
             )}
           </li>
         ))}

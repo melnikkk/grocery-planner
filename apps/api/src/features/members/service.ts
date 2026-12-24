@@ -6,7 +6,7 @@ import { changeHousehold, type ChangeDependencies } from '../../db/change-househ
 import type { Database, Transaction } from '../../db/client';
 import { insertMember } from '../../db/insert-member';
 import { households, members, users } from '../../db/schema';
-import { DomainError } from '../../platform/domain-error';
+import { DomainError, notFound } from '../../platform/domain-error';
 
 const displayName = (name: string | null, email: string): string => name?.trim() || email;
 
@@ -30,7 +30,7 @@ export const loadMe = async (
     .where(eq(households.id, householdId))
     .limit(1);
   if (household === undefined) {
-    throw new DomainError('not-found', 'NOT_FOUND', 'Not found');
+    throw notFound();
   }
   const rows = await database
     .select({ id: members.id, email: members.email, name: users.name })
@@ -69,7 +69,7 @@ const memberIdsOf = async (
 
 const assertCanRemove = (memberIds: ReadonlyArray<string>, memberId: string): void => {
   if (!memberIds.includes(memberId)) {
-    throw new DomainError('not-found', 'NOT_FOUND', 'Not found');
+    throw notFound();
   }
   if (memberIds.length === 1) {
     throw new DomainError(
