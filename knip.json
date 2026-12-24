@@ -9,8 +9,8 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "apps/web": {
-      "entry": ["src/main.tsx", "src/index.css", "src/**/*.test.{ts,tsx}"],
-      "project": ["src/**/*.{ts,tsx,css}"]
+      "entry": ["src/main.tsx", "src/index.css", "src/**/*.test.{ts,tsx}", "lint/**/*.test.ts"],
+      "project": ["src/**/*.{ts,tsx,css}", "lint/**/*.ts"]
     },
     "packages/shared": {
       "entry": ["src/**/*.test.ts"],

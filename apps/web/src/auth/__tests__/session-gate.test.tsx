@@ -6,9 +6,9 @@ import {
 } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest } from '../../api/client';
-import { createQueryClient } from '../../app/query-client';
-import { HouseholdPage } from '../../features/household/household-page';
+import { apiRequest } from '@/shared/api/client';
+import { createQueryClient } from '@/app/query-client';
+import { HouseholdPage } from '@/pages/household-page';
 import { navigateTo } from '../navigate';
 import { SessionGate } from '../session-gate';
 import { z } from 'zod';

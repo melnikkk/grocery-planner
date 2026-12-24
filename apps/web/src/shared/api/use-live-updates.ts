@@ -1,8 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { isSessionQuery, sessionQueryKey } from '../auth/session-queries';
 import { openLiveConnection } from './live-connection';
-import { invalidationKey } from './query-keys';
+import { invalidationKey, isSessionQuery, sessionQueryKey } from './query-keys';
 
 // Requests already in flight are restarted: a change saved after such a request
 // was answered, but before this connection opened, sent us no event. React Query

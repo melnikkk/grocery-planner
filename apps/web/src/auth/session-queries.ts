@@ -1,13 +1,10 @@
 import { meResponseSchema, signInOptionsSchema, type MeResponse } from '@grocery-planner/shared';
 import type { QueryClient } from '@tanstack/react-query';
-import { ApiClientError } from '../api/api-client-error';
-import { apiRequest } from '../api/client';
+import { ApiClientError } from '@/shared/api/api-client-error';
+import { apiRequest } from '@/shared/api/client';
+import { sessionQueryKey } from '@/shared/api/query-keys';
 
-export const sessionQueryKey = ['session'] as const;
 export const signInOptionsQueryKey = ['sign-in-options'] as const;
-
-export const isSessionQuery = ({ queryKey }: { queryKey: ReadonlyArray<unknown> }): boolean =>
-  queryKey[0] === sessionQueryKey[0];
 
 export type SessionState =
   | { kind: 'member'; me: MeResponse }

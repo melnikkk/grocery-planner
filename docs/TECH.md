@@ -101,10 +101,10 @@ grocery-planner/
 │       ├── public/                 manifest and icons
 │       └── src/
 │           ├── app/                router, providers, layout
-│           ├── auth/               Better Auth client, sign-in screen
-│           ├── api/                fetch client, query keys, SSE hook
+│           ├── pages/              one file per screen, combines features
 │           ├── features/           same names as in the API
-│           └── ui/                 shadcn/ui and other shared components
+│           ├── auth/               Better Auth client, sign-in screen
+│           └── shared/             api/ (fetch client, query keys, SSE hook), ui/, hooks/
 ├── packages/
 │   └── shared/
 │       └── src/
@@ -122,6 +122,7 @@ grocery-planner/
 - Each API feature has `routes.ts` (HTTP and validation) and `service.ts` (logic and queries). Do not add repository classes or dependency injection.
 - `packages/shared/domain` contains only pure functions: no database, HTTP, React or current time.
 - Unit tests live in a `__tests__` folder next to the files they test. Tests that need PostgreSQL live in `apps/api/test/api`.
+- In the web app, imports only go down: `app` → `pages` → `features` → `auth` → `shared`. Features do not import each other. `apps/web/ARCHITECTURE.md` has the details, and lint enforces them.
 - `web` never imports from `api`, and `api` never imports from `web`.
 
 ## 5. Architecture

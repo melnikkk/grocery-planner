@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { apiRequest } from '../api/client';
+import { apiRequest } from '@/shared/api/client';
 
 const authorizationSchema = z.object({
   url: z.url({ protocol: /^https$/, hostname: /^accounts\.google\.com$/ }),
