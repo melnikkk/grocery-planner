@@ -1,16 +1,13 @@
-import {
-  QueryClientProvider,
-  useMutation,
-  useQuery,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '@/shared/api/client';
 import { createQueryClient } from '@/app/query-client';
 import { HouseholdPage } from '@/pages/household-page';
 import { navigateTo } from '../navigate';
 import { SessionGate } from '../session-gate';
+import { AddStore } from './add-store';
 import { z } from 'zod';
 
 const me = {
@@ -80,7 +77,9 @@ const renderGate = (client: QueryClient = createQueryClient()) => {
   render(
     <QueryClientProvider client={client}>
       <SessionGate>
-        <HouseholdPage />
+        <MemoryRouter>
+          <HouseholdPage />
+        </MemoryRouter>
       </SessionGate>
     </QueryClientProvider>,
   );
@@ -98,18 +97,6 @@ const Stores = () => {
     retry: false,
   });
   return <p>Stores</p>;
-};
-
-const AddStore = () => {
-  const addStore = useMutation({
-    mutationFn: () =>
-      apiRequest({ path: '/stores', method: 'POST', body: {}, schema: z.unknown() }),
-  });
-  return (
-    <button type="button" onClick={() => addStore.mutate()}>
-      Add store
-    </button>
-  );
 };
 
 const renderWithStores = (client: QueryClient): void => {

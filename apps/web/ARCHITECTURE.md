@@ -75,6 +75,8 @@ Keep pages thin: they set the layout and connect features, without requests or b
 | `web-architecture/file-location`     | Unknown top-level folders, loose files in `src` or `features`, components outside `components/`   |
 | `web-architecture/import-boundaries` | Upward imports, imports between features, relative paths to another folder, test code in app code |
 
+Oxlint's `react/no-multi-comp` also allows only one React component per file, tests included. Give a second component, or props that several components share, their own file. A helper component for one test goes next to it in `__tests__/`, and one for several tests goes in `test-support/`.
+
 The built-in `no-restricted-imports` was not used because it only compares import text. It cannot tell which feature `../api` belongs to, and every folder depth would need its own copy of the rules.
 
 The rules do not check the names of files inside a feature or whether a page is thin. Check those in review.

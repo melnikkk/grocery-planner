@@ -1,0 +1,303 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ListedStore, Product } from '@grocery-planner/shared';
+import { createQueryClient } from '@/app/query-client';
+import { apiError, json } from '@/test-support/api-responses';
+import { ProductsPage } from '../products-page';
+
+const aldi: ListedStore = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Aldi',
+  productCount: 1,
+};
+const flour: Product = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Pizza flour',
+  unit: 'g',
+  storeId: aldi.id,
+  buyFresh: false,
+  pack: { amount: 1.5, unit: 'kg' },
+  brandNote: 'Caputo, blue pack',
+};
+const tomatoes: Product = {
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'Tomatoes',
+  unit: 'g',
+  storeId: null,
+  buyFresh: true,
+  pack: null,
+  brandNote: null,
+};
+
+let stores: Array<ListedStore> = [];
+let products: Array<Product> = [];
+let writes: Array<{ request: string; body: unknown }> = [];
+let answerWrite: () => Response;
+
+beforeEach(() => {
+  stores = [aldi];
+  products = [flour, tomatoes];
+  writes = [];
+  answerWrite = () => apiError(500, 'INTERNAL_ERROR');
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (init.method === 'GET') {
+      return json(200, path === '/api/stores' ? stores : products);
+    }
+    const text = await new Response(init.body).text();
+    writes.push({
+      request: `${init.method} ${path}`,
+      body: text === '' ? undefined : JSON.parse(text),
+    });
+    return answerWrite();
+  });
+});
+
+const renderPage = async (): Promise<void> => {
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Products' });
+  await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
+};
+
+const openDialog = (button: string) => {
+  fireEvent.click(screen.getByRole('button', { name: button }));
+  return within(screen.getByRole(button.startsWith('Delete') ? 'alertdialog' : 'dialog'));
+};
+
+type OpenedDialog = ReturnType<typeof openDialog>;
+
+const fill = (dialog: OpenedDialog, label: string, value: string): void => {
+  fireEvent.change(dialog.getByLabelText(label), { target: { value } });
+};
+
+const save = (dialog: OpenedDialog): void => {
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+};
+
+const rows = (): Array<string | null> =>
+  screen.queryAllByRole('listitem').map((item) => item.textContent);
+
+describe('products', () => {
+  it('shows each product with what is known about it', async () => {
+    await renderPage();
+
+    expect(rows()).toEqual([
+      'Pizza flourg · Aldi · Pack 1.5 kg · Caputo, blue pack',
+      'Tomatoesg · Buy fresh',
+    ]);
+  });
+
+  it('says what belongs there when there are none', async () => {
+    products = [];
+    await renderPage();
+
+    expect(screen.getByText(/No products yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add product' })).toBeTruthy();
+  });
+
+  it('finds products by part of the name, whatever the case', async () => {
+    await renderPage();
+    const search = screen.getByLabelText('Search products');
+
+    fireEvent.change(search, { target: { value: ' FLOU ' } });
+    expect(rows()).toHaveLength(1);
+
+    fireEvent.change(search, { target: { value: 'fish' } });
+    expect(rows()).toEqual([]);
+    expect(screen.getByText('No product matches “fish”.')).toBeTruthy();
+  });
+});
+
+describe('adding a product', () => {
+  it('needs only a name', async () => {
+    const salt: Product = { ...tomatoes, id: aldi.id, name: 'Salt', buyFresh: false };
+    answerWrite = () => {
+      products = [flour, salt, tomatoes];
+      return json(201, salt);
+    };
+    await renderPage();
+    const dialog = openDialog('Add product');
+
+    fill(dialog, 'Name', 'Salt');
+    save(dialog);
+
+    expect(await screen.findByText('Salt was added')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(rows()).toHaveLength(3);
+    expect(writes).toEqual([
+      {
+        request: 'POST /api/products',
+        body: {
+          name: 'Salt',
+          unit: 'g',
+          storeId: null,
+          buyFresh: false,
+          pack: null,
+          brandNote: null,
+        },
+      },
+    ]);
+  });
+
+  it('sends every field, and accepts a comma in the pack size', async () => {
+    answerWrite = () => json(201, flour);
+    await renderPage();
+    const dialog = openDialog('Add product');
+
+    fill(dialog, 'Name', 'Milk');
+    fill(dialog, 'Usual unit', 'ml');
+    fill(dialog, 'Usual store (optional)', aldi.id);
+    fireEvent.click(dialog.getByLabelText(/^Buy fresh/));
+    fill(dialog, 'Pack size (optional)', '1,5');
+    fill(dialog, 'Pack unit', 'l');
+    fill(dialog, 'Brand note (optional)', 'Green one');
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toEqual({
+      name: 'Milk',
+      unit: 'ml',
+      storeId: aldi.id,
+      buyFresh: true,
+      pack: { amount: 1.5, unit: 'l' },
+      brandNote: 'Green one',
+    });
+  });
+
+  it.each([
+    ['an empty name', 'Name', ' ', 'Enter a name'],
+    ['a pack of 0', 'Pack size (optional)', '0', 'Enter an amount above 0'],
+    ['a pack that is not a number', 'Pack size (optional)', 'big', 'Enter a number'],
+  ])('explains %s instead of sending it', async (_name, label, value, message) => {
+    await renderPage();
+    const dialog = openDialog('Add product');
+    fill(dialog, 'Name', 'Milk');
+
+    fill(dialog, label, value);
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toBe(message);
+    expect(writes).toEqual([]);
+  });
+
+  it('explains a pack unit that does not fit the usual unit', async () => {
+    await renderPage();
+    const dialog = openDialog('Add product');
+    fill(dialog, 'Name', 'Milk');
+    fill(dialog, 'Usual unit', 'ml');
+    fill(dialog, 'Pack size (optional)', '1');
+    fill(dialog, 'Pack unit', 'kg');
+
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toContain('fits the usual unit');
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ['PRODUCT_NAME_TAKEN', 409, 'Another product already has this name'],
+    ['STORE_NOT_FOUND', 409, 'The store was deleted'],
+    ['INTERNAL_ERROR', 500, 'Not saved'],
+  ])('keeps what was typed and explains %s', async (code, status, text) => {
+    answerWrite = () => apiError(status, code);
+    await renderPage();
+    const dialog = openDialog('Add product');
+    fill(dialog, 'Name', 'Tomatoes');
+    fill(dialog, 'Brand note (optional)', 'Red');
+
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toContain(text);
+    expect(dialog.getByLabelText<HTMLInputElement>('Name').value).toBe('Tomatoes');
+    expect(dialog.getByLabelText<HTMLInputElement>('Brand note (optional)').value).toBe('Red');
+  });
+});
+
+describe('editing a product', () => {
+  it('starts with the saved values and sends them back unchanged', async () => {
+    answerWrite = () => json(200, flour);
+    await renderPage();
+
+    save(openDialog('Edit Pizza flour'));
+
+    expect(await screen.findByText('Pizza flour was saved')).toBeTruthy();
+    const { id, ...fields } = flour;
+    expect(writes).toEqual([{ request: `PUT /api/products/${id}`, body: fields }]);
+  });
+
+  it('clears the pack size when it is emptied', async () => {
+    answerWrite = () => json(200, flour);
+    await renderPage();
+    const dialog = openDialog('Edit Pizza flour');
+
+    fill(dialog, 'Pack size (optional)', '');
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ pack: null });
+  });
+
+  it('saves no store when the chosen one was deleted meanwhile', async () => {
+    stores = [];
+    answerWrite = () => json(200, flour);
+    await renderPage();
+
+    save(openDialog('Edit Pizza flour'));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ storeId: null });
+  });
+
+  it('keeps the typed changes when someone else deleted the product', async () => {
+    answerWrite = () => {
+      products = [tomatoes];
+      return apiError(404, 'NOT_FOUND');
+    };
+    await renderPage();
+    const dialog = openDialog('Edit Pizza flour');
+
+    fill(dialog, 'Name', 'Bread flour');
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toContain('This product was deleted');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(dialog.getByLabelText<HTMLInputElement>('Name').value).toBe('Bread flour');
+  });
+});
+
+describe('deleting a product', () => {
+  it('asks first, then deletes', async () => {
+    answerWrite = () => {
+      products = [tomatoes];
+      return new Response(null, { status: 204 });
+    };
+    await renderPage();
+    const dialog = openDialog('Delete Pizza flour');
+    expect(writes).toEqual([]);
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Pizza flour was deleted')).toBeTruthy();
+    expect(rows()).toHaveLength(1);
+    expect(writes.map(({ request }) => request)).toEqual([`DELETE /api/products/${flour.id}`]);
+  });
+
+  it('closes when someone else already deleted the product', async () => {
+    answerWrite = () => {
+      products = [tomatoes];
+      return apiError(404, 'NOT_FOUND');
+    };
+    await renderPage();
+
+    fireEvent.click(openDialog('Delete Pizza flour').getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+});

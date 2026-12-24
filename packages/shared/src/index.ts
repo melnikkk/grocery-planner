@@ -11,4 +11,18 @@ export {
   type AddMemberRequest,
   type Member,
 } from './schemas/members';
-export { storeInputSchema, storeSchema, type Store, type StoreInput } from './schemas/stores';
+export {
+  listedStoreSchema,
+  storeInputSchema,
+  storeSchema,
+  type ListedStore,
+  type Store,
+  type StoreInput,
+} from './schemas/stores';
+export { units, type Unit } from './domain/units';
+export {
+  productInputSchema,
+  productSchema,
+  type Product,
+  type ProductInput,
+} from './schemas/products';

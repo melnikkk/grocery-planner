@@ -2,10 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { sessionQueryKey } from '@/shared/api/query-keys';
 import { signOut as requestSignOut } from './auth-api';
+import { LoadingScreen } from './loading-screen';
+import { NotAMemberScreen } from './not-a-member-screen';
 import { SessionContext, type SessionValue } from './session-context';
-import { LoadingScreen, NotAMemberScreen, UnreachableScreen } from './session-problem-screens';
 import { clearUserData, fetchSession } from './session-queries';
 import { SignInScreen } from './sign-in-screen';
+import { UnreachableScreen } from './unreachable-screen';
 import { useSignOutAction } from './use-sign-out-action';
 
 interface SessionGateProps {

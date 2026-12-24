@@ -12,4 +12,6 @@ export const useAddStore = () => useChange(addStore, storesQueryKey);
 
 export const useUpdateStore = () => useChange(updateStore, storesQueryKey);
 
-export const useDeleteStore = () => useChange(deleteStore, storesQueryKey);
+// Products that used the store then have none.
+export const useDeleteStore = () =>
+  useChange(deleteStore, storesQueryKey, queryKeys.topic('products'));

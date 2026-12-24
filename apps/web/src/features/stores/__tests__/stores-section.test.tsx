@@ -1,17 +1,25 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Store } from '@grocery-planner/shared';
+import type { ListedStore } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { LiveUpdates } from '@/shared/api/live-updates';
 import { apiError, json } from '@/test-support/api-responses';
 import { FakeEventSource } from '@/test-support/fake-event-source';
 import { StoresSection } from '../components/stores-section';
 
-const aldi: Store = { id: '11111111-1111-4111-8111-111111111111', name: 'Aldi' };
-const lidl: Store = { id: '22222222-2222-4222-8222-222222222222', name: 'Lidl' };
+const aldi: ListedStore = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Aldi',
+  productCount: 0,
+};
+const lidl: ListedStore = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Lidl',
+  productCount: 0,
+};
 
-let stores: Array<Store> = [];
+let stores: Array<ListedStore> = [];
 let writes: Array<string> = [];
 let answerRead: () => Response;
 let answerWrite: () => Response;
@@ -51,7 +59,7 @@ const submitNew = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Add store' }));
 };
 
-const open = (action: 'Rename' | 'Delete', store: Store) => {
+const open = (action: 'Rename' | 'Delete', store: ListedStore) => {
   fireEvent.click(screen.getByRole('button', { name: `${action} ${store.name}` }));
   return within(screen.getByRole(action === 'Delete' ? 'alertdialog' : 'dialog'));
 };
@@ -181,6 +189,17 @@ describe('deleting a store', () => {
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(writes).toEqual([]);
+  });
+
+  it.each([
+    [0, 'No products use this store.'],
+    [1, '1 product uses this store. It will then have no store.'],
+    [3, '3 products use this store. They will then have no store.'],
+  ])('warns when %d products use the store', async (productCount, warning) => {
+    stores = [{ ...aldi, productCount }];
+    await renderLoaded();
+
+    expect(open('Delete', aldi).getByText(warning)).toBeTruthy();
   });
 
   it('deletes the store after confirmation', async () => {

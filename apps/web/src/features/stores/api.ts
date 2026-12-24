@@ -1,9 +1,15 @@
-import { storeSchema, type Store, type StoreInput } from '@grocery-planner/shared';
+import {
+  listedStoreSchema,
+  storeSchema,
+  type ListedStore,
+  type Store,
+  type StoreInput,
+} from '@grocery-planner/shared';
 import { z } from 'zod';
 import { apiRequest } from '@/shared/api/client';
 
-export const fetchStores = (signal: AbortSignal): Promise<Array<Store>> =>
-  apiRequest({ path: '/stores', schema: z.array(storeSchema), signal });
+export const fetchStores = (signal: AbortSignal): Promise<Array<ListedStore>> =>
+  apiRequest({ path: '/stores', schema: z.array(listedStoreSchema), signal });
 
 export const addStore = (body: StoreInput): Promise<Store> =>
   apiRequest({ path: '/stores', method: 'POST', body, schema: storeSchema });

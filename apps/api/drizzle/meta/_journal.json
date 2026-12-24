@@ -15,6 +15,13 @@
       "when": 1798117026491,
       "tag": "0001_add-stores",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798117286284,
+      "tag": "0002_add-products",
+      "breakpoints": true
     }
   ]
 }

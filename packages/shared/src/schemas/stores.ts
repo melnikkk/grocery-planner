@@ -12,3 +12,7 @@ export const storeSchema = z.object({
 });
 
 export type Store = z.infer<typeof storeSchema>;
+
+export const listedStoreSchema = storeSchema.extend({ productCount: z.int().nonnegative() });
+
+export type ListedStore = z.infer<typeof listedStoreSchema>;

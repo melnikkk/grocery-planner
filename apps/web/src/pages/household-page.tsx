@@ -1,7 +1,8 @@
+import { Link } from 'react-router';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { useSession } from '@/auth/session-context';
 import { useSignOutAction } from '@/auth/use-sign-out-action';
-import { Button } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 import { MembersSection } from '@/features/members/components/members-section';
 import { StoresSection } from '@/features/stores/components/stores-section';
 
@@ -18,6 +19,13 @@ export const HouseholdPage = () => {
       </div>
       <MembersSection />
       <StoresSection />
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">Products</h2>
+        <p className="text-muted-foreground">What you buy, with its usual unit and store.</p>
+        <Link to="/household/products" className={buttonVariants({ variant: 'outline' })}>
+          Manage products
+        </Link>
+      </section>
       <section className="space-y-3">
         <p className="break-words">
           Signed in as <strong>{me.user.displayName}</strong>

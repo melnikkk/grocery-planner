@@ -1,5 +1,6 @@
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeResponse, Member } from '@grocery-planner/shared';
 import { LiveUpdates } from '@/shared/api/live-updates';
@@ -65,7 +66,9 @@ const renderPage = async (): Promise<void> => {
     <QueryClientProvider client={createQueryClient()}>
       <SessionGate>
         <LiveUpdates />
-        <HouseholdPage />
+        <MemoryRouter>
+          <HouseholdPage />
+        </MemoryRouter>
       </SessionGate>
     </QueryClientProvider>,
   );

@@ -3,12 +3,15 @@ import {
   boolean,
   check,
   index,
+  numeric,
+  pgEnum,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { units } from '@grocery-planner/shared';
 
 const id = () =>
   uuid('id')
@@ -134,6 +137,36 @@ export const stores = pgTable(
   ],
 );
 
+export const unit = pgEnum('unit', units);
+
+export const products = pgTable(
+  'products',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    unit: unit('unit').notNull(),
+    storeId: uuid('store_id').references(() => stores.id, { onDelete: 'set null' }),
+    buyFresh: boolean('buy_fresh').default(false).notNull(),
+    packAmount: numeric('pack_amount', { precision: 12, scale: 3, mode: 'number' }),
+    packUnit: unit('pack_unit'),
+    brandNote: text('brand_note'),
+    ...timestamps,
+  },
+  (table) => [
+    check('products_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    check('products_pack_amount_positive', sql`${table.packAmount} > 0`),
+    check(
+      'products_pack_complete',
+      sql`(${table.packAmount} is null) = (${table.packUnit} is null)`,
+    ),
+    uniqueIndex('products_household_name_unique').on(table.householdId, sql`lower(${table.name})`),
+    index('products_store_id_idx').on(table.storeId),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -155,6 +188,7 @@ export const schema = {
   verifications,
   members,
   stores,
+  products,
   usersRelations,
   sessionsRelations,
   accountsRelations,

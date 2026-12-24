@@ -1,9 +1,9 @@
-import { and, eq } from 'drizzle-orm';
-import type { Store, StoreInput } from '@grocery-planner/shared';
+import { and, count, eq } from 'drizzle-orm';
+import type { ListedStore, Store, StoreInput } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
-import { stores } from '../../db/schema';
+import { products, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
 
@@ -18,11 +18,13 @@ const refuseTakenName = (error: unknown): never => {
     : error;
 };
 
-export const listStores = (database: Database, householdId: string): Promise<Array<Store>> =>
+export const listStores = (database: Database, householdId: string): Promise<Array<ListedStore>> =>
   database
-    .select(storeColumns)
+    .select({ ...storeColumns, productCount: count(products.id) })
     .from(stores)
+    .leftJoin(products, eq(products.storeId, stores.id))
     .where(eq(stores.householdId, householdId))
+    .groupBy(stores.id)
     .orderBy(alphabetical(stores.name));
 
 export const addStore = (
@@ -77,4 +79,5 @@ export const deleteStore = (
       throw notFound();
     }
     afterCommit.publish({ topic: 'stores' });
+    afterCommit.publish({ topic: 'products' });
   });
