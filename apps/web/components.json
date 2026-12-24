@@ -12,10 +12,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@/ui",
-    "ui": "@/ui",
-    "utils": "@/ui/utils",
-    "lib": "@/ui",
-    "hooks": "@/hooks"
+    "components": "@/shared/ui",
+    "ui": "@/shared/ui",
+    "utils": "@/shared/ui/utils",
+    "lib": "@/shared/ui",
+    "hooks": "@/shared/hooks"
   }
 }

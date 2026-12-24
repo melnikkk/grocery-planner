@@ -1,7 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { HouseholdPage } from '../features/household/household-page';
-import { MenusPage } from '../features/menus/menus-page';
-import { RecipesPage } from '../features/recipes/recipes-page';
+import { HouseholdPage } from '@/pages/household-page';
+import { MenusPage } from '@/pages/menus-page';
+import { RecipesPage } from '@/pages/recipes-page';
 import { ErrorFallback } from './error-fallback';
 import { Layout } from './layout';
 import { NotFoundPage } from './not-found-page';

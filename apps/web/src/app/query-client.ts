@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { isSessionQuery, losesAccess, sessionQueryKey } from '../auth/session-queries';
+import { losesAccess } from '@/auth/session-queries';
+import { isSessionQuery, sessionQueryKey } from '@/shared/api/query-keys';
 
 export const createQueryClient = (): QueryClient => {
   const refreshSessionWhenAccessIsLost = (error: unknown): void => {

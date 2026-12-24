@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
-import { cn } from '../ui/utils';
+import { cn } from '@/shared/ui/utils';
 
 const tabs = [
   { to: '/menus', label: 'Menus' },

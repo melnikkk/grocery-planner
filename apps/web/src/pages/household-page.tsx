@@ -1,6 +1,6 @@
-import { useSession } from '../../auth/session-context';
-import { useSignOutAction } from '../../auth/use-sign-out-action';
-import { Button } from '../../ui/button';
+import { useSession } from '@/auth/session-context';
+import { useSignOutAction } from '@/auth/use-sign-out-action';
+import { Button } from '@/shared/ui/button';
 
 export const HouseholdPage = () => {
   const { me, signOut } = useSession();

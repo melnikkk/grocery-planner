@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise", "react", "jsx-a11y"],
+  "jsPlugins": ["./apps/web/lint/architecture.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -69,6 +70,13 @@
       }
     },
     {
+      "files": ["apps/web/src/**"],
+      "rules": {
+        "web-architecture/file-location": "error",
+        "web-architecture/import-boundaries": ["error", { "featureImports": {} }]
+      }
+    },
+    {
       "files": ["apps/api/**"],
       "rules": {
         "no-restricted-imports": [
@@ -112,7 +120,7 @@
       }
     },
     {
-      "files": ["apps/web/src/ui/**"],
+      "files": ["apps/web/src/shared/ui/**"],
       "rules": {
         "react/only-export-components": "off"
       }

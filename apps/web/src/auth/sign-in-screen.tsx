@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { demoUser } from '@grocery-planner/shared';
-import { ApiClientError } from '../api/api-client-error';
-import { Button } from '../ui/button';
+import { ApiClientError } from '@/shared/api/api-client-error';
+import { Button } from '@/shared/ui/button';
 import { signInWithPassword, startGoogleSignIn } from './auth-api';
 import { navigateTo } from './navigate';
 import { fetchSignInOptions, signInOptionsQueryKey } from './session-queries';
