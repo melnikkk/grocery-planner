@@ -54,7 +54,13 @@ Create the first household, its first member and its [starter products](docs/STA
 pnpm household:create --name "Our home" --email "someone@example.com" --time-zone "Europe/Berlin"
 ```
 
-From a production build run `node apps/api/dist/scripts/create-household.js` with the same options and `DATABASE_URL` set. People are matched by the verified Google email, so add the address they sign in with.
+A household created before starter products existed can get them by the email of any member. Names it already has are skipped. Every run also brings back starter products the household deleted:
+
+```sh
+pnpm household:add-starter-products --email "someone@example.com"
+```
+
+From a production build run `node apps/api/dist/scripts/create-household.js` or `add-starter-products.js` with the same options and `DATABASE_URL` set. People are matched by the verified Google email, so add the address they sign in with.
 
 Sign-in attempts are limited per address (20 per 15 minutes) and writes per signed-in user (120 per minute). `SIGN_IN_RATE_LIMIT_MAX` and `WRITE_RATE_LIMIT_MAX` change the limits, for example for end-to-end tests.
 
@@ -76,23 +82,24 @@ The `Dockerfile` builds the production image and `deploy/` holds the Compose fil
 
 ## Commands
 
-| Command                 | Does                                                                |
-| ----------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs API and web             |
-| `pnpm build`            | Bundles the API and the web app for production                      |
-| `pnpm db:generate`      | Generates a migration from the Drizzle schema                       |
-| `pnpm db:migrate`       | Applies migrations to the database in `.env`                        |
-| `pnpm db:seed`          | Creates two example households with demo users (development only)   |
-| `pnpm household:create` | Creates a household, its first member and its starter products      |
-| `pnpm format`           | Formats all files with Oxfmt                                        |
-| `pnpm format:check`     | Checks formatting without changing files                            |
-| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                 |
-| `pnpm typecheck`        | Type-checks every workspace                                         |
-| `pnpm test:unit`        | Runs the unit tests (no database needed)                            |
-| `pnpm test:api`         | Runs the API tests against PostgreSQL                               |
-| `pnpm knip`             | Finds unused files, exports and dependencies                        |
-| `pnpm e2e`              | Builds the app and runs the Playwright tests on a separate database |
-| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests            |
+| Command                               | Does                                                                |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                            | Starts PostgreSQL, applies migrations, runs API and web             |
+| `pnpm build`                          | Bundles the API and the web app for production                      |
+| `pnpm db:generate`                    | Generates a migration from the Drizzle schema                       |
+| `pnpm db:migrate`                     | Applies migrations to the database in `.env`                        |
+| `pnpm db:seed`                        | Creates two example households with demo users (development only)   |
+| `pnpm household:create`               | Creates a household, its first member and its starter products      |
+| `pnpm household:add-starter-products` | Adds the missing starter products to an existing household          |
+| `pnpm format`                         | Formats all files with Oxfmt                                        |
+| `pnpm format:check`                   | Checks formatting without changing files                            |
+| `pnpm lint`                           | Runs Oxlint; `pnpm lint:fix` also fixes what it can                 |
+| `pnpm typecheck`                      | Type-checks every workspace                                         |
+| `pnpm test:unit`                      | Runs the unit tests (no database needed)                            |
+| `pnpm test:api`                       | Runs the API tests against PostgreSQL                               |
+| `pnpm knip`                           | Finds unused files, exports and dependencies                        |
+| `pnpm e2e`                            | Builds the app and runs the Playwright tests on a separate database |
+| `pnpm verify`                         | Format check, lint, type check, Knip, unit and API tests            |
 
 ## Layout
 

@@ -1,6 +1,6 @@
 import type { Transaction } from './client';
-import { households, products } from './schema';
-import { starterProducts } from './starter-products';
+import { insertStarterProducts } from './insert-starter-products';
+import { households } from './schema';
 
 export const insertHousehold = async (
   transaction: Transaction,
@@ -13,12 +13,6 @@ export const insertHousehold = async (
   if (household === undefined) {
     throw new Error('Household insert returned no row');
   }
-  await transaction.insert(products).values(
-    starterProducts.map(({ name: productName, unit }) => ({
-      householdId: household.id,
-      name: productName,
-      unit,
-    })),
-  );
+  await insertStarterProducts(transaction, household.id);
   return household;
 };

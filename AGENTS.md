@@ -17,13 +17,14 @@ Read `ARCHITECTURE.md` first. It links to the guide for each app: read that guid
 
 ## Commands
 
-| Command                 | Does                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `pnpm dev`              | Starts PostgreSQL, applies migrations, runs the API and the web app           |
-| `pnpm db:seed`          | Creates two example households with demo sign-in users (development only)     |
-| `pnpm household:create` | Creates a household and its first member (`--name`, `--email`, `--time-zone`) |
-| `pnpm format`           | Formats all files                                                             |
-| `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                           |
-| `pnpm knip`             | Finds unused files, exports and dependencies                                  |
-| `pnpm verify`           | Format check, lint, type check, Knip, unit and API tests                      |
-| `pnpm e2e`              | Builds the app and runs the Playwright tests on a separate database           |
+| Command                               | Does                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev`                            | Starts PostgreSQL, applies migrations, runs the API and the web app           |
+| `pnpm db:seed`                        | Creates two example households with demo sign-in users (development only)     |
+| `pnpm household:create`               | Creates a household and its first member (`--name`, `--email`, `--time-zone`) |
+| `pnpm household:add-starter-products` | Adds the missing starter products to an existing household (`--email`)        |
+| `pnpm format`                         | Formats all files                                                             |
+| `pnpm lint`                           | Runs Oxlint; `pnpm lint:fix` also fixes what it can                           |
+| `pnpm knip`                           | Finds unused files, exports and dependencies                                  |
+| `pnpm verify`                         | Format check, lint, type check, Knip, unit and API tests                      |
+| `pnpm e2e`                            | Builds the app and runs the Playwright tests on a separate database           |

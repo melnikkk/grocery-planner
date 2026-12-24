@@ -1,8 +1,12 @@
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { memberEmailSchema } from '@grocery-planner/shared';
 import type { Database } from '../../db/client';
 import { insertHousehold } from '../../db/insert-household';
 import { insertMember } from '../../db/insert-member';
+import { insertStarterProducts } from '../../db/insert-starter-products';
+import { members } from '../../db/schema';
+import { DomainError } from '../../platform/domain-error';
 import { canonicalTimeZone } from './time-zone';
 
 export const createHouseholdInputSchema = z.object({
@@ -31,4 +35,16 @@ export const createHousehold = (
     const household = await insertHousehold(transaction, input);
     await insertMember(transaction, household.id, input.email);
     return household;
+  });
+
+export const addStarterProducts = (database: Database, memberEmail: string): Promise<number> =>
+  database.transaction(async (transaction) => {
+    const [member] = await transaction
+      .select({ householdId: members.householdId })
+      .from(members)
+      .where(eq(members.email, memberEmail));
+    if (member === undefined) {
+      throw new DomainError('not-found', 'NOT_FOUND', 'No household has a member with that email');
+    }
+    return insertStarterProducts(transaction, member.householdId);
   });
