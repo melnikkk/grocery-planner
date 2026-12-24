@@ -61,3 +61,47 @@ test('a member saves a recipe, creating a missing product on the way', async ({
   await warning.getByRole('button', { name: 'Delete' }).click();
   await expect(warning.getByRole('alert')).toContainText(recipe);
 });
+
+test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) => {
+  const suffix = testInfo.project.name;
+  const recipe = `Focaccia ${suffix}`;
+  const renamed = `Schiacciata ${suffix}`;
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openRecipes(page);
+  await activate(page.getByRole('link', { name: 'Add recipe' }));
+  await page.getByLabel('Name').fill(recipe);
+  await page.getByLabel('Portions').fill('2');
+  const dialog = page.getByRole('dialog');
+  await activate(page.getByRole('button', { name: 'Add ingredient' }));
+  await dialog.getByLabel('Search products').fill('buckwheat');
+  await activate(dialog.getByRole('button', { name: 'Buckwheat', exact: true }));
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(page.getByRole('heading', { name: recipe })).toBeVisible();
+
+  await activate(page.getByRole('link', { name: 'Back to recipes' }));
+  await page.getByLabel('Search recipes').fill(recipe.slice(2).toUpperCase());
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([recipe]);
+  await expectNoAccessibilityViolations(page);
+  await activate(page.getByRole('link', { name: recipe }));
+
+  await activate(page.getByRole('link', { name: 'Edit' }));
+  await expect(page.getByLabel('Name')).toHaveValue(recipe);
+  await expectNoAccessibilityViolations(page);
+  await page.getByLabel('Name').fill(renamed);
+  await page.getByLabel('Portions').fill('6');
+  await page.getByRole('group', { name: 'Buckwheat' }).getByLabel('Amount').fill('200');
+  await activate(page.getByRole('button', { name: 'Save' }));
+
+  await expect(page.getByRole('heading', { name: renamed })).toBeVisible();
+  await expect(page.getByText('Portions: 6')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toContainText('200 g');
+
+  await activate(page.getByRole('button', { name: 'Delete' }));
+  const warning = page.getByRole('alertdialog');
+  await expectNoAccessibilityViolations(page);
+  await activate(warning.getByRole('button', { name: 'Delete' }));
+
+  await expect(page).toHaveURL(/\/recipes$/);
+  await expect(page.getByRole('link', { name: renamed })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

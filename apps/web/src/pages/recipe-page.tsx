@@ -1,13 +1,18 @@
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { RecipeActions } from '@/features/recipes/components/recipe-actions';
 import { RecipeDetails } from '@/features/recipes/components/recipe-details';
-import { isMissingRecipe, useRecipe } from '@/features/recipes/queries';
+import { isMissingRecipe, useDeleteRecipe, useRecipe } from '@/features/recipes/queries';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const RecipePage = () => {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const recipe = useRecipe(id);
-  const missing = recipe.data === undefined && isMissingRecipe(recipe.error);
+  const deletion = useDeleteRecipe();
+  // While this member deletes it, refetches report it missing before the page is left.
+  const deleting = deletion.isPending || deletion.isSuccess;
+  const missing = !deleting && isMissingRecipe(recipe.error);
   const title = missing ? 'Recipe not found' : (recipe.data?.name ?? 'Recipe');
   usePageTitle(title);
 
@@ -24,7 +29,18 @@ export const RecipePage = () => {
         <p role="alert">This recipe does not exist.</p>
       ) : (
         <QueryContent query={recipe} name="recipe">
-          {(loaded) => <RecipeDetails recipe={loaded} />}
+          {(loaded) => (
+            <>
+              <RecipeDetails recipe={loaded} />
+              <RecipeActions
+                recipe={loaded}
+                remove={() => deletion.mutateAsync(loaded.id)}
+                onRemoved={() => {
+                  void navigate('/recipes', { replace: true });
+                }}
+              />
+            </>
+          )}
         </QueryContent>
       )}
     </main>

@@ -25,6 +25,7 @@ export const showRecipeSaveFailure = (
   });
   setError('root', {
     message: saveFailureMessage(error, {
+      NOT_FOUND: 'Not saved. This recipe was deleted.',
       PRODUCT_NOT_FOUND:
         'Not saved. A product was deleted. Remove the marked ingredient and save again.',
     }),

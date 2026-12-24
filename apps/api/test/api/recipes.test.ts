@@ -54,6 +54,14 @@ const recipesOf = async (agent: Agent) =>
 
 const removeProduct = (agent: Agent, id: string) => deleteThrough(agent, `/api/products/${id}`);
 
+const updateRecipe = (agent: Agent, id: string, overrides?: Record<string, unknown>) =>
+  agent.put(`/api/recipes/${id}`).send(recipeInput(overrides));
+
+const removeRecipe = (agent: Agent, id: string) => deleteThrough(agent, `/api/recipes/${id}`);
+
+const recipeOf = async (agent: Agent, id: string): Promise<Recipe> =>
+  recipeSchema.parse((await agent.get(`/api/recipes/${id}`)).body);
+
 beforeEach(async () => {
   events.closeAll();
   await resetAuthTables(database);
@@ -185,6 +193,22 @@ describe('GET /api/recipes', () => {
 });
 
 describe('another household', () => {
+  it('can neither change nor delete a recipe', async () => {
+    const recipe = await addedRecipe(ana);
+    const cleo = await signInAs(app, cleoEmail);
+
+    const responses = [
+      await updateRecipe(cleo, recipe.id, { name: 'Theirs' }),
+      await removeRecipe(cleo, recipe.id),
+    ];
+
+    expect(responses.map((response) => [response.status, codeOf(response)])).toEqual([
+      [404, 'NOT_FOUND'],
+      [404, 'NOT_FOUND'],
+    ]);
+    expect(await recipeOf(ana, recipe.id)).toEqual(recipe);
+  });
+
   it('sees neither the list nor a recipe', async () => {
     const recipe = await addedRecipe(ana);
     const cleo = await signInAs(app, cleoEmail);
@@ -198,6 +222,128 @@ describe('another household', () => {
   it('answers 404 for an unknown ID and 400 for one that is not a UUID', async () => {
     expect((await ana.get(`/api/recipes/${unknownId}`)).status).toBe(404);
     expect((await ana.get('/api/recipes/nope')).status).toBe(400);
+  });
+});
+
+describe('PUT /api/recipes/:id', () => {
+  it('replaces every field and the ingredients, in their new order', async () => {
+    const recipe = await addedRecipe(ana);
+
+    const response = await updateRecipe(ana, recipe.id, {
+      name: 'Focaccia',
+      portions: 6,
+      sourceUrl: 'https://example.com/focaccia',
+      note: 'With rosemary.',
+      ingredients: [
+        { productId: salt.id, quantity: null },
+        { productId: flour.id, quantity: { amount: 1.5, unit: 'kg' } },
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(recipeSchema.parse(response.body)).toEqual({
+      id: recipe.id,
+      name: 'Focaccia',
+      portions: 6,
+      sourceUrl: 'https://example.com/focaccia',
+      note: 'With rosemary.',
+      ingredients: [
+        { product: { id: salt.id, name: 'Salt', unit: 'g' }, quantity: null },
+        {
+          product: { id: flour.id, name: 'Pizza flour', unit: 'g' },
+          quantity: { amount: 1.5, unit: 'kg' },
+        },
+      ],
+    });
+    expect(await recipeOf(await signInAs(app, benEmail), recipe.id)).toEqual(response.body);
+    expect(await database.$count(recipeIngredients)).toBe(2);
+  });
+
+  it('clears the optional fields', async () => {
+    const recipe = await addedRecipe(ana, { sourceUrl: 'https://example.com', note: 'Note' });
+
+    await updateRecipe(ana, recipe.id);
+
+    expect(await recipeOf(ana, recipe.id)).toMatchObject({ sourceUrl: null, note: null });
+  });
+
+  it.each([
+    { name: ' ' },
+    { portions: 0 },
+    { ingredients: [] },
+    { sourceUrl: 'example.com' },
+    { ingredients: [{ productId: unknownId, quantity: { amount: 0, unit: 'g' } }] },
+  ])('rejects %j and changes nothing', async (overrides) => {
+    const recipe = await addedRecipe(ana);
+
+    const response = await updateRecipe(ana, recipe.id, overrides);
+
+    expect([response.status, codeOf(response)]).toEqual([400, 'VALIDATION_ERROR']);
+    expect(await recipeOf(ana, recipe.id)).toEqual(recipe);
+  });
+
+  it('refuses a product that does not exist and changes nothing', async () => {
+    const recipe = await addedRecipe(ana);
+    const theirs = await addedProduct(await signInAs(app, cleoEmail));
+    const deleted = await addedProduct(ana, { name: 'Yeast' });
+    await removeProduct(ana, deleted.id);
+    const productIds = [theirs.id, unknownId, deleted.id];
+
+    const response = await updateRecipe(ana, recipe.id, {
+      name: 'Focaccia',
+      ingredients: productIds.map((productId) => ({ productId, quantity: null })),
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      error: { code: 'PRODUCT_NOT_FOUND', details: { productIds } },
+    });
+    expect(await recipeOf(ana, recipe.id)).toEqual(recipe);
+  });
+
+  it('answers 404 for an unknown or deleted recipe, and 400 for a malformed ID', async () => {
+    const recipe = await addedRecipe(ana);
+    await removeRecipe(ana, recipe.id);
+
+    const responses = [
+      await updateRecipe(ana, unknownId),
+      await updateRecipe(ana, recipe.id),
+      await updateRecipe(ana, 'nope'),
+    ];
+
+    expect(responses.map((response) => response.status)).toEqual([404, 404, 400]);
+  });
+});
+
+describe('DELETE /api/recipes/:id', () => {
+  it('removes the recipe from the list, but keeps its rows', async () => {
+    const recipe = await addedRecipe(ana);
+    const kept = await addedRecipe(ana, { name: 'Bread' });
+
+    const response = await removeRecipe(await signInAs(app, benEmail), recipe.id);
+
+    expect(response.status).toBe(204);
+    expect((await recipesOf(ana)).map(({ id }) => id)).toEqual([kept.id]);
+    expect((await ana.get(`/api/recipes/${recipe.id}`)).status).toBe(404);
+    expect((await removeRecipe(ana, recipe.id)).status).toBe(404);
+    expect(await database.$count(recipes)).toBe(2);
+    expect(await database.$count(recipeIngredients)).toBe(2);
+  });
+
+  it('lets a product used only in deleted recipes be deleted', async () => {
+    const recipe = await addedRecipe(ana);
+    const other = await addedRecipe(ana, { name: 'Bread' });
+    await removeRecipe(ana, recipe.id);
+
+    expect((await removeProduct(ana, flour.id)).body).toMatchObject({
+      error: { details: { recipes: ['Bread'] } },
+    });
+    await removeRecipe(ana, other.id);
+    expect((await removeProduct(ana, flour.id)).status).toBe(204);
+
+    expect((await productsOf(ana)).map(({ id }) => id)).toEqual([salt.id]);
+    expect(await database.$count(products)).toBe(2);
+    expect(await database.$count(recipeIngredients)).toBe(2);
   });
 });
 
@@ -252,6 +398,18 @@ describe('live updates', () => {
     await addRecipe(ana);
 
     expect(ben.frames).toEqual([changedFrame('recipes')]);
+    expect(cleo.frames).toEqual([]);
+  });
+
+  it('announce a changed and a deleted recipe', async () => {
+    const recipe = await addedRecipe(ana);
+    const ben = await watchEvents(app, events, benEmail);
+    const cleo = await watchEvents(app, events, cleoEmail);
+
+    await updateRecipe(ana, recipe.id);
+    await removeRecipe(ana, recipe.id);
+
+    expect(ben.frames).toEqual([changedFrame('recipes'), changedFrame('recipes')]);
     expect(cleo.frames).toEqual([]);
   });
 });

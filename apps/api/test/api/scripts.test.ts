@@ -138,6 +138,17 @@ describe('household:add-starter-products', () => {
     expect(again.output).toBe('Starter products added: 0\n');
   });
 
+  it('adds back a deleted product, which it keeps apart from the deleted one', async () => {
+    await seedDevelopmentData(database);
+    await database.update(products).set({ deletedAt: new Date() });
+
+    const result = await addStarterProducts('--email', demoUser.email);
+
+    expect(result.output).toBe(`Starter products added: ${starterProducts.length}\n`);
+    // Both seeded households, and the new rows of this one.
+    expect(await database.$count(products)).toBe(starterProducts.length * 3);
+  });
+
   it('explains an unknown member and a missing email', async () => {
     const unknown = await addStarterProducts('--email', 'nobody@example.com');
     const none = await addStarterProducts();

@@ -3,10 +3,14 @@ import type { Recipe, RecipeInput, RecipeSummary } from '@grocery-planner/shared
 import { alphabetical } from '../../db/alphabetical';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
+import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
 
 const summaryColumns = { id: recipes.id, name: recipes.name, portions: recipes.portions };
+
+const ownRecipe = (householdId: string, recipeId: string) =>
+  and(eq(recipes.id, recipeId), currentRecipesOf(householdId));
 
 const assertOwnProducts = async (
   transaction: Transaction,
@@ -16,7 +20,7 @@ const assertOwnProducts = async (
   const own = await transaction
     .select({ id: products.id })
     .from(products)
-    .where(and(inArray(products.id, [...productIds]), eq(products.householdId, householdId)));
+    .where(and(inArray(products.id, [...productIds]), currentProductsOf(householdId)));
   const ownIds = new Set(own.map(({ id }) => id));
   const missing = productIds.filter((id) => !ownIds.has(id));
   if (missing.length > 0) {
@@ -53,7 +57,7 @@ export const listRecipes = (
   database
     .select(summaryColumns)
     .from(recipes)
-    .where(eq(recipes.householdId, householdId))
+    .where(currentRecipesOf(householdId))
     .orderBy(alphabetical(recipes.name));
 
 export const findRecipe = async (
@@ -64,11 +68,34 @@ export const findRecipe = async (
   const [recipe] = await reader
     .select({ ...summaryColumns, sourceUrl: recipes.sourceUrl, note: recipes.note })
     .from(recipes)
-    .where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)));
+    .where(ownRecipe(householdId, recipeId));
   if (recipe === undefined) {
     throw notFound();
   }
   return { ...recipe, ingredients: await ingredientsOf(reader, recipe.id) };
+};
+
+const replaceIngredients = async (
+  transaction: Transaction,
+  householdId: string,
+  recipeId: string,
+  ingredients: RecipeInput['ingredients'],
+): Promise<void> => {
+  await assertOwnProducts(
+    transaction,
+    householdId,
+    ingredients.map(({ productId }) => productId),
+  );
+  await transaction.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, recipeId));
+  await transaction.insert(recipeIngredients).values(
+    ingredients.map(({ productId, quantity }, position) => ({
+      recipeId,
+      productId,
+      amount: quantity?.amount ?? null,
+      unit: quantity?.unit ?? null,
+      position,
+    })),
+  );
 };
 
 export const addRecipe = (
@@ -77,11 +104,6 @@ export const addRecipe = (
   { ingredients, ...columns }: RecipeInput,
 ): Promise<Recipe> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    await assertOwnProducts(
-      transaction,
-      householdId,
-      ingredients.map(({ productId }) => productId),
-    );
     const [recipe] = await transaction
       .insert(recipes)
       .values({ householdId, ...columns })
@@ -89,15 +111,44 @@ export const addRecipe = (
     if (recipe === undefined) {
       throw new Error('Recipe insert returned no row');
     }
-    await transaction.insert(recipeIngredients).values(
-      ingredients.map(({ productId, quantity }, position) => ({
-        recipeId: recipe.id,
-        productId,
-        amount: quantity?.amount ?? null,
-        unit: quantity?.unit ?? null,
-        position,
-      })),
-    );
+    await replaceIngredients(transaction, householdId, recipe.id, ingredients);
     afterCommit.publish({ topic: 'recipes' });
     return findRecipe(transaction, householdId, recipe.id);
+  });
+
+export const updateRecipe = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  recipeId: string,
+  { ingredients, ...columns }: RecipeInput,
+): Promise<Recipe> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const [recipe] = await transaction
+      .update(recipes)
+      .set(columns)
+      .where(ownRecipe(householdId, recipeId))
+      .returning({ id: recipes.id });
+    if (recipe === undefined) {
+      throw notFound();
+    }
+    await replaceIngredients(transaction, householdId, recipe.id, ingredients);
+    afterCommit.publish({ topic: 'recipes' });
+    return findRecipe(transaction, householdId, recipe.id);
+  });
+
+export const deleteRecipe = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  recipeId: string,
+): Promise<void> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const deleted = await transaction
+      .update(recipes)
+      .set({ deletedAt: new Date() })
+      .where(ownRecipe(householdId, recipeId))
+      .returning({ id: recipes.id });
+    if (deleted.length === 0) {
+      throw notFound();
+    }
+    afterCommit.publish({ topic: 'recipes' });
   });

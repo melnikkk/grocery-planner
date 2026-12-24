@@ -8,13 +8,19 @@ import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { useAddRecipe } from '../queries';
-import { emptyRecipe, recipeFormSchema, type RecipeFormValues } from '../recipe-form-values';
+import { recipeFormSchema, type RecipeFormValues } from '../recipe-form-values';
 import { showRecipeSaveFailure } from '../recipe-save-failure';
 import { AddIngredientDialog } from './add-ingredient-dialog';
 import { IngredientRow } from './ingredient-row';
 
-export const RecipeForm = ({ onSaved }: { onSaved: (recipe: Recipe) => void }) => {
+interface RecipeFormProps {
+  initialValues: RecipeFormValues;
+  save: (input: RecipeInput) => Promise<Recipe>;
+  onSaved: (recipe: Recipe) => void;
+  cancelTo: string;
+}
+
+export const RecipeForm = ({ initialValues, save, onSaved, cancelTo }: RecipeFormProps) => {
   const {
     register,
     control,
@@ -24,17 +30,16 @@ export const RecipeForm = ({ onSaved }: { onSaved: (recipe: Recipe) => void }) =
     formState: { errors, isSubmitting },
   } = useForm<RecipeFormValues, unknown, RecipeInput>({
     resolver: zodResolver(recipeFormSchema),
-    defaultValues: emptyRecipe,
+    defaultValues: initialValues,
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'ingredients' });
-  const { mutateAsync } = useAddRecipe();
   const [adding, setAdding] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const ingredientsError = errors.ingredients?.root?.message ?? errors.ingredients?.message;
 
   const submit = handleSubmit(async (input) => {
     try {
-      onSaved(await mutateAsync(input));
+      onSaved(await save(input));
     } catch (error) {
       showRecipeSaveFailure(error, getValues, setError);
     }
@@ -103,7 +108,7 @@ export const RecipeForm = ({ onSaved }: { onSaved: (recipe: Recipe) => void }) =
           <Button type="submit" disabled={isSubmitting}>
             Save
           </Button>
-          <Link to="/recipes" className={buttonVariants({ variant: 'outline' })}>
+          <Link to={cancelTo} className={buttonVariants({ variant: 'outline' })}>
             Cancel
           </Link>
         </div>

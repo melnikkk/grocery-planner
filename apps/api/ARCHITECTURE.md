@@ -109,6 +109,7 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - `db/insert-member.ts` adds a member for both features, so a taken email is refused in one place.
 - Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.
 - `features/products` reads the recipe tables to refuse deleting a product in use, without importing `features/recipes`. A change to a product is announced as `recipes` too, because recipes show product names.
+- Deleting a product or a recipe only sets `deleted_at`, so that menus can keep showing it. Queries take the household's rows through `db/not-deleted.ts`. A recipe's own ingredients are read without that filter, because they belong to it whatever happened to the product.
 - All tables stay in `db/schema.ts`, because they reference each other across features.
 
 ## Tests

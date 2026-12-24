@@ -3,6 +3,7 @@ import type { ListedStore, Store, StoreInput } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
+import { currentProductsOf } from '../../db/not-deleted';
 import { products, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
@@ -22,7 +23,7 @@ export const listStores = (database: Database, householdId: string): Promise<Arr
   database
     .select({ ...storeColumns, productCount: count(products.id) })
     .from(stores)
-    .leftJoin(products, eq(products.storeId, stores.id))
+    .leftJoin(products, and(eq(products.storeId, stores.id), currentProductsOf(householdId)))
     .where(eq(stores.householdId, householdId))
     .groupBy(stores.id)
     .orderBy(alphabetical(stores.name));
