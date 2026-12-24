@@ -1,7 +1,7 @@
 import type { MeResponse, Member } from '@grocery-planner/shared';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { DialogTrigger } from '@/shared/ui/dialog';
+import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { RemoveMemberDialog } from './remove-member-dialog';
 
 interface MemberListProps {

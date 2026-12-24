@@ -1,5 +1,11 @@
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import { demoUser, storeSchema, type Store } from '@grocery-planner/shared';
+import {
+  demoUser,
+  listedStoreSchema,
+  storeSchema,
+  type ListedStore,
+  type Store,
+} from '@grocery-planner/shared';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
 import { resetAuthTables } from '../support/auth-flow';
@@ -14,6 +20,7 @@ import {
   watchEvents,
   type Agent,
 } from '../support/household-session';
+import { addedProduct, productsOf } from '../support/products';
 import { createTestApp } from '../support/test-app';
 
 const events = createEventBus();
@@ -32,8 +39,8 @@ const remove = (agent: Agent, id: string) => deleteThrough(agent, `/api/stores/$
 const added = async (agent: Agent, name: string): Promise<Store> =>
   storeSchema.parse((await add(agent, { name })).body);
 
-const storesOf = async (agent: Agent): Promise<Array<Store>> =>
-  storeSchema.array().parse((await agent.get('/api/stores')).body);
+const storesOf = async (agent: Agent): Promise<Array<ListedStore>> =>
+  listedStoreSchema.array().parse((await agent.get('/api/stores')).body);
 
 const namesOf = async (agent: Agent): Promise<Array<string>> =>
   (await storesOf(agent)).map((store) => store.name);
@@ -68,7 +75,7 @@ describe('GET /api/stores', () => {
   it('shows the same stores to every member and none to another household', async () => {
     const store = await added(ana, 'Aldi');
 
-    expect(await storesOf(await signInAs(app, benEmail))).toEqual([store]);
+    expect(await storesOf(await signInAs(app, benEmail))).toEqual([{ ...store, productCount: 0 }]);
     expect(await storesOf(await signInAs(app, cleoEmail))).toEqual([]);
   });
 });
@@ -120,7 +127,7 @@ describe('PUT /api/stores/:id', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ id: store.id, name: 'Aldi' });
-    expect(await storesOf(ana)).toEqual([{ id: store.id, name: 'Aldi' }]);
+    expect(await storesOf(ana)).toEqual([{ id: store.id, name: 'Aldi', productCount: 0 }]);
   });
 
   it('refuses the name of another store and an empty name', async () => {
@@ -144,6 +151,23 @@ describe('DELETE /api/stores/:id', () => {
 
     expect(await storesOf(ana)).toEqual([]);
   });
+
+  it('counts the products that use a store, and leaves them without one', async () => {
+    const aldi = await added(ana, 'Aldi');
+    const lidl = await added(ana, 'Lidl');
+    const milk = await addedProduct(ana, { name: 'Milk', unit: 'ml', storeId: aldi.id });
+    const eggs = await addedProduct(ana, { name: 'Eggs', unit: 'pcs', storeId: aldi.id });
+    const rice = await addedProduct(ana, { name: 'Rice', storeId: lidl.id });
+    expect((await storesOf(ana)).map((store) => store.productCount)).toEqual([2, 1]);
+
+    await remove(ana, aldi.id);
+
+    expect(await productsOf(ana)).toEqual([
+      { ...eggs, storeId: null },
+      { ...milk, storeId: null },
+      rice,
+    ]);
+  });
 });
 
 describe('stores of another household', () => {
@@ -158,7 +182,7 @@ describe('stores of another household', () => {
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404]);
-    expect(await storesOf(await signInAs(app, cleoEmail))).toEqual([store]);
+    expect(await storesOf(await signInAs(app, cleoEmail))).toEqual([{ ...store, productCount: 0 }]);
   });
 
   it('answers 400 for an ID that is not a UUID', async () => {
@@ -176,7 +200,10 @@ describe('live updates', () => {
     await rename(ana, store.id, 'Lidl');
     await remove(ana, store.id);
 
-    expect(ben.frames).toEqual(Array.from({ length: 3 }, () => changedFrame('stores')));
+    expect(ben.frames).toEqual([
+      ...Array.from({ length: 3 }, () => changedFrame('stores')),
+      changedFrame('products'),
+    ]);
     expect(cleo.frames).toEqual([]);
   });
 });

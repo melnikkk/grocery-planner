@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,13 +8,9 @@ import { LiveUpdates } from '../live-updates';
 import { retryDelayMs } from '../live-connection';
 import { queryKeys, sessionQueryKey } from '../query-keys';
 import { useLiveUpdates } from '../use-live-updates';
+import { MenusProbe } from './menus-probe';
 
 const menuId = '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
-
-const Probe = ({ load }: { load: () => Promise<string> }) => {
-  useQuery({ queryKey: queryKeys.topic('menus'), queryFn: load });
-  return null;
-};
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -215,7 +211,7 @@ describe('refetching', () => {
     const load = vi.fn(() => Promise.resolve('menus'));
     render(
       <Wrapper>
-        <Probe load={load} />
+        <MenusProbe load={load} />
         <LiveUpdates />
       </Wrapper>,
     );
@@ -237,7 +233,7 @@ describe('refetching', () => {
     const load = vi.fn(() => Promise.resolve('menus'));
     render(
       <Wrapper>
-        <Probe load={load} />
+        <MenusProbe load={load} />
         <LiveUpdates />
       </Wrapper>,
     );
@@ -255,7 +251,7 @@ describe('refetching', () => {
     await queryClient.prefetchQuery({ queryKey: sessionQueryKey, queryFn: checkSession });
     render(
       <Wrapper>
-        <Probe load={() => Promise.resolve('menus')} />
+        <MenusProbe load={() => Promise.resolve('menus')} />
         <LiveUpdates />
       </Wrapper>,
     );

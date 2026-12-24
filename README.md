@@ -4,7 +4,7 @@
 
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
-The project is at an early stage: members can sign in, manage who belongs to their household and define the stores they visit. The other features come story by story.
+The project is at an early stage: members can sign in, manage who belongs to their household, and define the stores they visit and the products they buy. The other features come story by story.
 
 ## Prerequisites
 

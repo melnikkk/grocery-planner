@@ -1,13 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  type ComponentProps,
-  type ReactNode,
-  type RefObject,
-} from 'react';
-import { Button } from './button';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 export interface DialogProps {
   title: string;
@@ -80,15 +71,3 @@ export const Dialog = ({
     </dialog>
   );
 };
-
-// Safari does not focus a clicked button, so focus could not return to it.
-export const DialogTrigger = ({ onClick, ...props }: ComponentProps<typeof Button>) => (
-  <Button
-    type="button"
-    onClick={(event) => {
-      event.currentTarget.focus();
-      onClick?.(event);
-    }}
-    {...props}
-  />
-);

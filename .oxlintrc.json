@@ -24,6 +24,7 @@
       }
     ],
     "react/rules-of-hooks": "error",
+    "react/no-multi-comp": "error",
     "react/only-export-components": [
       "warn",
       {

@@ -10,6 +10,7 @@ import type { EventBus } from './platform/event-bus';
 import { createErrorHandler, notFoundHandler } from './platform/http/errors';
 import { healthRoutes } from './features/health/routes';
 import { memberRoutes } from './features/members/routes';
+import { productRoutes } from './features/products/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
 import { storeRoutes } from './features/stores/routes';
 import { maxBodyBytes, requestContext, requireJsonForWrites } from './platform/http/middleware';
@@ -94,6 +95,7 @@ export const createApp = (
   api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
   api.use(memberRoutes({ database, events }));
   api.use(storeRoutes({ database, events }));
+  api.use(productRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);
