@@ -1,14 +1,10 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ApiClientError } from '@/shared/api/api-client-error';
+import { retryUnlessMissing } from '@/shared/api/missing-record';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useChange } from '@/shared/api/use-change';
 import { addRecipe, deleteRecipe, fetchRecipe, fetchRecipes, updateRecipe } from './api';
 
 const recipesQueryKey = queryKeys.topic('recipes');
-
-// An address that is not an ID is answered with 400, an unknown ID with 404.
-export const isMissingRecipe = (error: unknown): boolean =>
-  error instanceof ApiClientError && (error.status === 404 || error.status === 400);
 
 export const useRecipes = () =>
   useQuery({ queryKey: recipesQueryKey, queryFn: ({ signal }) => fetchRecipes(signal) });
@@ -17,7 +13,7 @@ const recipeQuery = (id: string) =>
   queryOptions({
     queryKey: [...recipesQueryKey, id],
     queryFn: ({ signal }) => fetchRecipe(id, signal),
-    retry: (failures, error) => !isMissingRecipe(error) && failures < 3,
+    retry: retryUnlessMissing,
   });
 
 export const useRecipe = (id: string) => useQuery(recipeQuery(id));
@@ -33,6 +29,8 @@ const savedKeys = [recipesQueryKey, queryKeys.topic('products')];
 
 export const useAddRecipe = () => useChange(addRecipe, ...savedKeys);
 
-export const useUpdateRecipe = () => useChange(updateRecipe, ...savedKeys);
+// Menus show recipe names.
+export const useUpdateRecipe = () =>
+  useChange(updateRecipe, ...savedKeys, queryKeys.topic('menus'));
 
 export const useDeleteRecipe = () => useChange(deleteRecipe, recipesQueryKey);

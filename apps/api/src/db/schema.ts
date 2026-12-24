@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   numeric,
@@ -221,6 +222,45 @@ export const recipeIngredients = pgTable(
   ],
 );
 
+const calendarDay = (name: string) => date(name, { mode: 'string' });
+
+export const menus = pgTable(
+  'menus',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    startDate: calendarDay('start_date').notNull(),
+    endDate: calendarDay('end_date').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('menus_dates_in_order', sql`${table.endDate} >= ${table.startDate}`),
+    index('menus_household_id_idx').on(table.householdId),
+  ],
+);
+
+export const menuDishes = pgTable(
+  'menu_dishes',
+  {
+    id: id(),
+    menuId: uuid('menu_id')
+      .notNull()
+      .references(() => menus.id, { onDelete: 'cascade' }),
+    recipeId: uuid('recipe_id')
+      .notNull()
+      .references(() => recipes.id),
+    portions: integer('portions').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('menu_dishes_portions_positive', sql`${table.portions} >= 1`),
+    index('menu_dishes_menu_id_idx').on(table.menuId),
+    index('menu_dishes_recipe_id_idx').on(table.recipeId),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -245,6 +285,8 @@ export const schema = {
   products,
   recipes,
   recipeIngredients,
+  menus,
+  menuDishes,
   usersRelations,
   sessionsRelations,
   accountsRelations,

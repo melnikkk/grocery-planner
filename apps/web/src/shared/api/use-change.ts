@@ -4,14 +4,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 // change may be down. A success waits for the data on screen, so that a deleted row and its
 // dialog disappear together. It drops the cached data of other screens, so that they do not
 // open with old values and no save waits for them. A failure is shown at once.
-export const useChange = <Input, Result>(
+export const useChangeOptions = <Input, Result>(
   mutationFn: (input: Input) => Promise<Result>,
   ...changedKeys: ReadonlyArray<ReadonlyArray<string>>
 ) => {
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all(changedKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-  return useMutation({
+  return {
     mutationFn,
     onSuccess: () => {
       for (const queryKey of changedKeys) {
@@ -22,5 +22,10 @@ export const useChange = <Input, Result>(
     onError: () => {
       void refresh();
     },
-  });
+  };
 };
+
+export const useChange = <Input, Result>(
+  mutationFn: (input: Input) => Promise<Result>,
+  ...changedKeys: ReadonlyArray<ReadonlyArray<string>>
+) => useMutation(useChangeOptions(mutationFn, ...changedKeys));

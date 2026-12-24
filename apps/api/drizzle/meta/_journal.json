@@ -36,6 +36,13 @@
       "when": 1798133741174,
       "tag": "0004_soft-delete-products-and-recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798140582027,
+      "tag": "0005_add-menus",
+      "breakpoints": true
     }
   ]
 }

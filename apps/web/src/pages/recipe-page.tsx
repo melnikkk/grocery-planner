@@ -1,7 +1,8 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { RecipeActions } from '@/features/recipes/components/recipe-actions';
 import { RecipeDetails } from '@/features/recipes/components/recipe-details';
-import { isMissingRecipe, useDeleteRecipe, useRecipe } from '@/features/recipes/queries';
+import { useDeleteRecipe, useRecipe } from '@/features/recipes/queries';
+import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
 
@@ -12,7 +13,7 @@ export const RecipePage = () => {
   const deletion = useDeleteRecipe();
   // While this member deletes it, refetches report it missing before the page is left.
   const deleting = deletion.isPending || deletion.isSuccess;
-  const missing = !deleting && isMissingRecipe(recipe.error);
+  const missing = !deleting && isMissingRecord(recipe.error);
   const title = missing ? 'Recipe not found' : (recipe.data?.name ?? 'Recipe');
   usePageTitle(title);
 

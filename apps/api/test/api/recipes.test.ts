@@ -409,7 +409,12 @@ describe('live updates', () => {
     await updateRecipe(ana, recipe.id);
     await removeRecipe(ana, recipe.id);
 
-    expect(ben.frames).toEqual([changedFrame('recipes'), changedFrame('recipes')]);
+    // Menus show recipe names, so a changed recipe changes them too.
+    expect(ben.frames).toEqual([
+      changedFrame('recipes'),
+      changedFrame('menus'),
+      changedFrame('recipes'),
+    ]);
     expect(cleo.frames).toEqual([]);
   });
 });
