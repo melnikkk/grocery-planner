@@ -1,16 +1,18 @@
-import type { DishInput } from '@grocery-planner/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import type { DishChange, DishInput } from '@grocery-planner/shared';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useChange, useChangeOptions } from '@/shared/api/use-change';
+import { useQueryToEdit } from '@/shared/api/use-query-to-edit';
 import {
   addDish,
   addMenu,
-  changeDishPortions,
+  changeDish,
   deleteMenu,
   fetchMenu,
   fetchMenus,
   removeDish,
+  updateMenu,
 } from './api';
 
 const menusQueryKey = queryKeys.topic('menus');
@@ -18,14 +20,20 @@ const menusQueryKey = queryKeys.topic('menus');
 export const useMenus = () =>
   useQuery({ queryKey: menusQueryKey, queryFn: ({ signal }) => fetchMenus(signal) });
 
-export const useMenu = (id: string) =>
-  useQuery({
+const menuQuery = (id: string) =>
+  queryOptions({
     queryKey: [...menusQueryKey, id],
     queryFn: ({ signal }) => fetchMenu(id, signal),
     retry: retryUnlessMissing,
   });
 
+export const useMenu = (id: string) => useQuery(menuQuery(id));
+
+export const useMenuToEdit = (id: string) => useQueryToEdit(menuQuery(id));
+
 export const useAddMenu = () => useChange(addMenu, menusQueryKey);
+
+export const useUpdateMenu = () => useChange(updateMenu, menusQueryKey);
 
 export const useDeleteMenu = () => useChange(deleteMenu, menusQueryKey);
 
@@ -37,15 +45,26 @@ export const useAddDish = (menuId: string) =>
     queryKeys.topic('recipes'),
   );
 
-// The scope sends the changes of one dish in the order they were made.
-export const useChangeDishPortions = (menuId: string, dishId: string) =>
+// Each field has its own mutation, so that one failure does not hide another change. The
+// shared scope sends the changes of one dish in the order they were made.
+const useChangeDish = <Value>(
+  menuId: string,
+  dishId: string,
+  toChange: (value: Value) => DishChange,
+) =>
   useMutation({
     ...useChangeOptions(
-      (portions: number) => changeDishPortions(menuId, dishId, portions),
+      (value: Value) => changeDish(menuId, dishId, toChange(value)),
       menusQueryKey,
     ),
-    scope: { id: `dish-portions-${dishId}` },
+    scope: { id: `dish-${dishId}` },
   });
+
+export const useChangeDishPortions = (menuId: string, dishId: string) =>
+  useChangeDish(menuId, dishId, (portions: number) => ({ portions }));
+
+export const useChangeDishDay = (menuId: string, dishId: string) =>
+  useChangeDish(menuId, dishId, (day: string | null) => ({ day }));
 
 export const useRemoveDish = (menuId: string, dishId: string) =>
   useChange(() => removeDish(menuId, dishId), menusQueryKey);

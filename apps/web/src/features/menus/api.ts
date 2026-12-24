@@ -2,6 +2,7 @@ import {
   menuDishSchema,
   menuSchema,
   menuSummarySchema,
+  type DishChange,
   type DishInput,
   type Menu,
   type MenuDish,
@@ -11,7 +12,7 @@ import {
 import { z } from 'zod';
 import { apiRequest } from '@/shared/api/client';
 
-const portionsTimeoutMs = 5_000;
+const dishChangeTimeoutMs = 5_000;
 
 const menuPath = (menuId: string): string => `/menus/${encodeURIComponent(menuId)}`;
 
@@ -27,6 +28,14 @@ export const fetchMenu = (id: string, signal: AbortSignal): Promise<Menu> =>
 export const addMenu = (body: MenuInput): Promise<Menu> =>
   apiRequest({ path: '/menus', method: 'POST', body, schema: menuSchema });
 
+interface MenuUpdate {
+  id: string;
+  input: MenuInput;
+}
+
+export const updateMenu = ({ id, input }: MenuUpdate): Promise<Menu> =>
+  apiRequest({ path: menuPath(id), method: 'PUT', body: input, schema: menuSchema });
+
 export const deleteMenu = (id: string): Promise<void> =>
   apiRequest({ path: menuPath(id), method: 'DELETE', schema: z.void() });
 
@@ -38,17 +47,13 @@ export const addDish = (menuId: string, body: DishInput): Promise<MenuDish> =>
     schema: menuDishSchema,
   });
 
-export const changeDishPortions = (
-  menuId: string,
-  dishId: string,
-  portions: number,
-): Promise<MenuDish> =>
+export const changeDish = (menuId: string, dishId: string, body: DishChange): Promise<MenuDish> =>
   apiRequest({
     path: dishPath(menuId, dishId),
     method: 'PATCH',
-    body: { portions },
+    body,
     schema: menuDishSchema,
-    timeoutMs: portionsTimeoutMs,
+    timeoutMs: dishChangeTimeoutMs,
   });
 
 export const removeDish = (menuId: string, dishId: string): Promise<void> =>

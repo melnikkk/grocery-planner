@@ -51,3 +51,22 @@ describe('dishChangeSchema', () => {
     expect(dishChangeSchema.safeParse({ portions }).error?.issues[0]?.message).toBe(message);
   });
 });
+
+describe('dishChangeSchema with a day', () => {
+  it.each([[{ day: '2026-12-24' }], [{ day: null }], [{ portions: 2, day: '2028-02-29' }]])(
+    'accepts %j and adds no other field',
+    (change) => {
+      expect(dishChangeSchema.parse(change)).toStrictEqual(change);
+    },
+  );
+
+  it('refuses a change of nothing', () => {
+    expect(dishChangeSchema.safeParse({}).error?.issues[0]?.message).toBe(
+      'Send portions, a day or both',
+    );
+  });
+
+  it.each(['', '2027-02-29', '24.12.2026', '1999-12-31'])('refuses %j as a day', (day) => {
+    expect(dishChangeSchema.safeParse({ day }).success).toBe(false);
+  });
+});

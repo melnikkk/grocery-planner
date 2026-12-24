@@ -46,6 +46,7 @@ export {
   menuInputSchema,
   menuSchema,
   menuSummarySchema,
+  type DishChange,
   type DishInput,
   type Menu,
   type MenuDish,

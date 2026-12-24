@@ -252,6 +252,7 @@ export const menuDishes = pgTable(
       .notNull()
       .references(() => recipes.id),
     portions: integer('portions').notNull(),
+    day: calendarDay('day'),
     ...timestamps,
   },
   (table) => [

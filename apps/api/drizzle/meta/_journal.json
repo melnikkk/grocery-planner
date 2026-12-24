@@ -43,6 +43,13 @@
       "when": 1798140582027,
       "tag": "0005_add-menus",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798141355527,
+      "tag": "0006_add-dish-days",
+      "breakpoints": true
     }
   ]
 }

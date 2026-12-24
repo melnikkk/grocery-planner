@@ -1,11 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { DeleteMenuButton } from '@/features/menus/components/delete-menu-button';
 import { MenuDishes } from '@/features/menus/components/menu-dishes';
-import { formatDateRange } from '@/features/menus/format-date-range';
+import { formatDateRange } from '@/features/menus/calendar-days';
 import { useDeleteMenu, useMenu } from '@/features/menus/queries';
 import { useRecipes } from '@/features/recipes/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { buttonVariants } from '@/shared/ui/button';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const MenuPage = () => {
@@ -34,13 +35,21 @@ export const MenuPage = () => {
           {(loaded) => (
             <>
               <MenuDishes key={loaded.id} menu={loaded} recipes={recipes} />
-              <DeleteMenuButton
-                menu={loaded}
-                remove={() => deletion.mutateAsync(loaded.id)}
-                onRemoved={() => {
-                  void navigate('/menus', { replace: true });
-                }}
-              />
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to={`/menus/${loaded.id}/edit`}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  Change dates
+                </Link>
+                <DeleteMenuButton
+                  menu={loaded}
+                  remove={() => deletion.mutateAsync(loaded.id)}
+                  onRemoved={() => {
+                    void navigate('/menus', { replace: true });
+                  }}
+                />
+              </div>
             </>
           )}
         </QueryContent>

@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
-import type { Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
+import { and, desc, eq, gt, inArray, lt, or, type SQL } from 'drizzle-orm';
+import type { DishChange, Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { currentRecipesOf } from '../../db/not-deleted';
@@ -46,11 +46,17 @@ const selectDishes = (
       id: menuDishes.id,
       recipe: { id: recipes.id, name: recipes.name },
       portions: menuDishes.portions,
+      day: menuDishes.day,
     })
     .from(menuDishes)
     .innerJoin(recipes, eq(recipes.id, menuDishes.recipeId))
     .where(condition)
     .orderBy(menuDishes.createdAt, menuDishes.id);
+
+const withDishes = async (reader: Database | Transaction, menu: MenuSummary): Promise<Menu> => ({
+  ...menu,
+  dishes: await selectDishes(reader, eq(menuDishes.menuId, menu.id)),
+});
 
 export const listMenus = (database: Database, householdId: string): Promise<Array<MenuSummary>> =>
   database
@@ -63,10 +69,7 @@ export const findMenu = async (
   database: Database,
   householdId: string,
   menuId: string,
-): Promise<Menu> => {
-  const menu = await findSummary(database, householdId, menuId);
-  return { ...menu, dishes: await selectDishes(database, eq(menuDishes.menuId, menu.id)) };
-};
+): Promise<Menu> => withDishes(database, await findSummary(database, householdId, menuId));
 
 export const addMenu = (
   dependencies: ChangeDependencies,
@@ -83,6 +86,41 @@ export const addMenu = (
     }
     afterCommit.publish({ topic: 'menus' });
     return { ...menu, dishes: [] };
+  });
+
+const unassignDaysOutside = async (
+  transaction: Transaction,
+  { id, startDate, endDate }: MenuSummary,
+): Promise<void> => {
+  await transaction
+    .update(menuDishes)
+    .set({ day: null })
+    .where(
+      and(
+        eq(menuDishes.menuId, id),
+        or(lt(menuDishes.day, startDate), gt(menuDishes.day, endDate)),
+      ),
+    );
+};
+
+export const changeMenuDates = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  menuId: string,
+  input: MenuInput,
+): Promise<Menu> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const [menu] = await transaction
+      .update(menus)
+      .set(input)
+      .where(ownMenu(householdId, menuId))
+      .returning(summaryColumns);
+    if (menu === undefined) {
+      throw notFound();
+    }
+    await unassignDaysOutside(transaction, menu);
+    afterCommit.publish({ topic: 'menus' });
+    return withDishes(transaction, menu);
   });
 
 export const deleteMenu = (
@@ -149,17 +187,27 @@ export const addDish = (
     return findDish(transaction, householdId, menuId, dish.id);
   });
 
+// The database cannot check this, because the dates belong to the menu.
+const assertDayInMenu = ({ startDate, endDate }: MenuSummary, day: string): void => {
+  if (day < startDate || day > endDate) {
+    throw new DomainError('conflict', 'DAY_OUTSIDE_MENU', 'This day is not in the menu');
+  }
+};
+
 export const changeDish = (
   dependencies: ChangeDependencies,
   householdId: string,
   menuId: string,
   dishId: string,
-  portions: number,
+  change: DishChange,
 ): Promise<MenuDish> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    if (typeof change.day === 'string') {
+      assertDayInMenu(await findSummary(transaction, householdId, menuId), change.day);
+    }
     await transaction
       .update(menuDishes)
-      .set({ portions })
+      .set(change)
       .where(ownDish(transaction, householdId, menuId, dishId));
     const dish = await findDish(transaction, householdId, menuId, dishId);
     afterCommit.publish({ topic: 'menus' });
