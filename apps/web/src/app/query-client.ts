@@ -9,6 +9,8 @@ export const createQueryClient = (): QueryClient => {
     }
   };
   const client: QueryClient = new QueryClient({
+    // Otherwise a change made offline waits silently instead of failing.
+    defaultOptions: { mutations: { networkMode: 'always' } },
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (!isSessionQuery(query)) {

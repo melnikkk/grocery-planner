@@ -11,7 +11,7 @@ export const routes: Array<RouteObject> = [
     element: <Layout />,
     errorElement: <ErrorFallback />,
     children: [
-      { path: '/', element: <Navigate to="/menus" replace /> },
+      { path: '/', element: <Navigate to="/household" replace /> },
       { path: '/menus', element: <MenusPage /> },
       { path: '/recipes', element: <RecipesPage /> },
       { path: '/household', element: <HouseholdPage /> },

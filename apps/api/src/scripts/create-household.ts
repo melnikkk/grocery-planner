@@ -2,11 +2,8 @@ import { parseArgs } from 'node:util';
 import { loadDatabaseUrl } from '../platform/config';
 import { createDatabase } from '../db/client';
 import { configOrExit, exitWith } from '../platform/exit';
-import {
-  createHousehold,
-  createHouseholdInputSchema,
-  EmailAlreadyUsedError,
-} from '../features/households/service';
+import { EmailAlreadyUsedError } from '../db/insert-member';
+import { createHousehold, createHouseholdInputSchema } from '../features/households/service';
 import { createLogger } from '../platform/logger';
 
 const usage =

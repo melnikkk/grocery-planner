@@ -4,7 +4,7 @@
 
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
-The project is at the base stage: the API, the database, sign-in with access control and an empty web app with three tabs exist; the features come story by story.
+The project is at an early stage: members can sign in and manage who belongs to their household. The other features come story by story.
 
 ## Prerequisites
 

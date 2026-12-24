@@ -2,7 +2,7 @@
   "name": "Grocery Planner",
   "short_name": "Groceries",
   "description": "Plan menus and share one grocery list",
-  "start_url": "/menus",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

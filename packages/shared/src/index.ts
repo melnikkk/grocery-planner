@@ -4,3 +4,10 @@ export { meResponseSchema, type MeResponse } from './schemas/me';
 export { demoUser } from './demo-user';
 export { signInOptionsSchema, type SignInOptions } from './schemas/sign-in-options';
 export { changedEventSchema, type ChangedEvent } from './schemas/live-event';
+export {
+  addMemberRequestSchema,
+  memberEmailSchema,
+  memberSchema,
+  type AddMemberRequest,
+  type Member,
+} from './schemas/members';
