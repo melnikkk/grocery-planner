@@ -14,8 +14,8 @@ import { eq } from 'drizzle-orm';
 import { apiErrorSchema, demoUser, type ChangedEvent } from '@grocery-planner/shared';
 import { members } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
-import { createEventBus } from '../../src/events/event-bus';
-import { startServer, type RunningServer } from '../../src/server';
+import { createEventBus } from '../../src/platform/event-bus';
+import { startServer, type RunningServer } from '../../src/platform/http/server';
 import { resetAuthTables, signInWithPassword } from '../support/auth-flow';
 import { createTestApp } from '../support/test-app';
 

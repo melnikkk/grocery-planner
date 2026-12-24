@@ -1,11 +1,11 @@
 import { createServer } from 'node:net';
 import { z } from 'zod';
 import { createApp, type AppRoutes } from '../../src/app';
-import type { Config } from '../../src/config';
+import type { Config } from '../../src/platform/config';
 import { createDatabase } from '../../src/db/client';
-import { createEventBus, type EventBus } from '../../src/events/event-bus';
-import { createLogger } from '../../src/logger';
-import type { RateLimits } from '../../src/rate-limit';
+import { createEventBus, type EventBus } from '../../src/platform/event-bus';
+import { createLogger } from '../../src/platform/logger';
+import type { RateLimits } from '../../src/platform/http/rate-limit';
 
 const logLineSchema = z.record(z.string(), z.unknown());
 

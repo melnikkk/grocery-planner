@@ -1,7 +1,8 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { z } from 'zod';
 import type { ApiError } from '@grocery-planner/shared';
-import type { Logger } from './logger';
+import { DomainError, type DomainErrorKind } from '../domain-error';
+import type { Logger } from '../logger';
 
 export class AppError extends Error {
   constructor(
@@ -36,11 +37,16 @@ const errorBody = (
   details: Record<string, unknown> = {},
 ): ApiError => ({ error: { code, message, details } });
 
+const statusOfKind: Record<DomainErrorKind, number> = { 'not-found': 404, conflict: 409 };
+
 const bodyParserErrorSchema = z.object({ type: z.string(), status: z.number() });
 
 const toAppError = (error: unknown): AppError | undefined => {
   if (error instanceof AppError) {
     return error;
+  }
+  if (error instanceof DomainError) {
+    return new AppError(statusOfKind[error.kind], error.code, error.message, error.details);
   }
   if (error instanceof URIError) {
     return new AppError(400, 'BAD_REQUEST', 'The request path is not valid');

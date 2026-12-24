@@ -96,6 +96,8 @@ The `Dockerfile` builds the production image and `deploy/` holds the Compose fil
 
 ## Layout
 
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and links to the guide for each app.
+
 - `apps/api`: Express API
 - `apps/web`: React app
 - `packages/shared`: Zod schemas and domain code used by both apps

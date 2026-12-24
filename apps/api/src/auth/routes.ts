@@ -2,9 +2,9 @@ import type { IncomingMessage } from 'node:http';
 import { fromNodeHeaders } from 'better-auth/node';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
-import { AppError } from '../errors';
-import type { Config } from '../config';
-import { maxBodyBytes } from '../http-middleware';
+import { AppError } from '../platform/http/errors';
+import type { Config } from '../platform/config';
+import { maxBodyBytes } from '../platform/http/middleware';
 import type { Auth } from './auth';
 
 const allowedEndpoints = (config: Config): ReadonlySet<string> =>

@@ -3,23 +3,23 @@ import helmet from 'helmet';
 import { accessOf, requireMember } from './auth/access';
 import { createAuth } from './auth/auth';
 import { authRoutes, isSignInAttempt } from './auth/routes';
-import type { Config } from './config';
+import type { Config } from './platform/config';
 import type { Database } from './db/client';
-import { eventRoutes } from './events/routes';
-import type { EventBus } from './events/event-bus';
-import { createErrorHandler, notFoundHandler } from './errors';
+import { eventRoutes } from './features/events/routes';
+import type { EventBus } from './platform/event-bus';
+import { createErrorHandler, notFoundHandler } from './platform/http/errors';
 import { healthRoutes } from './features/health/routes';
-import { meRoutes } from './features/me/routes';
+import { memberRoutes } from './features/members/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
-import { maxBodyBytes, requestContext, requireJsonForWrites } from './http-middleware';
-import type { Logger } from './logger';
+import { maxBodyBytes, requestContext, requireJsonForWrites } from './platform/http/middleware';
+import type { Logger } from './platform/logger';
 import {
   rateLimitsFromConfig,
   signInRateLimit,
   writeRateLimit,
   type RateLimits,
-} from './rate-limit';
-import { webApp } from './web-app';
+} from './platform/http/rate-limit';
+import { webApp } from './platform/http/web-app';
 
 export interface AppDependencies {
   config: Config;
@@ -91,7 +91,7 @@ export const createApp = (
 
   api.use(requireMember(auth, database));
   api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
-  api.use(meRoutes(database));
+  api.use(memberRoutes(database));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

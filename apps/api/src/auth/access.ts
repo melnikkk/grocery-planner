@@ -1,7 +1,7 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import type { RequestHandler, Response } from 'express';
 import type { Database } from '../db/client';
-import { AppError } from '../errors';
+import { AppError } from '../platform/http/errors';
 import type { Auth } from './auth';
 import { findMemberAndLink } from './membership';
 

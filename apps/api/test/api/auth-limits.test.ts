@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { apiErrorSchema, demoUser } from '@grocery-planner/shared';
 import { createAuth } from '../../src/auth/auth';
 import { seedDevelopmentData } from '../../src/db/seed';
-import { createLogger } from '../../src/logger';
+import { createLogger } from '../../src/platform/logger';
 import { countRows, googleConfig, resetAuthTables, signInWithPassword } from '../support/auth-flow';
 import { collectInSequence } from '../support/sequence';
 import { createTestApp, testAppOrigin } from '../support/test-app';

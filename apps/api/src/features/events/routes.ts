@@ -1,12 +1,12 @@
-import { Router } from 'express';
-import { accessOf } from '../auth/access';
-import { AppError } from '../errors';
-import type { Logger } from '../logger';
-import { pingFrame, type EventBus } from './event-bus';
+import { Router, type RequestHandler } from 'express';
+import { accessOf } from '../../auth/access';
+import { AppError } from '../../platform/http/errors';
+import type { Logger } from '../../platform/logger';
+import { pingFrame, type EventBus } from '../../platform/event-bus';
 
-export const eventRoutes = (events: EventBus, logger: Logger): Router => {
-  const router = Router();
-  router.get('/events', (_req, res) => {
+const openEventStream =
+  (events: EventBus, logger: Logger): RequestHandler =>
+  (_req, res) => {
     const { user, householdId, sessionId } = accessOf(res);
     const { requestId } = res.locals;
     const startedAt = performance.now();
@@ -29,6 +29,10 @@ export const eventRoutes = (events: EventBus, logger: Logger): Router => {
       );
     });
     logger.info({ requestId }, 'live connection opened');
-  });
+  };
+
+export const eventRoutes = (events: EventBus, logger: Logger): Router => {
+  const router = Router();
+  router.get('/events', openEventStream(events, logger));
   return router;
 };

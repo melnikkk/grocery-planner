@@ -1,11 +1,11 @@
 import { resolve } from 'node:path';
 import { createApp } from './app';
-import { loadConfig } from './config';
+import { loadConfig } from './platform/config';
 import { createDatabase } from './db/client';
-import { createEventBus } from './events/event-bus';
-import { configOrExit } from './exit';
-import { createLogger } from './logger';
-import { startServer } from './server';
+import { createEventBus } from './platform/event-bus';
+import { configOrExit } from './platform/exit';
+import { createLogger } from './platform/logger';
+import { startServer } from './platform/http/server';
 
 const shutdownTimeoutMs = 10_000;
 

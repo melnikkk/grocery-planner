@@ -2,7 +2,7 @@
 
 Read `docs/TECH.md` for the decisions, `docs/TECH_TASKS.md` for the task list and `docs/USER_STORIES.md` for the stories. If they conflict, stop and ask.
 
-Read `apps/web/ARCHITECTURE.md` before changing the web app.
+Read `ARCHITECTURE.md` first. It links to the guide for each app: read that guide before changing the app.
 
 ## Rules
 

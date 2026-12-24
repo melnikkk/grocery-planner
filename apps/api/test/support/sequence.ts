@@ -1,4 +1,4 @@
-import { inSequence } from '../../src/in-sequence';
+import { inSequence } from '../../src/platform/in-sequence';
 
 export const collectInSequence = async <Result>(
   count: number,

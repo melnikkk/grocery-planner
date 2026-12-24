@@ -1,8 +1,8 @@
-import { loadDatabaseUrl } from '../config';
+import { loadDatabaseUrl } from '../platform/config';
 import { createDatabase } from '../db/client';
 import { seedDevelopmentData } from '../db/seed';
-import { configOrExit, exitWith } from '../exit';
-import { createLogger } from '../logger';
+import { configOrExit, exitWith } from '../platform/exit';
+import { createLogger } from '../platform/logger';
 
 const allowedEnvironments = new Set(['development', 'test']);
 

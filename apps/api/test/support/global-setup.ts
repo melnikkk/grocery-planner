@@ -6,7 +6,7 @@ import { Client } from 'pg';
 import type { TestProject } from 'vitest/node';
 import { createDatabase } from '../../src/db/client';
 import { runMigrations } from '../../src/db/migrate';
-import { createLogger } from '../../src/logger';
+import { createLogger } from '../../src/platform/logger';
 import { assertTestDatabase, withDatabaseName } from './test-database';
 
 declare module 'vitest' {
