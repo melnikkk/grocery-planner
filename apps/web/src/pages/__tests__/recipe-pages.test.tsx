@@ -454,6 +454,16 @@ describe('editing a recipe', () => {
     ]);
   });
 
+  it('also refreshes the menus, which show recipe names', async () => {
+    await editPizza();
+    client.setQueryData(queryKeys.topic('menus'), []);
+    answerWrite = () => json(200, pizza);
+
+    click('Save');
+
+    await waitFor(() => expect(client.getQueryData(queryKeys.topic('menus'))).toBeUndefined());
+  });
+
   it('never shows the old values on the recipe that was open before', async () => {
     recipes = [pizza];
     const router = await renderAt(`/recipes/${pizza.id}`);

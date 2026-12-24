@@ -38,3 +38,17 @@ export {
   type RecipeInput,
   type RecipeSummary,
 } from './schemas/recipes';
+export { portionsSchema } from './schemas/portions';
+export {
+  dishChangeSchema,
+  dishInputSchema,
+  menuDishSchema,
+  menuInputSchema,
+  menuSchema,
+  menuSummarySchema,
+  type DishInput,
+  type Menu,
+  type MenuDish,
+  type MenuInput,
+  type MenuSummary,
+} from './schemas/menus';

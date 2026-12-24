@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { units } from '../domain/units';
 import { optionalTextSchema } from './optional-text';
+import { portionsSchema } from './portions';
 import { quantitySchema } from './quantity';
 
-const portionsMessage = 'Enter a whole number, 1 or more';
 const sourceUrlMessage = 'Enter a web address that starts with http:// or https://';
 
 // The URL parser also accepts "https:page", which is not an address people mean.
@@ -21,11 +21,7 @@ const hasDistinctProducts = (ingredients: ReadonlyArray<{ productId: string }>):
 
 export const recipeInputSchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
-  portions: z
-    .number(portionsMessage)
-    .int(portionsMessage)
-    .min(1, portionsMessage)
-    .max(1000, 'This number is too large'),
+  portions: portionsSchema,
   sourceUrl: optionalTextSchema(2000, 'This address is too long').pipe(webAddressSchema.nullable()),
   note: optionalTextSchema(2000, 'This note is too long'),
   ingredients: z

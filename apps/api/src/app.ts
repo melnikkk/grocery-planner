@@ -10,6 +10,7 @@ import type { EventBus } from './platform/event-bus';
 import { createErrorHandler, notFoundHandler } from './platform/http/errors';
 import { healthRoutes } from './features/health/routes';
 import { memberRoutes } from './features/members/routes';
+import { menuRoutes } from './features/menus/routes';
 import { productRoutes } from './features/products/routes';
 import { recipeRoutes } from './features/recipes/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
@@ -98,6 +99,7 @@ export const createApp = (
   api.use(storeRoutes({ database, events }));
   api.use(productRoutes({ database, events }));
   api.use(recipeRoutes({ database, events }));
+  api.use(menuRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

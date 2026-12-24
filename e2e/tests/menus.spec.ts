@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test';
+import { expectNoAccessibilityViolations } from '../support/accessibility';
+import { activate, openMenus, openRecipes } from '../support/pages';
+
+// Both browsers share a household, so each one plans its own days.
+const periods: Record<string, { start: string; end: string; title: RegExp }> = {
+  'chromium-pixel': {
+    start: '2031-03-02',
+    end: '2031-03-08',
+    title: /^2 Mar 2031 – 8 Mar 2031$/,
+  },
+  'webkit-iphone': {
+    start: '2032-04-05',
+    end: '2032-04-11',
+    title: /^5 Apr 2032 – 11 Apr 2032$/,
+  },
+};
+
+test('a member plans a menu, changes it and deletes it', async ({ page }, testInfo) => {
+  const recipe = `Menu soup ${testInfo.project.name}`;
+  const period = periods[testInfo.project.name];
+  if (period === undefined) {
+    throw new Error(`No dates for the project ${testInfo.project.name}`);
+  }
+  const expectNoHorizontalScroll = async (): Promise<void> => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  };
+  await page.setViewportSize({ width: 360, height: 740 });
+
+  await openRecipes(page);
+  await activate(page.getByRole('link', { name: 'Add recipe' }));
+  await page.getByLabel('Name').fill(recipe);
+  await page.getByLabel('Portions').fill('3');
+  const dialog = page.getByRole('dialog');
+  await activate(page.getByRole('button', { name: 'Add ingredient' }));
+  await dialog.getByLabel('Search products').fill('buckwheat');
+  await activate(dialog.getByRole('button', { name: 'Buckwheat', exact: true }));
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(page.getByRole('heading', { name: recipe })).toBeVisible();
+
+  await openMenus(page);
+  await activate(page.getByRole('link', { name: 'Add menu' }));
+  await page.getByLabel('Start date').fill(period.end);
+  await page.getByLabel('End date').fill(period.start);
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(page.getByRole('alert')).toHaveText('The end date cannot be before the start date');
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await page.getByLabel('Start date').fill(period.start);
+  await page.getByLabel('End date').fill(period.end);
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
+  await expect(page.getByText(/No dishes yet/)).toBeVisible();
+
+  const addToMenu = async (): Promise<void> => {
+    await activate(page.getByRole('button', { name: 'Add dish' }));
+    await dialog.getByLabel('Search recipes').fill(recipe);
+    await activate(dialog.getByRole('button', { name: recipe }));
+    await expect(dialog).toBeHidden();
+  };
+  const dishes = page.getByRole('group', { name: recipe });
+  await addToMenu();
+  await addToMenu();
+  await expect(dishes).toHaveCount(2);
+
+  const portions = page.getByRole('textbox', { name: `Portions of ${recipe}` });
+  await expect(portions.first()).toHaveValue('3');
+  const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+  await portions.first().fill('5');
+  await portions.first().press('Enter');
+  expect((await saved).status()).toBe(200);
+  await page.reload();
+  await expect(portions.first()).toHaveValue('5');
+  await expect(portions.last()).toHaveValue('3');
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+
+  await activate(dishes.last().getByRole('button', { name: `Remove ${recipe}` }));
+  await expect(dishes).toHaveCount(1);
+
+  await activate(page.getByRole('link', { name: 'Back to menus' }));
+  const link = page.getByRole('link', { name: period.title });
+  await expect(link).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await activate(link);
+
+  await activate(page.getByRole('button', { name: 'Delete menu' }));
+  const warning = page.getByRole('alertdialog');
+  await expect(warning).toContainText('Its shopping list is deleted too');
+  await expectNoAccessibilityViolations(page);
+  await activate(warning.getByRole('button', { name: 'Delete' }));
+  await expect(page).toHaveURL(/\/menus$/);
+  await expect(link).toBeHidden();
+});

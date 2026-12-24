@@ -133,6 +133,8 @@ export const updateRecipe = (
     }
     await replaceIngredients(transaction, householdId, recipe.id, ingredients);
     afterCommit.publish({ topic: 'recipes' });
+    // Menus show recipe names.
+    afterCommit.publish({ topic: 'menus' });
     return findRecipe(transaction, householdId, recipe.id);
   });
 
