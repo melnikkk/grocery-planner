@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { demoUser, productSchema, storeSchema, type Store } from '@grocery-planner/shared';
+import { products } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
 import { resetAuthTables } from '../support/auth-flow';
@@ -216,6 +217,30 @@ describe('DELETE /api/products/:id', () => {
 
     expect(await productsOf(ana)).toEqual([]);
     expect((await addProduct(ana)).status).toBe(201);
+  });
+
+  it('keeps the row, which can no longer be changed', async () => {
+    const product = await addedProduct(ana);
+    await remove(ana, product.id);
+
+    const responses = [
+      await remove(ana, product.id),
+      await update(ana, product.id),
+      await changeSeveral(ana, { productIds: [product.id], buyFresh: true }),
+    ];
+
+    expect(responses.map((response) => response.status)).toEqual([404, 404, 404]);
+    expect(await database.$count(products)).toBe(1);
+  });
+
+  it('is no longer counted by its store', async () => {
+    const store = await addedStore(ana, 'Aldi');
+    const product = await addedProduct(ana, { storeId: store.id });
+    await addedProduct(ana, { name: 'Salt', storeId: store.id });
+
+    await remove(ana, product.id);
+
+    expect((await ana.get('/api/stores')).body).toEqual([{ ...store, productCount: 1 }]);
   });
 });
 

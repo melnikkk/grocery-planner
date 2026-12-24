@@ -1,4 +1,4 @@
-import { recipeInputSchema, units } from '@grocery-planner/shared';
+import { recipeInputSchema, units, type Recipe } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { toQuantity } from '@/shared/quantity';
 
@@ -39,3 +39,18 @@ export const emptyRecipe: RecipeFormValues = {
   sourceUrl: '',
   note: '',
 };
+
+export const toFormValues = (recipe: Recipe): RecipeFormValues => ({
+  name: recipe.name,
+  portions: recipe.portions.toString(),
+  ingredients: recipe.ingredients.map(({ product, quantity }) => ({
+    productId: product.id,
+    name: product.name,
+    quantity: {
+      amount: quantity?.amount.toString() ?? '',
+      unit: quantity?.unit ?? product.unit,
+    },
+  })),
+  sourceUrl: recipe.sourceUrl ?? '',
+  note: recipe.note ?? '',
+});

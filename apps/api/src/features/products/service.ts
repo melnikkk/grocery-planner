@@ -7,6 +7,7 @@ import {
   type ChangeDependencies,
 } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
+import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
@@ -33,7 +34,7 @@ const toColumns = ({ pack, ...columns }: ProductInput) => ({
 });
 
 const ownProduct = (householdId: string, productId: string) =>
-  and(eq(products.id, productId), eq(products.householdId, householdId));
+  and(eq(products.id, productId), currentProductsOf(householdId));
 
 const refuseTakenName = (error: unknown): never => {
   throw isUniqueViolation(error, 'products_household_name_unique')
@@ -67,7 +68,7 @@ const assertNotInRecipes = async (
     .select({ name: recipes.name })
     .from(recipeIngredients)
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
-    .where(and(eq(recipeIngredients.productId, productId), eq(recipes.householdId, householdId)))
+    .where(and(eq(recipeIngredients.productId, productId), currentRecipesOf(householdId)))
     .orderBy(alphabetical(recipes.name));
   if (uses.length > 0) {
     throw new DomainError('conflict', 'PRODUCT_IN_USE', 'Recipes use this product', {
@@ -90,7 +91,7 @@ export const listProducts = async (
   const rows = await database
     .select()
     .from(products)
-    .where(eq(products.householdId, householdId))
+    .where(currentProductsOf(householdId))
     .orderBy(alphabetical(products.name));
   return rows.map(toProduct);
 };
@@ -145,7 +146,7 @@ export const changeProducts = (
     const changed = await transaction
       .update(products)
       .set({ storeId, buyFresh })
-      .where(and(inArray(products.id, productIds), eq(products.householdId, householdId)))
+      .where(and(inArray(products.id, productIds), currentProductsOf(householdId)))
       .returning({ id: products.id });
     if (changed.length !== new Set(productIds).size) {
       throw notFound();
@@ -161,7 +162,8 @@ export const deleteProduct = (
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     await assertNotInRecipes(transaction, householdId, productId);
     const deleted = await transaction
-      .delete(products)
+      .update(products)
+      .set({ deletedAt: new Date() })
       .where(ownProduct(householdId, productId))
       .returning({ id: products.id });
     if (deleted.length === 0) {

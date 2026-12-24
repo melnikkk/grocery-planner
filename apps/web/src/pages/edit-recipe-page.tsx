@@ -1,0 +1,40 @@
+import { useNavigate, useParams } from 'react-router';
+import { RecipeForm } from '@/features/recipes/components/recipe-form';
+import { isMissingRecipe, useRecipeToEdit, useUpdateRecipe } from '@/features/recipes/queries';
+import { toFormValues } from '@/features/recipes/recipe-form-values';
+import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { QueryContent } from '@/shared/ui/query-content';
+
+export const EditRecipePage = () => {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const recipe = useRecipeToEdit(id);
+  const { mutateAsync } = useUpdateRecipe();
+  // Once loaded, the form stays, so that typed changes survive when someone else deletes it.
+  const missing = recipe.data === undefined && isMissingRecipe(recipe.error);
+  const title = missing ? 'Recipe not found' : 'Edit recipe';
+  usePageTitle(title);
+
+  return (
+    <main className="mx-auto max-w-xl space-y-4 p-6">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      {missing ? (
+        <p role="alert">This recipe does not exist.</p>
+      ) : (
+        <QueryContent query={recipe} name="recipe">
+          {(loaded) => (
+            <RecipeForm
+              key={loaded.id}
+              initialValues={toFormValues(loaded)}
+              save={(input) => mutateAsync({ id: loaded.id, input })}
+              onSaved={() => {
+                void navigate(`/recipes/${loaded.id}`, { replace: true });
+              }}
+              cancelTo={`/recipes/${loaded.id}`}
+            />
+          )}
+        </QueryContent>
+      )}
+    </main>
+  );
+};

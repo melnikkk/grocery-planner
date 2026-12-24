@@ -19,6 +19,8 @@ const id = () =>
     .default(sql`pg_catalog.gen_random_uuid()`)
     .primaryKey();
 
+const deletedAt = () => timestamp('deleted_at', { withTimezone: true });
+
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -154,6 +156,7 @@ export const products = pgTable(
     packAmount: numeric('pack_amount', { precision: 12, scale: 3, mode: 'number' }),
     packUnit: unit('pack_unit'),
     brandNote: text('brand_note'),
+    deletedAt: deletedAt(),
     ...timestamps,
   },
   (table) => [
@@ -163,7 +166,9 @@ export const products = pgTable(
       'products_pack_complete',
       sql`(${table.packAmount} is null) = (${table.packUnit} is null)`,
     ),
-    uniqueIndex('products_household_name_unique').on(table.householdId, sql`lower(${table.name})`),
+    uniqueIndex('products_household_name_unique')
+      .on(table.householdId, sql`lower(${table.name})`)
+      .where(sql`${table.deletedAt} is null`),
     index('products_store_id_idx').on(table.storeId),
   ],
 );
@@ -179,6 +184,7 @@ export const recipes = pgTable(
     portions: integer('portions').notNull(),
     sourceUrl: text('source_url'),
     note: text('note'),
+    deletedAt: deletedAt(),
     ...timestamps,
   },
   (table) => [
