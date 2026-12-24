@@ -14,7 +14,13 @@ import {
   watchEvents,
   type Agent,
 } from '../support/household-session';
-import { addedProduct, addProduct, productInput, productsOf } from '../support/products';
+import {
+  addedProduct,
+  addProduct,
+  productInput,
+  productsOf,
+  removeStarterProducts,
+} from '../support/products';
 import { createTestApp } from '../support/test-app';
 
 const events = createEventBus();
@@ -25,6 +31,9 @@ const { app, database, close } = createTestApp({
 
 const update = (agent: Agent, id: string, overrides?: Record<string, unknown>) =>
   agent.put(`/api/products/${id}`).send(productInput(overrides));
+
+const changeSeveral = (agent: Agent, change: Record<string, unknown>) =>
+  agent.patch('/api/products/bulk').send(change);
 
 const remove = (agent: Agent, id: string) => deleteThrough(agent, `/api/products/${id}`);
 
@@ -40,6 +49,7 @@ beforeEach(async () => {
   events.closeAll();
   await resetAuthTables(database);
   await seedDevelopmentData(database);
+  await removeStarterProducts(database);
   ana = await signInAs(app, demoUser.email);
 });
 afterAll(async () => {
@@ -143,6 +153,61 @@ describe('PUT /api/products/:id', () => {
   });
 });
 
+describe('PATCH /api/products/bulk', () => {
+  it('sets the store, "buy fresh" or both, and leaves everything else alone', async () => {
+    const store = await addedStore(ana, 'Aldi');
+    const eggs = await addedProduct(ana, { name: 'Eggs', brandNote: 'Free range' });
+    const milk = await addedProduct(ana, { name: 'Milk', buyFresh: true });
+    const rice = await addedProduct(ana, { name: 'Rice' });
+    const productIds = [eggs.id, milk.id];
+
+    const response = await changeSeveral(ana, { productIds, storeId: store.id });
+    expect(response.status).toBe(204);
+    expect(await productsOf(ana)).toEqual([
+      { ...eggs, storeId: store.id },
+      { ...milk, storeId: store.id },
+      rice,
+    ]);
+
+    await changeSeveral(ana, { productIds, storeId: null, buyFresh: true });
+    expect(await productsOf(ana)).toEqual([{ ...eggs, buyFresh: true }, milk, rice]);
+  });
+
+  it('changes nothing when one product is unknown or belongs to another household', async () => {
+    const mine = await addedProduct(ana);
+    const theirs = await addedProduct(await signInAs(app, cleoEmail));
+
+    const responses = await Promise.all(
+      [theirs.id, unknownId].map((id) =>
+        changeSeveral(ana, { productIds: [mine.id, id], buyFresh: true }),
+      ),
+    );
+
+    expect(responses.map((response) => response.status)).toEqual([404, 404]);
+    expect(await productsOf(ana)).toEqual([mine]);
+    expect(await productsOf(await signInAs(app, cleoEmail))).toEqual([theirs]);
+  });
+
+  it('refuses a store of another household', async () => {
+    const theirs = await addedStore(await signInAs(app, cleoEmail), 'Aldi');
+    const mine = await addedProduct(ana);
+
+    const response = await changeSeveral(ana, { productIds: [mine.id], storeId: theirs.id });
+
+    expect([response.status, codeOf(response)]).toEqual([409, 'STORE_NOT_FOUND']);
+    expect(await productsOf(ana)).toEqual([mine]);
+  });
+
+  it.each([
+    { productIds: [], buyFresh: true },
+    { productIds: [unknownId] },
+    { productIds: ['nope'], buyFresh: true },
+    { buyFresh: true },
+  ])('rejects %j', async (change) => {
+    expect((await changeSeveral(ana, change)).status).toBe(400);
+  });
+});
+
 describe('DELETE /api/products/:id', () => {
   it('deletes a product, whose name can then be used again', async () => {
     const product = await addedProduct(ana);
@@ -196,10 +261,11 @@ describe('live updates', () => {
 
     const product = await addedProduct(ana);
     await update(ana, product.id, { name: 'Milk' });
+    await changeSeveral(ana, { productIds: [product.id], buyFresh: true });
     await remove(ana, product.id);
 
     const once = [changedFrame('products'), changedFrame('stores')];
-    expect(ben.frames).toEqual([...once, ...once, ...once]);
+    expect(ben.frames).toEqual([...once, ...once, ...once, ...once]);
     expect(cleo.frames).toEqual([]);
   });
 });

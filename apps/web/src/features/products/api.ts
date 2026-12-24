@@ -1,4 +1,9 @@
-import { productSchema, type Product, type ProductInput } from '@grocery-planner/shared';
+import {
+  productSchema,
+  type BulkProductChange,
+  type Product,
+  type ProductInput,
+} from '@grocery-planner/shared';
 import { z } from 'zod';
 import { apiRequest } from '@/shared/api/client';
 
@@ -15,6 +20,9 @@ interface ProductUpdate {
 
 export const updateProduct = ({ id, input }: ProductUpdate): Promise<Product> =>
   apiRequest({ path: `/products/${id}`, method: 'PUT', body: input, schema: productSchema });
+
+export const changeProducts = (body: BulkProductChange): Promise<void> =>
+  apiRequest({ path: '/products/bulk', method: 'PATCH', body, schema: z.void() });
 
 export const deleteProduct = (id: string): Promise<void> =>
   apiRequest({ path: `/products/${id}`, method: 'DELETE', schema: z.void() });

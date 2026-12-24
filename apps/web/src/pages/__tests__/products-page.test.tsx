@@ -81,6 +81,10 @@ const save = (dialog: OpenedDialog): void => {
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
 };
 
+const tick = (name: RegExp): void => {
+  fireEvent.click(screen.getByRole('checkbox', { name }));
+};
+
 const rows = (): Array<string | null> =>
   screen.queryAllByRole('listitem').map((item) => item.textContent);
 
@@ -299,5 +303,107 @@ describe('deleting a product', () => {
     fireEvent.click(openDialog('Delete Pizza flour').getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+});
+
+describe('changing several products', () => {
+  const salt: Product = { ...tomatoes, id: aldi.id, name: 'Salt', buyFresh: false };
+
+  const startSelecting = async (): Promise<void> => {
+    products = [flour, salt, tomatoes];
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+  };
+
+  it('sets the store and "buy fresh" of the selected products in one request', async () => {
+    answerWrite = () => new Response(null, { status: 204 });
+    await startSelecting();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Change' }).disabled).toBe(true);
+    tick(/^Salt/);
+    tick(/^Pizza flour/);
+    tick(/^Tomatoes/);
+    tick(/^Pizza flour/);
+    expect(screen.getByText('2 selected')).toBeTruthy();
+
+    const dialog = openDialog('Change');
+    fill(dialog, 'Usual store', aldi.id);
+    fill(dialog, 'Buy fresh', 'on');
+    save(dialog);
+
+    expect(await screen.findByText('2 products changed')).toBeTruthy();
+    expect(screen.getByText('0 selected')).toBeTruthy();
+    expect(writes).toEqual([
+      {
+        request: 'PATCH /api/products/bulk',
+        body: { productIds: [salt.id, tomatoes.id], storeId: aldi.id, buyFresh: true },
+      },
+    ]);
+  });
+
+  it.each([
+    ['Usual store', '', { storeId: null }],
+    ['Buy fresh', 'off', { buyFresh: false }],
+  ])('changes only %s when only that is chosen', async (label, value, change) => {
+    answerWrite = () => new Response(null, { status: 204 });
+    await startSelecting();
+    tick(/^Salt/);
+
+    const dialog = openDialog('Change');
+    fill(dialog, label, value);
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toEqual({ productIds: [salt.id], ...change });
+  });
+
+  it('keeps the selection while searching, and selects everything shown', async () => {
+    await startSelecting();
+    const search = screen.getByLabelText('Search products');
+
+    tick(/^Salt/);
+    fireEvent.change(search, { target: { value: 'to' } });
+    expect(rows()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+
+    expect(screen.getByText('2 selected')).toBeTruthy();
+  });
+
+  it('asks what to change when nothing is chosen', async () => {
+    await startSelecting();
+    tick(/^Salt/);
+    const dialog = openDialog('Change');
+
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toContain('Choose a store');
+    expect(writes).toEqual([]);
+  });
+
+  it('keeps the choice and the selection when saving fails, and can save again', async () => {
+    await startSelecting();
+    tick(/^Salt/);
+    const dialog = openDialog('Change');
+    fill(dialog, 'Usual store', aldi.id);
+
+    save(dialog);
+
+    expect((await dialog.findByRole('alert')).textContent).toContain('Not saved');
+    expect(dialog.getByLabelText<HTMLSelectElement>('Usual store').value).toBe(aldi.id);
+    expect(screen.getByText('1 selected')).toBeTruthy();
+
+    answerWrite = () => new Response(null, { status: 204 });
+    save(dialog);
+    expect(await screen.findByText('1 product changed')).toBeTruthy();
+  });
+
+  it('forgets the selection when selecting stops', async () => {
+    await startSelecting();
+    tick(/^Salt/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop selecting' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+
+    expect(screen.getByText('0 selected')).toBeTruthy();
   });
 });

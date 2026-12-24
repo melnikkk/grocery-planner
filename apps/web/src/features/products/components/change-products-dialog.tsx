@@ -1,0 +1,33 @@
+import type { Product } from '@grocery-planner/shared';
+import { Dialog } from '@/shared/ui/dialog';
+import { useChangeProducts } from '../queries';
+import { BulkChangeForm } from './bulk-change-form';
+import type { ProductFormDialogProps } from './product-dialog-props';
+
+export const ChangeProductsDialog = ({
+  products,
+  stores,
+  fallbackFocusRef,
+  onDone,
+  onCancel,
+}: ProductFormDialogProps & { products: ReadonlyArray<Product> }) => {
+  const { mutateAsync, isPending } = useChangeProducts();
+  const label = products.length === 1 ? '1 product' : `${products.length} products`;
+  return (
+    <Dialog
+      title={`Change ${label}`}
+      busy={isPending}
+      fallbackFocusRef={fallbackFocusRef}
+      onCancel={onCancel}
+    >
+      <BulkChangeForm
+        stores={stores}
+        save={(change) => mutateAsync({ ...change, productIds: products.map(({ id }) => id) })}
+        onSaved={() => {
+          onDone(`${label} changed`);
+        }}
+        onCancel={onCancel}
+      />
+    </Dialog>
+  );
+};

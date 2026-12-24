@@ -105,6 +105,7 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 
 - `features/members` owns `/me` and the members of a household. `auth/membership.ts` only answers who may sign in and links a user to their member.
 - `features/households` creates households for the command line script.
+- `db/insert-household.ts` creates a household with its starter products, for the command line script and the development seed.
 - `db/insert-member.ts` adds a member for both features, so a taken email is refused in one place.
 - Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.
 - All tables stay in `db/schema.ts`, because they reference each other across features.

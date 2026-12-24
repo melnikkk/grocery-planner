@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { memberEmailSchema } from '@grocery-planner/shared';
 import type { Database } from '../../db/client';
+import { insertHousehold } from '../../db/insert-household';
 import { insertMember } from '../../db/insert-member';
-import { households } from '../../db/schema';
 import { canonicalTimeZone } from './time-zone';
 
 export const createHouseholdInputSchema = z.object({
@@ -28,13 +28,7 @@ export const createHousehold = (
   input: CreateHouseholdInput,
 ): Promise<{ id: string }> =>
   database.transaction(async (transaction) => {
-    const [household] = await transaction
-      .insert(households)
-      .values({ name: input.name, timeZone: input.timeZone })
-      .returning({ id: households.id });
-    if (household === undefined) {
-      throw new Error('Household insert returned no row');
-    }
+    const household = await insertHousehold(transaction, input);
     await insertMember(transaction, household.id, input.email);
     return household;
   });

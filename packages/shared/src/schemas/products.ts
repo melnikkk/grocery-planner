@@ -32,6 +32,18 @@ export const productInputSchema = z
 
 export type ProductInput = z.output<typeof productInputSchema>;
 
+export const bulkProductChangeSchema = z
+  .object({
+    productIds: z.array(z.uuid()).min(1),
+    storeId: z.uuid().nullable().optional(),
+    buyFresh: z.boolean().optional(),
+  })
+  .refine(({ storeId, buyFresh }) => storeId !== undefined || buyFresh !== undefined, {
+    error: 'Choose what to change',
+  });
+
+export type BulkProductChange = z.infer<typeof bulkProductChangeSchema>;
+
 export const productSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),

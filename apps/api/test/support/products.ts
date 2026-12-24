@@ -1,4 +1,6 @@
 import { productSchema, type Product } from '@grocery-planner/shared';
+import type { Database } from '../../src/db/client';
+import { products } from '../../src/db/schema';
 import type { Agent } from './household-session';
 
 export const productInput = (overrides: Record<string, unknown> = {}) => ({
@@ -21,3 +23,7 @@ export const addedProduct = async (
 
 export const productsOf = async (agent: Agent): Promise<Array<Product>> =>
   productSchema.array().parse((await agent.get('/api/products')).body);
+
+export const removeStarterProducts = async (database: Database): Promise<void> => {
+  await database.delete(products);
+};

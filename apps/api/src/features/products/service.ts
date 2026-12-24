@@ -1,5 +1,5 @@
-import { and, eq } from 'drizzle-orm';
-import type { Product, ProductInput } from '@grocery-planner/shared';
+import { and, eq, inArray } from 'drizzle-orm';
+import type { BulkProductChange, Product, ProductInput } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import {
   changeHousehold,
@@ -114,6 +114,24 @@ export const updateProduct = (
     }
     publishProductChange(afterCommit);
     return toProduct(row);
+  });
+
+export const changeProducts = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  { productIds, storeId, buyFresh }: BulkProductChange,
+): Promise<void> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    await assertOwnStore(transaction, householdId, storeId ?? null);
+    const changed = await transaction
+      .update(products)
+      .set({ storeId, buyFresh })
+      .where(and(inArray(products.id, productIds), eq(products.householdId, householdId)))
+      .returning({ id: products.id });
+    if (changed.length !== new Set(productIds).size) {
+      throw notFound();
+    }
+    publishProductChange(afterCommit);
   });
 
 export const deleteProduct = (

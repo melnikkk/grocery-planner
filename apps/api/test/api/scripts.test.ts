@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
+import { products } from '../../src/db/schema';
+import { starterProducts } from '../../src/db/starter-products';
 import { countRows, resetAuthTables } from '../support/auth-flow';
 import { createTestApp } from '../support/test-app';
 
@@ -42,7 +44,7 @@ beforeEach(() => resetAuthTables(database));
 afterAll(close);
 
 describe('household:create', () => {
-  it('creates a household and a first member with no starter products', async () => {
+  it('creates a household and a first member with the starter products', async () => {
     const result = await createHousehold(
       '--name',
       'Home',
@@ -58,6 +60,7 @@ describe('household:create', () => {
     const { rows } = await database.$client.query<{ email: string }>('select email from members');
     expect(rows).toEqual([{ email: 'first@example.com' }]);
     expect((await countRows(database)).households).toBe(1);
+    expect(await database.$count(products)).toBe(starterProducts.length);
   });
 
   it('says clearly that an email is already used, and changes nothing', async () => {
