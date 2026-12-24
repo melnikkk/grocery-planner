@@ -3,7 +3,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { demoUser } from '@grocery-planner/shared';
 import { inSequence } from '../platform/in-sequence';
 import type { Database, Transaction } from './client';
-import { accounts, households, members, users } from './schema';
+import { insertHousehold } from './insert-household';
+import { accounts, members, users } from './schema';
 
 interface SeedMember {
   email: string;
@@ -47,13 +48,7 @@ const ensureHousehold = async (transaction: Transaction, seed: SeedHousehold): P
   if (existing !== undefined) {
     return existing.householdId;
   }
-  const [household] = await transaction
-    .insert(households)
-    .values({ name: seed.name, timeZone: seed.timeZone })
-    .returning({ id: households.id });
-  if (household === undefined) {
-    throw new Error('Household insert returned no row');
-  }
+  const household = await insertHousehold(transaction, seed);
   return household.id;
 };
 

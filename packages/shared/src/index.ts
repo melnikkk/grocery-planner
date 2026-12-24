@@ -21,8 +21,10 @@ export {
 } from './schemas/stores';
 export { units, type Unit } from './domain/units';
 export {
+  bulkProductChangeSchema,
   productInputSchema,
   productSchema,
+  type BulkProductChange,
   type Product,
   type ProductInput,
 } from './schemas/products';

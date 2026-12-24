@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 const openConnected = async (page: Page, path: string): Promise<void> => {
   const connected = page.waitForResponse(
@@ -12,3 +12,7 @@ export const openHousehold = (page: Page): Promise<void> => openConnected(page, 
 
 export const openProducts = (page: Page): Promise<void> =>
   openConnected(page, '/household/products');
+
+// Tests that run at the same time share a household, so a row can appear above a button
+// just before a click and move it away. The keyboard does not depend on the position.
+export const activate = (control: Locator): Promise<void> => control.press('Enter');

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { openHousehold, openProducts } from '../support/pages';
+import { activate, openHousehold, openProducts } from '../support/pages';
 
 test('a member describes a product, and deleting its store warns first', async ({
   browser,
@@ -15,10 +15,10 @@ test('a member describes a product, and deleting its store warns first', async (
     const benPage = await benContext.newPage();
     await Promise.all([openHousehold(page), openProducts(benPage)]);
     await page.getByLabel('Add a store').fill(store);
-    await page.getByRole('button', { name: 'Add store' }).click();
+    await activate(page.getByRole('button', { name: 'Add store' }));
     await expect(page.getByRole('listitem').filter({ hasText: store })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Manage products' }).click();
+    await activate(page.getByRole('link', { name: 'Manage products' }));
     await page.getByRole('button', { name: 'Add product' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill(product);
@@ -40,17 +40,51 @@ test('a member describes a product, and deleting its store warns first', async (
     await expectNoAccessibilityViolations(page);
 
     await page.getByRole('link', { name: 'Back to household' }).click();
-    await page.getByRole('button', { name: `Delete ${store}` }).click();
+    await activate(page.getByRole('button', { name: `Delete ${store}` }));
     const warning = page.getByRole('alertdialog');
     await expect(warning).toContainText('1 product uses this store');
     await warning.getByRole('button', { name: 'Delete' }).click();
     await expect(warning).toBeHidden();
     await expect(benRow).toContainText('g · Pack 1.5 kg');
 
-    await benPage.getByRole('button', { name: `Delete ${product}` }).click();
+    await activate(benPage.getByRole('button', { name: `Delete ${product}` }));
     await benPage.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(benRow).toBeHidden();
   } finally {
     await benContext.close();
   }
+});
+
+test('a new household has starter products, and several can be changed at once', async ({
+  page,
+}, testInfo) => {
+  const names = [`Bulk oats ${testInfo.project.name}`, `Bulk rice ${testInfo.project.name}`];
+  await openProducts(page);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  const addProduct = async (name = ''): Promise<void> => {
+    await page.getByRole('button', { name: 'Add product' }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill(name);
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  };
+  await addProduct(names[0]);
+  await addProduct(names[1]);
+
+  await page.getByRole('button', { name: 'Select several' }).click();
+  await page.getByLabel('Search products').fill(`rice ${testInfo.project.name}`);
+  await page.getByRole('checkbox').check();
+  await page.getByLabel('Search products').fill('bulk');
+  await page.getByRole('checkbox', { name: names[0] }).check();
+  await expect(page.getByText('2 selected')).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await page.getByRole('button', { name: 'Change' }).click();
+  const dialog = page.getByRole('dialog');
+  await expectNoAccessibilityViolations(page);
+  await dialog.getByLabel('Buy fresh').selectOption('on');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.getByRole('listitem').filter({ hasText: names[0] })).toContainText('Buy fresh');
+  await expect(page.getByRole('listitem').filter({ hasText: names[1] })).toContainText('Buy fresh');
 });

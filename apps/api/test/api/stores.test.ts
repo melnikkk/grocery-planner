@@ -20,7 +20,7 @@ import {
   watchEvents,
   type Agent,
 } from '../support/household-session';
-import { addedProduct, productsOf } from '../support/products';
+import { addedProduct, productsOf, removeStarterProducts } from '../support/products';
 import { createTestApp } from '../support/test-app';
 
 const events = createEventBus();
@@ -51,6 +51,7 @@ beforeEach(async () => {
   events.closeAll();
   await resetAuthTables(database);
   await seedDevelopmentData(database);
+  await removeStarterProducts(database);
   ana = await signInAs(app, demoUser.email);
 });
 afterAll(async () => {

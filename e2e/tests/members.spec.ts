@@ -1,19 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, cleo, dan, storageStatePath } from '../support/members';
-import { openHousehold } from '../support/pages';
+import { activate, openHousehold } from '../support/pages';
 import { signInThroughApi } from '../support/sign-in';
 
 const addPerson = async (page: Page, email: string): Promise<void> => {
   await page.getByLabel('Add a person by email').fill(email);
-  await page.getByRole('button', { name: 'Add person' }).click();
+  await activate(page.getByRole('button', { name: 'Add person' }));
 };
 
 const memberRow = (page: Page, text: string): Locator =>
   page.getByRole('listitem').filter({ hasText: text });
 
 const confirmRemoval = async (page: Page, name: string): Promise<void> => {
-  await page.getByRole('button', { name: `Remove ${name}` }).click();
+  await activate(page.getByRole('button', { name: `Remove ${name}` }));
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
 };
 

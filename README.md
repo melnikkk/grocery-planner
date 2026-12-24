@@ -48,7 +48,7 @@ Only members of a household can sign in, and only with Google. `AUTH_MODE` in `.
 
 `APP_ORIGIN` is the address people open in the browser; it is the only trusted origin and decides whether cookies are `Secure` (https). `BETTER_AUTH_SECRET` must be a random value of at least 32 characters, different in each environment (`openssl rand -base64 48`); production refuses the example value.
 
-Create the first household, and its first member, with:
+Create the first household, its first member and its [starter products](docs/STARTER_PRODUCTS.md) with:
 
 ```sh
 pnpm household:create --name "Our home" --email "someone@example.com" --time-zone "Europe/Berlin"
@@ -83,7 +83,7 @@ The `Dockerfile` builds the production image and `deploy/` holds the Compose fil
 | `pnpm db:generate`      | Generates a migration from the Drizzle schema                       |
 | `pnpm db:migrate`       | Applies migrations to the database in `.env`                        |
 | `pnpm db:seed`          | Creates two example households with demo users (development only)   |
-| `pnpm household:create` | Creates a household and its first member                            |
+| `pnpm household:create` | Creates a household, its first member and its starter products      |
 | `pnpm format`           | Formats all files with Oxfmt                                        |
 | `pnpm format:check`     | Checks formatting without changing files                            |
 | `pnpm lint`             | Runs Oxlint; `pnpm lint:fix` also fixes what it can                 |

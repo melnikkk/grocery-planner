@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useChange } from '@/shared/api/use-change';
-import { addProduct, deleteProduct, fetchProducts, updateProduct } from './api';
+import { addProduct, changeProducts, deleteProduct, fetchProducts, updateProduct } from './api';
 
 const productsQueryKey = queryKeys.topic('products');
 
@@ -14,5 +14,7 @@ export const useProducts = () =>
 export const useAddProduct = () => useChange(addProduct, ...changedKeys);
 
 export const useUpdateProduct = () => useChange(updateProduct, ...changedKeys);
+
+export const useChangeProducts = () => useChange(changeProducts, ...changedKeys);
 
 export const useDeleteProduct = () => useChange(deleteProduct, ...changedKeys);
