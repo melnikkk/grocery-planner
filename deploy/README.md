@@ -73,6 +73,13 @@ docker compose run --rm --no-deps app node apps/api/dist/scripts/create-househol
   --name "<household name>" --email "<google email of the first member>" --time-zone "<Area/City>"
 ```
 
+A household created before starter products existed can get them. Names it already has are skipped. Every run also brings back starter products the household deleted:
+
+```sh
+docker compose run --rm --no-deps app node apps/api/dist/scripts/add-starter-products.js \
+  --email "<google email of any member>"
+```
+
 ## Monitor `/api/health`
 
 Use an external uptime monitor (for example UptimeRobot or healthchecks.io) on `https://<your Funnel address>/api/health`: check every 5 minutes, alert by email on any non-200 answer, and add a second recipient so one mailbox is not a single point of failure. Test it once by stopping the app (`docker compose stop app`) and wait for the email. Do not put the address in the repository.

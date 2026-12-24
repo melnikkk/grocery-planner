@@ -18,6 +18,7 @@
     "db:migrate": "pnpm --filter @grocery-planner/api db:migrate",
     "db:seed": "pnpm --filter @grocery-planner/api db:seed",
     "household:create": "pnpm --filter @grocery-planner/api household:create",
+    "household:add-starter-products": "pnpm --filter @grocery-planner/api household:add-starter-products",
     "knip": "knip",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test:unit && pnpm test:api",
     "prepare": "node scripts/prepare.mjs"

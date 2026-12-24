@@ -93,7 +93,7 @@ grocery-planner/
 │   │   │   ├── db/                 schema.ts, client.ts, change-household.ts, starter-products.ts
 │   │   │   ├── features/           households, members, stores, products, recipes, menus, list, events
 │   │   │   ├── platform/           config, logger, errors, event bus, http/
-│   │   │   └── scripts/            create-household.ts, seed-dev.ts
+│   │   │   └── scripts/            create-household.ts, add-starter-products.ts, seed-dev.ts
 │   │   ├── drizzle/                generated SQL migrations
 │   │   └── test/                   API tests and test support
 │   └── web/
@@ -380,7 +380,7 @@ Warnings are calculated when read and never stored, so they are always current.
 
 ### Creating a household
 
-`pnpm household:create --name "..." --email "..." --time-zone "..."` creates the household, its first member and the 120 starter products in one transaction. Products are never added again later. A test checks that `starter-products.ts` matches `STARTER_PRODUCTS.md`.
+`pnpm household:create --name "..." --email "..." --time-zone "..."` creates the household, its first member and the 120 starter products in one transaction. The app never adds products again later. `pnpm household:add-starter-products --email "..."` adds the missing ones to a household that existed before them; it is started by hand. A test checks that `starter-products.ts` matches `STARTER_PRODUCTS.md`.
 
 ## 8. Technical requirements
 

@@ -1,9 +1,12 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
-import { products } from '../../src/db/schema';
+import { demoUser } from '@grocery-planner/shared';
+import { members, products } from '../../src/db/schema';
+import { seedDevelopmentData } from '../../src/db/seed';
 import { starterProducts } from '../../src/db/starter-products';
 import { countRows, resetAuthTables } from '../support/auth-flow';
 import { createTestApp } from '../support/test-app';
@@ -39,6 +42,8 @@ const script = async (
 };
 
 const createHousehold = (...args: Array<string>) => script('create-household', args, {});
+
+const addStarterProducts = (...args: Array<string>) => script('add-starter-products', args, {});
 
 beforeEach(() => resetAuthTables(database));
 afterAll(close);
@@ -106,6 +111,40 @@ describe('household:create', () => {
       { NODE_ENV: 'production' },
     );
     expect(result.code).toBe(0);
+  });
+});
+
+describe('household:add-starter-products', () => {
+  it('adds only the missing products, and only to the household of that member', async () => {
+    await seedDevelopmentData(database);
+    await database.delete(products);
+    const [ana] = await database.select().from(members).where(eq(members.email, demoUser.email));
+    const householdId = ana?.householdId ?? '';
+    const existing = { householdId, name: 'POTATOES', unit: 'kg', buyFresh: true } as const;
+    await database.insert(products).values(existing);
+
+    const result = await addStarterProducts('--email', demoUser.email.toUpperCase());
+
+    expect(result).toEqual({
+      code: 0,
+      output: `Starter products added: ${starterProducts.length - 1}\n`,
+    });
+    const rows = await database.select().from(products);
+    expect(rows).toHaveLength(starterProducts.length);
+    expect(rows.every((row) => row.householdId === householdId)).toBe(true);
+    expect(rows.filter((row) => row.name.toLowerCase() === 'potatoes')).toMatchObject([existing]);
+
+    const again = await addStarterProducts('--email', demoUser.email);
+    expect(again.output).toBe('Starter products added: 0\n');
+  });
+
+  it('explains an unknown member and a missing email', async () => {
+    const unknown = await addStarterProducts('--email', 'nobody@example.com');
+    const none = await addStarterProducts();
+
+    expect([unknown.code, none.code]).toEqual([1, 1]);
+    expect(unknown.output).toContain('No household has a member with that email');
+    expect(none.output).toContain('Usage');
   });
 });
 
