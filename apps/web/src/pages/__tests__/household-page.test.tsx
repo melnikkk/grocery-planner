@@ -5,6 +5,7 @@ import type { MeResponse, Member } from '@grocery-planner/shared';
 import { LiveUpdates } from '@/shared/api/live-updates';
 import { createQueryClient } from '@/app/query-client';
 import { SessionGate } from '@/auth/session-gate';
+import { apiError, json } from '@/test-support/api-responses';
 import { FakeEventSource } from '@/test-support/fake-event-source';
 import { HouseholdPage } from '../household-page';
 
@@ -28,12 +29,6 @@ let members: Array<Member> = [];
 let writes: Array<{ method: string; path: string; body: string }> = [];
 let answerWrite: () => Response | Promise<Response>;
 
-const json = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-const apiError = (status: number, code: string): Response =>
-  json(status, { error: { code, message: 'Message', details: {} } });
-
 const me = (): MeResponse => ({
   user: {
     id: '3f9d7c1e-3c33-4b8b-8f0a-0d1c2b3a4e5f',
@@ -54,7 +49,7 @@ beforeEach(() => {
   answerWrite = () => apiError(500, 'UNHANDLED');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     if (init.method === 'GET') {
-      return json(200, me());
+      return json(200, path === '/api/stores' ? [] : me());
     }
     writes.push({ method: init.method ?? '', path, body: await new Response(init.body).text() });
     return answerWrite();

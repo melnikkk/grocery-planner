@@ -10,3 +10,5 @@ export class DomainError extends Error {
     super(message);
   }
 }
+
+export const notFound = (): DomainError => new DomainError('not-found', 'NOT_FOUND', 'Not found');

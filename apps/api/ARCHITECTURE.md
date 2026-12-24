@@ -93,7 +93,7 @@ export const removeMember = (
 
 | Situation                       | Throw                                         | Answer           |
 | ------------------------------- | --------------------------------------------- | ---------------- |
-| A record does not exist         | `DomainError('not-found', ...)`               | 404              |
+| A record does not exist         | `notFound()`                                  | 404              |
 | A rule refuses the change       | `DomainError('conflict', ...)`                | 409              |
 | Invalid input                   | nothing, `validate` does it in the route      | 400              |
 | Something only HTTP knows about | `AppError(status, ...)` in a route or `auth/` | the given status |

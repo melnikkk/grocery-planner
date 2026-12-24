@@ -1,0 +1,80 @@
+import { and, eq } from 'drizzle-orm';
+import type { Store, StoreInput } from '@grocery-planner/shared';
+import { alphabetical } from '../../db/alphabetical';
+import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
+import type { Database } from '../../db/client';
+import { stores } from '../../db/schema';
+import { isUniqueViolation } from '../../db/unique-violation';
+import { DomainError, notFound } from '../../platform/domain-error';
+
+const storeColumns = { id: stores.id, name: stores.name };
+
+const ownStore = (householdId: string, storeId: string) =>
+  and(eq(stores.id, storeId), eq(stores.householdId, householdId));
+
+const refuseTakenName = (error: unknown): never => {
+  throw isUniqueViolation(error, 'stores_household_name_unique')
+    ? new DomainError('conflict', 'STORE_NAME_TAKEN', 'Another store already has this name')
+    : error;
+};
+
+export const listStores = (database: Database, householdId: string): Promise<Array<Store>> =>
+  database
+    .select(storeColumns)
+    .from(stores)
+    .where(eq(stores.householdId, householdId))
+    .orderBy(alphabetical(stores.name));
+
+export const addStore = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  input: StoreInput,
+): Promise<Store> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const [store] = await transaction
+      .insert(stores)
+      .values({ householdId, name: input.name })
+      .returning(storeColumns)
+      .catch(refuseTakenName);
+    if (store === undefined) {
+      throw new Error('Store insert returned no row');
+    }
+    afterCommit.publish({ topic: 'stores' });
+    return store;
+  });
+
+export const updateStore = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  storeId: string,
+  input: StoreInput,
+): Promise<Store> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const [store] = await transaction
+      .update(stores)
+      .set({ name: input.name })
+      .where(ownStore(householdId, storeId))
+      .returning(storeColumns)
+      .catch(refuseTakenName);
+    if (store === undefined) {
+      throw notFound();
+    }
+    afterCommit.publish({ topic: 'stores' });
+    return store;
+  });
+
+export const deleteStore = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  storeId: string,
+): Promise<void> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const deleted = await transaction
+      .delete(stores)
+      .where(ownStore(householdId, storeId))
+      .returning({ id: stores.id });
+    if (deleted.length === 0) {
+      throw notFound();
+    }
+    afterCommit.publish({ topic: 'stores' });
+  });
