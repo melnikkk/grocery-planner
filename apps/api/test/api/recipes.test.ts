@@ -1,0 +1,257 @@
+import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import {
+  demoUser,
+  recipeSchema,
+  recipeSummarySchema,
+  type Product,
+  type Recipe,
+} from '@grocery-planner/shared';
+import { products, recipeIngredients, recipes } from '../../src/db/schema';
+import { seedDevelopmentData } from '../../src/db/seed';
+import { createEventBus } from '../../src/platform/event-bus';
+import { resetAuthTables } from '../support/auth-flow';
+import {
+  benEmail,
+  changedFrame,
+  cleoEmail,
+  codeOf,
+  deleteThrough,
+  signInAs,
+  unknownId,
+  watchEvents,
+  type Agent,
+} from '../support/household-session';
+import { addedProduct, productsOf, removeStarterProducts } from '../support/products';
+import { createTestApp } from '../support/test-app';
+
+const events = createEventBus();
+const { app, database, close } = createTestApp({
+  databaseUrl: inject('testDatabaseUrl'),
+  events,
+});
+
+let ana: Agent;
+let flour: Product;
+let salt: Product;
+
+const recipeInput = (overrides: Record<string, unknown> = {}) => ({
+  name: 'Pizza',
+  portions: 4,
+  sourceUrl: null,
+  note: null,
+  ingredients: [{ productId: flour.id, quantity: { amount: 500, unit: 'g' } }],
+  ...overrides,
+});
+
+const addRecipe = (agent: Agent, overrides?: Record<string, unknown>) =>
+  agent.post('/api/recipes').send(recipeInput(overrides));
+
+const addedRecipe = async (agent: Agent, overrides?: Record<string, unknown>): Promise<Recipe> =>
+  recipeSchema.parse((await addRecipe(agent, overrides)).body);
+
+const recipesOf = async (agent: Agent) =>
+  recipeSummarySchema.array().parse((await agent.get('/api/recipes')).body);
+
+const removeProduct = (agent: Agent, id: string) => deleteThrough(agent, `/api/products/${id}`);
+
+beforeEach(async () => {
+  events.closeAll();
+  await resetAuthTables(database);
+  await seedDevelopmentData(database);
+  await removeStarterProducts(database);
+  ana = await signInAs(app, demoUser.email);
+  flour = await addedProduct(ana);
+  salt = await addedProduct(ana, { name: 'Salt' });
+});
+afterAll(async () => {
+  events.closeAll();
+  await close();
+});
+
+describe('POST /api/recipes', () => {
+  it('saves every field and keeps the order of the ingredients', async () => {
+    const response = await addRecipe(ana, {
+      name: ' Pizza ',
+      sourceUrl: 'https://example.com/pizza',
+      note: 'Rest the dough.\nOvernight.',
+      ingredients: [
+        { productId: salt.id, quantity: null },
+        { productId: flour.id, quantity: { amount: 1.125, unit: 'kg' } },
+      ],
+    });
+
+    expect(response.status).toBe(201);
+    const recipe = recipeSchema.parse(response.body);
+    expect(recipe).toEqual({
+      id: recipe.id,
+      name: 'Pizza',
+      portions: 4,
+      sourceUrl: 'https://example.com/pizza',
+      note: 'Rest the dough.\nOvernight.',
+      ingredients: [
+        { product: { id: salt.id, name: 'Salt', unit: 'g' }, quantity: null },
+        {
+          product: { id: flour.id, name: 'Pizza flour', unit: 'g' },
+          quantity: { amount: 1.125, unit: 'kg' },
+        },
+      ],
+    });
+    expect((await ana.get(`/api/recipes/${recipe.id}`)).body).toEqual(recipe);
+  });
+
+  it.each([
+    { name: ' ' },
+    { name: undefined },
+    { portions: 0 },
+    { portions: 2.5 },
+    { portions: '4' },
+    { ingredients: [] },
+    { ingredients: [{ productId: 'nope', quantity: null }] },
+    { sourceUrl: 'example.com' },
+    { sourceUrl: 'javascript:alert(1)' },
+    { note: 'x'.repeat(2001) },
+  ])('rejects %j', async (overrides) => {
+    const response = await addRecipe(ana, overrides);
+
+    expect(response.status).toBe(400);
+    expect(codeOf(response)).toBe('VALIDATION_ERROR');
+    expect(await recipesOf(ana)).toEqual([]);
+  });
+
+  it.each([
+    { amount: 0, unit: 'g' },
+    { amount: -1, unit: 'g' },
+    { amount: 1 },
+    { unit: 'g' },
+    { amount: 1.0001, unit: 'g' },
+  ])('rejects the quantity %j', async (quantity) => {
+    const response = await addRecipe(ana, { ingredients: [{ productId: flour.id, quantity }] });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('rejects the same product twice', async () => {
+    const ingredient = { productId: flour.id, quantity: null };
+
+    const response = await addRecipe(ana, { ingredients: [ingredient, ingredient] });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('accepts any unit, whatever the usual unit of the product', async () => {
+    const recipe = await addedRecipe(ana, {
+      ingredients: [{ productId: flour.id, quantity: { amount: 2, unit: 'tbsp' } }],
+    });
+
+    expect(recipe.ingredients[0]?.quantity).toEqual({ amount: 2, unit: 'tbsp' });
+  });
+
+  it('refuses a product that is unknown or belongs to another household', async () => {
+    const theirs = await addedProduct(await signInAs(app, cleoEmail));
+
+    const responses = await Promise.all(
+      [theirs.id, unknownId].map((productId) =>
+        addRecipe(ana, {
+          ingredients: [
+            { productId: flour.id, quantity: null },
+            { productId, quantity: null },
+          ],
+        }),
+      ),
+    );
+
+    expect(responses.map((response) => [response.status, codeOf(response)])).toEqual([
+      [409, 'PRODUCT_NOT_FOUND'],
+      [409, 'PRODUCT_NOT_FOUND'],
+    ]);
+    expect(responses.map((response) => response.body)).toMatchObject(
+      [theirs.id, unknownId].map((id) => ({ error: { details: { productIds: [id] } } })),
+    );
+    expect(await recipesOf(ana)).toEqual([]);
+  });
+});
+
+describe('GET /api/recipes', () => {
+  it('lists the recipes of the household alphabetically, whatever the case', async () => {
+    await addedRecipe(ana, { name: 'Zoo cake' });
+    await addedRecipe(ana, { name: 'apple pie', portions: 8 });
+    await addedRecipe(ana, { name: 'Żurek' });
+
+    const list = await recipesOf(await signInAs(app, benEmail));
+
+    expect(list.map((recipe) => recipe.name)).toEqual(['apple pie', 'Zoo cake', 'Żurek']);
+    expect(list[0]?.portions).toBe(8);
+  });
+});
+
+describe('another household', () => {
+  it('sees neither the list nor a recipe', async () => {
+    const recipe = await addedRecipe(ana);
+    const cleo = await signInAs(app, cleoEmail);
+
+    const response = await cleo.get(`/api/recipes/${recipe.id}`);
+
+    expect([response.status, codeOf(response)]).toEqual([404, 'NOT_FOUND']);
+    expect(await recipesOf(cleo)).toEqual([]);
+  });
+
+  it('answers 404 for an unknown ID and 400 for one that is not a UUID', async () => {
+    expect((await ana.get(`/api/recipes/${unknownId}`)).status).toBe(404);
+    expect((await ana.get('/api/recipes/nope')).status).toBe(400);
+  });
+});
+
+describe('a product used in recipes', () => {
+  it('cannot be deleted, and the answer names the recipes alphabetically', async () => {
+    await addedRecipe(ana, { name: 'Pizza' });
+    await addedRecipe(ana, { name: 'bread' });
+
+    const response = await removeProduct(ana, flour.id);
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      error: { code: 'PRODUCT_IN_USE', details: { recipes: ['bread', 'Pizza'] } },
+    });
+    expect((await productsOf(ana)).map((product) => product.id)).toContain(flour.id);
+    expect((await removeProduct(ana, salt.id)).status).toBe(204);
+  });
+
+  it('looks unknown to another household', async () => {
+    await addedRecipe(ana);
+
+    const response = await removeProduct(await signInAs(app, cleoEmail), flour.id);
+
+    expect([response.status, codeOf(response)]).toEqual([404, 'NOT_FOUND']);
+  });
+
+  it('is protected by the database too', async () => {
+    await addedRecipe(ana);
+
+    await expect(database.delete(products)).rejects.toMatchObject({
+      cause: { constraint: 'recipe_ingredients_product_id_products_id_fk' },
+    });
+    await database.delete(recipes);
+    expect(await database.select().from(recipeIngredients)).toEqual([]);
+  });
+
+  it('shows its new name in the recipe', async () => {
+    const recipe = await addedRecipe(ana);
+
+    await ana.put(`/api/products/${flour.id}`).send({ ...flour, name: 'Tipo 00' });
+
+    const response = await ana.get(`/api/recipes/${recipe.id}`);
+    expect(recipeSchema.parse(response.body).ingredients[0]?.product.name).toBe('Tipo 00');
+  });
+});
+
+describe('live updates', () => {
+  it('tell only the same household that recipes changed', async () => {
+    const ben = await watchEvents(app, events, benEmail);
+    const cleo = await watchEvents(app, events, cleoEmail);
+
+    await addRecipe(ana);
+
+    expect(ben.frames).toEqual([changedFrame('recipes')]);
+    expect(cleo.frames).toEqual([]);
+  });
+});

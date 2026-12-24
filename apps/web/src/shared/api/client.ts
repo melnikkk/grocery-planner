@@ -89,6 +89,7 @@ export const apiRequest = async <Schema extends z.ZodType>({
         ? {
             code: apiError.data.error.code,
             message: apiError.data.error.message,
+            details: apiError.data.error.details,
             status: response.status,
             requestId,
           }

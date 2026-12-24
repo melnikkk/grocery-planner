@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -167,6 +168,53 @@ export const products = pgTable(
   ],
 );
 
+export const recipes = pgTable(
+  'recipes',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    portions: integer('portions').notNull(),
+    sourceUrl: text('source_url'),
+    note: text('note'),
+    ...timestamps,
+  },
+  (table) => [
+    check('recipes_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    check('recipes_portions_positive', sql`${table.portions} >= 1`),
+    check('recipes_source_url_web', sql`${table.sourceUrl} ~* '^https?://'`),
+    index('recipes_household_id_idx').on(table.householdId),
+  ],
+);
+
+export const recipeIngredients = pgTable(
+  'recipe_ingredients',
+  {
+    id: id(),
+    recipeId: uuid('recipe_id')
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    amount: numeric('amount', { precision: 12, scale: 3, mode: 'number' }),
+    unit: unit('unit'),
+    position: integer('position').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('recipe_ingredients_amount_positive', sql`${table.amount} > 0`),
+    check(
+      'recipe_ingredients_quantity_complete',
+      sql`(${table.amount} is null) = (${table.unit} is null)`,
+    ),
+    uniqueIndex('recipe_ingredients_recipe_product_unique').on(table.recipeId, table.productId),
+    index('recipe_ingredients_product_id_idx').on(table.productId),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -189,6 +237,8 @@ export const schema = {
   members,
   stores,
   products,
+  recipes,
+  recipeIngredients,
   usersRelations,
   sessionsRelations,
   accountsRelations,

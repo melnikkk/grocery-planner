@@ -20,7 +20,11 @@ const me: MeResponse = {
 };
 
 const renderAt = (path: string) =>
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </QueryClientProvider>,
+  );
 
 describe('routing', () => {
   it('redirects / to the household tab', async () => {

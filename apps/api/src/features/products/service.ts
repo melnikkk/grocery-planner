@@ -7,7 +7,7 @@ import {
   type ChangeDependencies,
 } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
-import { products, stores } from '../../db/schema';
+import { products, recipeIngredients, recipes, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
 
@@ -58,10 +58,29 @@ const assertOwnStore = async (
   }
 };
 
-// Stores include how many products use them, so they change together.
+const assertNotInRecipes = async (
+  transaction: Transaction,
+  householdId: string,
+  productId: string,
+): Promise<void> => {
+  const uses = await transaction
+    .select({ name: recipes.name })
+    .from(recipeIngredients)
+    .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
+    .where(and(eq(recipeIngredients.productId, productId), eq(recipes.householdId, householdId)))
+    .orderBy(alphabetical(recipes.name));
+  if (uses.length > 0) {
+    throw new DomainError('conflict', 'PRODUCT_IN_USE', 'Recipes use this product', {
+      recipes: uses.map((recipe) => recipe.name),
+    });
+  }
+};
+
+// Stores count their products and recipes show product names, so they change together.
 const publishProductChange = (afterCommit: AfterCommit): void => {
   afterCommit.publish({ topic: 'products' });
   afterCommit.publish({ topic: 'stores' });
+  afterCommit.publish({ topic: 'recipes' });
 };
 
 export const listProducts = async (
@@ -140,6 +159,7 @@ export const deleteProduct = (
   productId: string,
 ): Promise<void> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    await assertNotInRecipes(transaction, householdId, productId);
     const deleted = await transaction
       .delete(products)
       .where(ownProduct(householdId, productId))

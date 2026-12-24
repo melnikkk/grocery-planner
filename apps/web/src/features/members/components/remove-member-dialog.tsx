@@ -29,7 +29,7 @@ export const RemoveMemberDialog = ({
           : 'They will lose access to this household at once. You can add them again later.'
       }
       confirmLabel="Remove"
-      failureMessage="Not removed. Check your connection and try again."
+      failureMessage={() => 'Not removed. Check your connection and try again.'}
       fallbackFocusRef={fallbackFocusRef}
       action={() => mutateAsync(member.id)}
       onDone={onRemoved}

@@ -5,7 +5,7 @@ import { Dialog, type DialogProps } from './dialog';
 interface ConfirmDialogProps extends Pick<DialogProps, 'title' | 'fallbackFocusRef' | 'onCancel'> {
   description: string;
   confirmLabel: string;
-  failureMessage: string;
+  failureMessage: (error: unknown) => string;
   action: () => Promise<unknown>;
   onDone: () => void;
 }
@@ -21,15 +21,17 @@ export const ConfirmDialog = ({
   onCancel,
 }: ConfirmDialogProps) => {
   const descriptionId = useId();
-  const [status, setStatus] = useState<'idle' | 'busy' | 'failed'>('idle');
-  const busy = status === 'busy';
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | undefined>();
 
   const confirm = async (): Promise<void> => {
-    setStatus('busy');
+    setBusy(true);
+    setFailure(undefined);
     try {
       await action();
-    } catch {
-      setStatus('failed');
+    } catch (error) {
+      setFailure(failureMessage(error));
+      setBusy(false);
       return;
     }
     onDone();
@@ -47,7 +49,11 @@ export const ConfirmDialog = ({
       <p id={descriptionId} className="text-muted-foreground">
         {description}
       </p>
-      {status === 'failed' && <p role="alert">{failureMessage}</p>}
+      {failure !== undefined && (
+        <p role="alert" className="break-words">
+          {failure}
+        </p>
+      )}
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel

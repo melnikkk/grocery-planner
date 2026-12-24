@@ -34,7 +34,7 @@ export const DeleteStoreDialog = ({
       title={`Delete ${store.name}?`}
       description={consequence(store.productCount)}
       confirmLabel="Delete"
-      failureMessage="Not deleted. Check your connection and try again."
+      failureMessage={() => 'Not deleted. Check your connection and try again.'}
       fallbackFocusRef={fallbackFocusRef}
       action={() => mutateAsync(store.id)}
       onDone={onDeleted}

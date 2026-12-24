@@ -22,6 +22,7 @@ export const ProductsSection = ({ stores }: { stores: ReadonlyArray<Store> }) =>
   // changes or deletes it.
   const [open, setOpen] = useState<OpenDialog | undefined>();
   const [selecting, setSelecting] = useState(false);
+  const [search, setSearch] = useState('');
   const deleting =
     open?.kind === 'delete'
       ? products.data?.find((product) => product.id === open.product.id)
@@ -63,7 +64,7 @@ export const ProductsSection = ({ stores }: { stores: ReadonlyArray<Store> }) =>
       </div>
       <QueryContent query={products} name="products">
         {(loaded) => (
-          <ProductSearch products={loaded}>
+          <ProductSearch products={loaded} search={search} onSearchChange={setSearch}>
             {(found) =>
               selecting ? (
                 <ProductSelection

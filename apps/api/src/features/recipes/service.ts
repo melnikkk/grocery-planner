@@ -1,0 +1,103 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import type { Recipe, RecipeInput, RecipeSummary } from '@grocery-planner/shared';
+import { alphabetical } from '../../db/alphabetical';
+import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
+import type { Database, Transaction } from '../../db/client';
+import { products, recipeIngredients, recipes } from '../../db/schema';
+import { DomainError, notFound } from '../../platform/domain-error';
+
+const summaryColumns = { id: recipes.id, name: recipes.name, portions: recipes.portions };
+
+const assertOwnProducts = async (
+  transaction: Transaction,
+  householdId: string,
+  productIds: ReadonlyArray<string>,
+): Promise<void> => {
+  const own = await transaction
+    .select({ id: products.id })
+    .from(products)
+    .where(and(inArray(products.id, [...productIds]), eq(products.householdId, householdId)));
+  const ownIds = new Set(own.map(({ id }) => id));
+  const missing = productIds.filter((id) => !ownIds.has(id));
+  if (missing.length > 0) {
+    throw new DomainError('conflict', 'PRODUCT_NOT_FOUND', 'A product does not exist', {
+      productIds: missing,
+    });
+  }
+};
+
+const ingredientsOf = async (
+  reader: Database | Transaction,
+  recipeId: string,
+): Promise<Recipe['ingredients']> => {
+  const rows = await reader
+    .select({
+      product: { id: products.id, name: products.name, unit: products.unit },
+      amount: recipeIngredients.amount,
+      unit: recipeIngredients.unit,
+    })
+    .from(recipeIngredients)
+    .innerJoin(products, eq(products.id, recipeIngredients.productId))
+    .where(eq(recipeIngredients.recipeId, recipeId))
+    .orderBy(recipeIngredients.position);
+  return rows.map(({ product, amount, unit }) => ({
+    product,
+    quantity: amount === null || unit === null ? null : { amount, unit },
+  }));
+};
+
+export const listRecipes = (
+  database: Database,
+  householdId: string,
+): Promise<Array<RecipeSummary>> =>
+  database
+    .select(summaryColumns)
+    .from(recipes)
+    .where(eq(recipes.householdId, householdId))
+    .orderBy(alphabetical(recipes.name));
+
+export const findRecipe = async (
+  reader: Database | Transaction,
+  householdId: string,
+  recipeId: string,
+): Promise<Recipe> => {
+  const [recipe] = await reader
+    .select({ ...summaryColumns, sourceUrl: recipes.sourceUrl, note: recipes.note })
+    .from(recipes)
+    .where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)));
+  if (recipe === undefined) {
+    throw notFound();
+  }
+  return { ...recipe, ingredients: await ingredientsOf(reader, recipe.id) };
+};
+
+export const addRecipe = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  { ingredients, ...columns }: RecipeInput,
+): Promise<Recipe> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    await assertOwnProducts(
+      transaction,
+      householdId,
+      ingredients.map(({ productId }) => productId),
+    );
+    const [recipe] = await transaction
+      .insert(recipes)
+      .values({ householdId, ...columns })
+      .returning({ id: recipes.id });
+    if (recipe === undefined) {
+      throw new Error('Recipe insert returned no row');
+    }
+    await transaction.insert(recipeIngredients).values(
+      ingredients.map(({ productId, quantity }, position) => ({
+        recipeId: recipe.id,
+        productId,
+        amount: quantity?.amount ?? null,
+        unit: quantity?.unit ?? null,
+        position,
+      })),
+    );
+    afterCommit.publish({ topic: 'recipes' });
+    return findRecipe(transaction, householdId, recipe.id);
+  });

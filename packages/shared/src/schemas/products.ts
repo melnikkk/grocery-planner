@@ -1,14 +1,7 @@
 import { z } from 'zod';
 import { areCompatibleUnits, units } from '../domain/units';
-
-const packSchema = z.object({
-  amount: z
-    .number('Enter a number')
-    .positive('Enter an amount above 0')
-    .max(999_999, 'This amount is too large')
-    .multipleOf(0.001, 'Use at most 3 decimals'),
-  unit: z.enum(units),
-});
+import { optionalTextSchema } from './optional-text';
+import { quantitySchema } from './quantity';
 
 export const productInputSchema = z
   .object({
@@ -16,13 +9,8 @@ export const productInputSchema = z
     unit: z.enum(units),
     storeId: z.uuid().nullable(),
     buyFresh: z.boolean(),
-    pack: packSchema.nullable(),
-    brandNote: z
-      .string()
-      .trim()
-      .max(200, 'This note is too long')
-      .nullable()
-      .transform((note) => note || null),
+    pack: quantitySchema.nullable(),
+    brandNote: optionalTextSchema(200, 'This note is too long'),
   })
   .refine(({ unit, pack }) => pack === null || areCompatibleUnits(unit, pack.unit), {
     path: ['pack', 'unit'],
@@ -55,3 +43,5 @@ export const productSchema = z.object({
 });
 
 export type Product = z.infer<typeof productSchema>;
+
+export const productInUseDetailsSchema = z.object({ recipes: z.array(z.string()).min(1) });

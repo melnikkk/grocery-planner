@@ -1,19 +1,13 @@
-import { units, type Product, type ProductInput, type Store } from '@grocery-planner/shared';
+import type { Product, ProductInput, Store } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { ApiClientError } from '@/shared/api/api-client-error';
-import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
+import { UnitOptions } from '@/shared/ui/unit-options';
 import { productFormSchema, type ProductFormValues } from '../product-form-values';
-
-const unitOptions = units.map((unit) => (
-  <option key={unit} value={unit}>
-    {unit}
-  </option>
-));
+import { showProductSaveFailure } from '../product-save-failure';
 
 interface ProductFormProps {
   initialValues: ProductFormValues;
@@ -46,20 +40,7 @@ export const ProductForm = ({
     try {
       onSaved(await save({ ...input, storeId: storeExists ? input.storeId : null }));
     } catch (error) {
-      if (error instanceof ApiClientError && error.code === 'PRODUCT_NAME_TAKEN') {
-        setError(
-          'name',
-          { message: 'Another product already has this name.' },
-          { shouldFocus: true },
-        );
-        return;
-      }
-      setError('root', {
-        message: saveFailureMessage(error, {
-          STORE_NOT_FOUND: 'Not saved. The store was deleted. Choose another one.',
-          NOT_FOUND: 'Not saved. This product was deleted.',
-        }),
-      });
+      showProductSaveFailure(error, setError);
     }
   });
 
@@ -71,7 +52,7 @@ export const ProductForm = ({
       <Field label="Usual unit" error={errors.unit?.message}>
         {(control) => (
           <Select required {...control} {...register('unit')}>
-            {unitOptions}
+            <UnitOptions />
           </Select>
         )}
       </Field>
@@ -105,7 +86,7 @@ export const ProductForm = ({
         <Field label="Pack unit" error={errors.pack?.unit?.message}>
           {(control) => (
             <Select {...control} {...register('pack.unit')}>
-              {unitOptions}
+              <UnitOptions />
             </Select>
           )}
         </Field>

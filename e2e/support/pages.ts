@@ -10,6 +10,8 @@ const openConnected = async (page: Page, path: string): Promise<void> => {
 
 export const openHousehold = (page: Page): Promise<void> => openConnected(page, '/household');
 
+export const openRecipes = (page: Page): Promise<void> => openConnected(page, '/recipes');
+
 export const openProducts = (page: Page): Promise<void> =>
   openConnected(page, '/household/products');
 

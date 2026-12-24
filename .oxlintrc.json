@@ -74,7 +74,10 @@
       "files": ["apps/web/src/**"],
       "rules": {
         "web-architecture/file-location": "error",
-        "web-architecture/import-boundaries": ["error", { "featureImports": {} }]
+        "web-architecture/import-boundaries": [
+          "error",
+          { "featureImports": { "recipes": ["products"] } }
+        ]
       }
     },
     {
