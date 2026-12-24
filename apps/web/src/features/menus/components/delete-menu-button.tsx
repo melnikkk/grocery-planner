@@ -2,7 +2,7 @@ import type { Menu } from '@grocery-planner/shared';
 import { useRef, useState } from 'react';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
-import { formatDateRange } from '../format-date-range';
+import { formatDateRange } from '../calendar-days';
 
 interface DeleteMenuButtonProps {
   menu: Menu;

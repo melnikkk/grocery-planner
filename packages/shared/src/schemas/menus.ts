@@ -22,7 +22,15 @@ export const dishInputSchema = z.object({ recipeId: z.uuid() });
 
 export type DishInput = z.output<typeof dishInputSchema>;
 
-export const dishChangeSchema = z.object({ portions: portionsSchema });
+// A field that is not sent stays as it is, and a day of null means any day.
+export const dishChangeSchema = z
+  .object({ portions: portionsSchema.optional(), day: dateSchema.nullable().optional() })
+  .refine(
+    ({ portions, day }) => portions !== undefined || day !== undefined,
+    'Send portions, a day or both',
+  );
+
+export type DishChange = z.output<typeof dishChangeSchema>;
 
 export const menuSummarySchema = z.object({
   id: z.uuid(),
@@ -36,6 +44,7 @@ export const menuDishSchema = z.object({
   id: z.uuid(),
   recipe: z.object({ id: z.uuid(), name: z.string().min(1) }),
   portions: z.int().positive(),
+  day: z.iso.date().nullable(),
 });
 
 export type MenuDish = z.infer<typeof menuDishSchema>;

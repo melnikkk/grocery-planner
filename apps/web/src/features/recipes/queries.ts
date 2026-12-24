@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useChange } from '@/shared/api/use-change';
+import { useQueryToEdit } from '@/shared/api/use-query-to-edit';
 import { addRecipe, deleteRecipe, fetchRecipe, fetchRecipes, updateRecipe } from './api';
 
 const recipesQueryKey = queryKeys.topic('recipes');
@@ -18,11 +19,7 @@ const recipeQuery = (id: string) =>
 
 export const useRecipe = (id: string) => useQuery(recipeQuery(id));
 
-// A form copies the recipe once, so it must not start from an older cached answer.
-export const useRecipeToEdit = (id: string) => {
-  const query = recipeQuery(id);
-  return useQuery({ ...query, queryKey: [...query.queryKey, 'edit'], gcTime: 0 });
-};
+export const useRecipeToEdit = (id: string) => useQueryToEdit(recipeQuery(id));
 
 // A refused ingredient means that the products shown are out of date.
 const savedKeys = [recipesQueryKey, queryKeys.topic('products')];

@@ -1,6 +1,6 @@
 import type { MenuSummary } from '@grocery-planner/shared';
 import { Link } from 'react-router';
-import { formatDateRange } from '../format-date-range';
+import { formatDateRange } from '../calendar-days';
 
 export const MenuList = ({ menus }: { menus: ReadonlyArray<MenuSummary> }) => {
   if (menus.length === 0) {

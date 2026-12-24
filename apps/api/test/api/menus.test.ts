@@ -76,8 +76,17 @@ const addDish = (agent: Agent, menuId: string, recipeId: string) =>
 const addedDish = async (agent: Agent, menuId: string, recipeId: string): Promise<MenuDish> =>
   menuDishSchema.parse((await addDish(agent, menuId, recipeId)).body);
 
+const patchDish = (agent: Agent, menuId: string, dishId: string, body: object) =>
+  agent.patch(`/api/menus/${menuId}/dishes/${dishId}`).send(body);
+
 const changeDish = (agent: Agent, menuId: string, dishId: string, portions: unknown) =>
-  agent.patch(`/api/menus/${menuId}/dishes/${dishId}`).send({ portions });
+  patchDish(agent, menuId, dishId, { portions });
+
+const changeDates = (agent: Agent, menuId: string, startDate: string, endDate: string) =>
+  agent.put(`/api/menus/${menuId}`).send({ startDate, endDate });
+
+const daysIn = async (agent: Agent, menuId: string) =>
+  (await menuOf(agent, menuId)).dishes.map(({ day }) => day);
 
 const removeDish = (agent: Agent, menuId: string, dishId: string) =>
   deleteThrough(agent, `/api/menus/${menuId}/dishes/${dishId}`);
@@ -162,7 +171,12 @@ describe('POST /api/menus/:id/dishes', () => {
 
     expect(response.status).toBe(201);
     const dish = menuDishSchema.parse(response.body);
-    expect(dish).toEqual({ id: dish.id, recipe: { id: pizza.id, name: 'Pizza' }, portions: 4 });
+    expect(dish).toEqual({
+      id: dish.id,
+      recipe: { id: pizza.id, name: 'Pizza' },
+      portions: 4,
+      day: null,
+    });
     expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
   });
 
@@ -256,6 +270,138 @@ describe('PATCH /api/menus/:id/dishes/:dishId', () => {
   });
 });
 
+// A menu from 24 to 31 December with one dish.
+const menuWithDish = async () => {
+  const menu = await addedMenu(ana);
+  return { menu, dish: await addedDish(ana, menu.id, pizza.id) };
+};
+
+describe('assigning a day', () => {
+  it.each(['2026-12-24', '2026-12-31'])('allows %s, a day at the edge of the menu', async (day) => {
+    const { menu, dish } = await menuWithDish();
+
+    const response = await patchDish(ana, menu.id, dish.id, { day });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ...dish, day });
+    expect((await menuOf(ana, menu.id)).dishes).toEqual([{ ...dish, day }]);
+  });
+
+  it.each(['2026-12-23', '2027-01-01'])(
+    'refuses %s and changes nothing, also with portions',
+    async (day) => {
+      const { menu, dish } = await menuWithDish();
+
+      const responses = [
+        await patchDish(ana, menu.id, dish.id, { day }),
+        await patchDish(ana, menu.id, dish.id, { day, portions: 9 }),
+      ];
+
+      expect(responses.map(answerOf)).toEqual(
+        Array.from({ length: 2 }, () => [409, 'DAY_OUTSIDE_MENU']),
+      );
+      expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
+    },
+  );
+
+  it('moves a dish and makes it unassigned again, leaving the portions', async () => {
+    const { menu, dish } = await menuWithDish();
+    await patchDish(ana, menu.id, dish.id, { day: '2026-12-25', portions: 6 });
+
+    const moved = await patchDish(ana, menu.id, dish.id, { day: '2026-12-26' });
+    const resized = await changeDish(ana, menu.id, dish.id, 7);
+    const unassigned = await patchDish(ana, menu.id, dish.id, { day: null });
+
+    expect(moved.body).toEqual({ ...dish, portions: 6, day: '2026-12-26' });
+    expect(resized.body).toEqual({ ...dish, portions: 7, day: '2026-12-26' });
+    expect(unassigned.body).toEqual({ ...dish, portions: 7, day: null });
+  });
+
+  it('allows several dishes on one day', async () => {
+    const { menu, dish } = await menuWithDish();
+    const second = await addedDish(ana, menu.id, pizza.id);
+
+    await patchDish(ana, menu.id, dish.id, { day: '2026-12-25' });
+    await patchDish(ana, menu.id, second.id, { day: '2026-12-25' });
+
+    expect(await daysIn(ana, menu.id)).toEqual(['2026-12-25', '2026-12-25']);
+  });
+
+  it.each([{}, { day: '' }, { day: '2026-02-30' }, { day: 5 }])('refuses %j', async (body) => {
+    const { menu, dish } = await menuWithDish();
+
+    const response = await patchDish(ana, menu.id, dish.id, body);
+
+    expect(answerOf(response)).toEqual([400, 'VALIDATION_ERROR']);
+    expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
+  });
+});
+
+describe('PUT /api/menus/:id', () => {
+  const days = ['2026-12-24', '2026-12-27', '2026-12-31', null];
+
+  const planned = async (): Promise<Menu> => {
+    const menu = await addedMenu(ana);
+    await collectInSequence(days.length, async (index) => {
+      const dish = await addedDish(ana, menu.id, pizza.id);
+      return patchDish(ana, menu.id, dish.id, { day: days[index] });
+    });
+    return menuOf(ana, menu.id);
+  };
+
+  it.each([
+    ['shrinking', '2026-12-25', '2026-12-30', [null, '2026-12-27', null, null]],
+    ['extending', '2026-12-01', '2027-01-31', days],
+    ['shifting', '2026-12-27', '2027-01-05', [null, '2026-12-27', '2026-12-31', null]],
+    ['one day', '2026-12-31', '2026-12-31', [null, null, '2026-12-31', null]],
+  ])(
+    'keeps every dish when %s the dates, unassigning those left outside',
+    async (_name, startDate, endDate, expected) => {
+      const before = await planned();
+
+      const response = await changeDates(
+        await signInAs(app, benEmail),
+        before.id,
+        startDate,
+        endDate,
+      );
+
+      expect(response.status).toBe(200);
+      expect(menuSchema.parse(response.body)).toEqual({
+        id: before.id,
+        startDate,
+        endDate,
+        dishes: before.dishes.map((dish, index) => ({ ...dish, day: expected[index] })),
+      });
+      expect(await menuOf(ana, before.id)).toEqual(response.body);
+    },
+  );
+
+  it('leaves the dishes of other menus alone', async () => {
+    const menu = await planned();
+    const other = await planned();
+
+    await changeDates(ana, menu.id, '2027-06-01', '2027-06-02');
+
+    expect(await daysIn(ana, other.id)).toEqual(days);
+  });
+
+  it('refuses dates in the wrong order and changes nothing', async () => {
+    const menu = await planned();
+
+    const response = await changeDates(ana, menu.id, '2026-12-30', '2026-12-29');
+
+    expect(answerOf(response)).toEqual([400, 'VALIDATION_ERROR']);
+    expect(await menuOf(ana, menu.id)).toEqual(menu);
+  });
+
+  it('refuses an unknown menu', async () => {
+    const response = await changeDates(ana, unknownId, '2026-12-24', '2026-12-25');
+
+    expect(answerOf(response)).toEqual([404, 'NOT_FOUND']);
+  });
+});
+
 describe('DELETE /api/menus/:id/dishes/:dishId', () => {
   it('removes that dish only', async () => {
     const menu = await addedMenu(ana);
@@ -319,9 +465,13 @@ describe('another household', () => {
       await changeDish(cleo, menu.id, dish.id, 2),
       await removeDish(cleo, menu.id, dish.id),
       await removeMenu(cleo, menu.id),
+      await patchDish(cleo, menu.id, dish.id, { day: '2026-12-25' }),
+      await patchDish(cleo, menu.id, dish.id, { day: '2030-01-01' }),
+      await changeDates(cleo, menu.id, '2027-06-01', '2027-06-02'),
     ];
 
-    expect(responses.map(answerOf)).toEqual(Array.from({ length: 4 }, () => [404, 'NOT_FOUND']));
+    expect(responses.map(answerOf)).toEqual(Array.from({ length: 7 }, () => [404, 'NOT_FOUND']));
+    expect((await menuOf(ana, menu.id)).startDate).toBe(menu.startDate);
     expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
   });
 
@@ -334,11 +484,12 @@ describe('another household', () => {
     const responses = [
       await changeDish(cleo, theirs.id, dish.id, 2),
       await removeDish(cleo, theirs.id, dish.id),
+      await patchDish(cleo, theirs.id, dish.id, { day: theirs.startDate }),
     ];
 
-    expect(responses.map(answerOf)).toEqual(Array.from({ length: 2 }, () => [404, 'NOT_FOUND']));
+    expect(responses.map(answerOf)).toEqual(Array.from({ length: 3 }, () => [404, 'NOT_FOUND']));
     const [row] = await database.select().from(menuDishes).where(eq(menuDishes.id, dish.id));
-    expect(row?.portions).toBe(4);
+    expect(row).toMatchObject({ portions: 4, day: null });
   });
 });
 
@@ -351,9 +502,10 @@ describe('malformed IDs', () => {
       await removeMenu(ana, 'nope'),
       await changeDish(ana, menu.id, 'nope', 2),
       await removeDish(ana, menu.id, 'nope'),
+      await changeDates(ana, 'nope', '2026-12-24', '2026-12-25'),
     ];
 
-    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400]);
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400, 400]);
   });
 });
 
@@ -365,10 +517,12 @@ describe('live updates', () => {
     const menu = await addedMenu(ana);
     const dish = await addedDish(ana, menu.id, pizza.id);
     await changeDish(ana, menu.id, dish.id, 2);
+    await patchDish(ana, menu.id, dish.id, { day: menu.startDate });
+    await changeDates(ana, menu.id, '2027-06-01', '2027-06-02');
     await removeDish(ana, menu.id, dish.id);
     await removeMenu(ana, menu.id);
 
-    expect(ben.frames).toEqual(Array.from({ length: 5 }, () => changedFrame('menus')));
+    expect(ben.frames).toEqual(Array.from({ length: 7 }, () => changedFrame('menus')));
     expect(cleo.frames).toEqual([]);
   });
 
@@ -378,7 +532,10 @@ describe('live updates', () => {
 
     await addDish(ana, menu.id, unknownId);
     await removeDish(ana, menu.id, unknownId);
+    await changeDates(ana, unknownId, '2026-12-24', '2026-12-25');
+    const dishless = await patchDish(ana, menu.id, unknownId, { day: '2030-01-01' });
 
+    expect(answerOf(dishless)).toEqual([409, 'DAY_OUTSIDE_MENU']);
     expect(ben.frames).toEqual([]);
   });
 });

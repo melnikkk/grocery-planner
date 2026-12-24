@@ -7,6 +7,7 @@ import type { Menu, MenuDish, RecipeSummary } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
+import { EditMenuPage } from '../edit-menu-page';
 import { MenuPage } from '../menu-page';
 import { MenusPage } from '../menus-page';
 import { NewMenuPage } from '../new-menu-page';
@@ -26,11 +27,13 @@ const pizzaDish: MenuDish = {
   id: '33333333-3333-4333-8333-333333333333',
   recipe: { id: pizza.id, name: pizza.name },
   portions: 4,
+  day: null,
 };
 const soupDish: MenuDish = {
   id: '44444444-4444-4444-8444-444444444444',
   recipe: { id: soup.id, name: soup.name },
   portions: 2,
+  day: null,
 };
 
 const christmas: Menu = {
@@ -80,6 +83,7 @@ const renderAt = async (path: string) => {
       { path: '/menus', element: <MenusPage /> },
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },
+      { path: '/menus/:id/edit', element: <EditMenuPage /> },
     ],
     { initialEntries: [path] },
   );
@@ -496,5 +500,246 @@ describe('deleting a menu', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Not deleted');
     expect(screen.getByRole('heading', { name: range })).toBeTruthy();
+  });
+});
+
+const dayOf = (name: string): HTMLSelectElement =>
+  screen.getByRole<HTMLSelectElement>('combobox', { name: `Day of ${name}` });
+
+const choose = (name: string, day: string): void => {
+  fireEvent.change(dayOf(name), { target: { value: day } });
+};
+
+// The headings and the dishes in the order they are shown.
+const plan = (): Array<string | null | undefined> =>
+  Array.from(
+    screen.getAllByRole('heading', { level: 3 })[0]?.parentElement?.children ?? [],
+    (child) => child.querySelector('fieldset p')?.textContent ?? child.textContent,
+  );
+
+const dayRequest = (dish: MenuDish, day: string | null) => ({
+  request: `PATCH /api/menus/${christmas.id}/dishes/${dish.id}`,
+  body: { day },
+});
+
+const saveDay = (dish: MenuDish, day: string | null) => () => {
+  withDishes([{ ...dish, day }, soupDish]);
+  return json(200, { ...dish, day });
+};
+
+describe('the days of a menu', () => {
+  it('shows a menu without assigned days under any day', async () => {
+    await openMenu();
+
+    expect(plan()).toEqual(['Any day', 'Pizza', 'Soup']);
+  });
+
+  it('groups the dishes by day in date order, with any day last', async () => {
+    await openMenu({
+      ...christmas,
+      dishes: [
+        { ...pizzaDish, day: '2027-01-01' },
+        soupDish,
+        { ...soupDish, id: pizza.id, day: '2026-12-24' },
+        { ...pizzaDish, id: soup.id, day: '2027-01-01' },
+      ],
+    });
+
+    expect(plan()).toEqual([
+      'Thu 24 Dec 2026',
+      'Soup',
+      'Fri 1 Jan 2027',
+      'Pizza',
+      'Pizza',
+      'Any day',
+      'Soup',
+    ]);
+  });
+
+  it('offers any day and every day of the menu', async () => {
+    await openMenu();
+
+    const options = within(dayOf('Pizza')).getAllByRole('option');
+    expect(options).toHaveLength(12);
+    expect([options[0], options[1], options[11]].map((option) => option?.textContent)).toEqual([
+      'Any day',
+      'Thu 24 Dec 2026',
+      'Sun 3 Jan 2027',
+    ]);
+  });
+
+  it('assigns, moves and unassigns a dish', async () => {
+    await openMenu();
+
+    answerWrite = saveDay(pizzaDish, '2026-12-24');
+    choose('Pizza', '2026-12-24');
+    await waitFor(() => expect(plan()).toEqual(['Thu 24 Dec 2026', 'Pizza', 'Any day', 'Soup']));
+    answerWrite = saveDay(pizzaDish, '2026-12-25');
+    choose('Pizza', '2026-12-25');
+    await waitFor(() => expect(plan()).toEqual(['Fri 25 Dec 2026', 'Pizza', 'Any day', 'Soup']));
+    answerWrite = saveDay(pizzaDish, null);
+    choose('Pizza', '');
+    await waitFor(() => expect(plan()).toEqual(['Any day', 'Pizza', 'Soup']));
+
+    expect(writes).toEqual([
+      dayRequest(pizzaDish, '2026-12-24'),
+      dayRequest(pizzaDish, '2026-12-25'),
+      dayRequest(pizzaDish, null),
+    ]);
+  });
+
+  it('shows the choice at once, and keeps it with a retry when saving fails', async () => {
+    await openMenu();
+    const answer = Promise.withResolvers<Response>();
+    answerWrite = () => answer.promise;
+
+    choose('Pizza', '2026-12-24');
+    await settle();
+    expect(dayOf('Pizza').value).toBe('2026-12-24');
+    await act(async () => {
+      answer.resolve(apiError(500, 'INTERNAL_ERROR'));
+    });
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
+    expect(dayOf('Pizza').value).toBe('2026-12-24');
+    answerWrite = saveDay(pizzaDish, '2026-12-24');
+    click('Try again to save the day of Pizza');
+    await waitFor(() => expect(screen.queryByText('Not saved')).toBeNull());
+    expect(dayOf('Pizza').value).toBe('2026-12-24');
+    expect(document.activeElement).toBe(dayOf('Pizza'));
+    expect(writes).toEqual([
+      dayRequest(pizzaDish, '2026-12-24'),
+      dayRequest(pizzaDish, '2026-12-24'),
+    ]);
+  });
+
+  it('keeps a failed unassignment, although the day is empty', async () => {
+    await openMenu({ ...christmas, dishes: [{ ...pizzaDish, day: '2026-12-24' }] });
+
+    choose('Pizza', '');
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
+    expect(dayOf('Pizza').value).toBe('');
+  });
+
+  it('shows the saved day, without a retry, when the day left the menu', async () => {
+    await openMenu();
+    answerWrite = () => {
+      menus = [{ ...christmas, startDate: '2026-12-25' }];
+      return apiError(409, 'DAY_OUTSIDE_MENU');
+    };
+
+    choose('Pizza', '2026-12-24');
+
+    await waitFor(() => expect(within(dayOf('Pizza')).getAllByRole('option')).toHaveLength(11));
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Not saved. That day is no longer in the menu.',
+    );
+    expect(dayOf('Pizza').value).toBe('');
+    expect(screen.queryByRole('button', { name: /^Try again/ })).toBeNull();
+  });
+
+  it('keeps a portions change when saving the day fails', async () => {
+    await openMenu();
+    choose('Pizza', '2026-12-24');
+    await screen.findByRole('alert');
+
+    answerWrite = savePortions(pizzaDish, 6);
+    type('Pizza', '6');
+    leave('Pizza');
+    await waitFor(() => expect(writes).toContainEqual(changeRequest(pizzaDish, 6)));
+    await settle();
+
+    expect(portionsOf('Pizza').value).toBe('6');
+    expect(dayOf('Pizza').value).toBe('2026-12-24');
+    expect(screen.getByRole('button', { name: 'Try again to save the day of Pizza' })).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Try again to save the portions of Pizza' }),
+    ).toBeNull();
+  });
+
+  it('keeps typed portions and the focus when someone else moves the dish', async () => {
+    await openMenu();
+    const input = portionsOf('Pizza');
+    input.focus();
+    type('Pizza', '12');
+    withDishes([{ ...pizzaDish, day: '2026-12-24' }, soupDish]);
+
+    await refresh();
+    withDishes([pizzaDish, { ...soupDish, day: '2026-12-24' }]);
+    await refresh();
+
+    expect(plan()).toEqual(['Thu 24 Dec 2026', 'Soup', 'Any day', 'Pizza']);
+    expect(portionsOf('Pizza')).toBe(input);
+    expect(input.value).toBe('12');
+    expect(document.activeElement).toBe(input);
+    expect(writes).toEqual([]);
+  });
+});
+
+const editDates = async () => {
+  const router = await openMenu();
+  fireEvent.click(screen.getByRole('link', { name: 'Change dates' }));
+  await screen.findByLabelText('Start date');
+  return router;
+};
+
+describe('changing the dates of a menu', () => {
+  it('starts with the dates, saves them and returns to the menu', async () => {
+    const router = await editDates();
+    expect(screen.getByLabelText<HTMLInputElement>('Start date').value).toBe(christmas.startDate);
+    expect(screen.getByLabelText<HTMLInputElement>('End date').value).toBe(christmas.endDate);
+    expect(screen.getByText(/move to “Any day”/)).toBeTruthy();
+    answerWrite = () => {
+      menus = [{ ...christmas, endDate: '2026-12-26' }];
+      return json(200, menus[0]);
+    };
+    fill('End date', '2026-12-26');
+
+    click('Save');
+
+    expect(await screen.findByRole('heading', { name: '24 Dec 2026 – 26 Dec 2026' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe(`/menus/${christmas.id}`);
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(writes).toEqual([
+      {
+        request: `PUT /api/menus/${christmas.id}`,
+        body: { startDate: christmas.startDate, endDate: '2026-12-26' },
+      },
+    ]);
+  });
+
+  it('keeps the input when saving fails', async () => {
+    await editDates();
+    fill('End date', '2026-12-26');
+
+    click('Save');
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Not saved');
+    expect(screen.getByLabelText<HTMLInputElement>('End date').value).toBe('2026-12-26');
+  });
+
+  it('says that the menu was deleted, and keeps the input', async () => {
+    await editDates();
+    fill('End date', '2026-12-26');
+    answerWrite = () => {
+      menus = [];
+      return apiError(404, 'NOT_FOUND');
+    };
+
+    click('Save');
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Not saved. This menu was deleted.',
+    );
+    await settle();
+    expect(screen.getByLabelText<HTMLInputElement>('End date').value).toBe('2026-12-26');
+  });
+
+  it('says when the menu does not exist', async () => {
+    await renderAt(`/menus/${christmas.id}/edit`);
+
+    expect((await screen.findByRole('alert')).textContent).toBe('This menu does not exist.');
+    expect(screen.getByRole('heading', { name: 'Menu not found' })).toBeTruthy();
   });
 });

@@ -9,6 +9,7 @@ import {
   addDish,
   addMenu,
   changeDish,
+  changeMenuDates,
   deleteMenu,
   findMenu,
   listMenus,
@@ -38,6 +39,14 @@ const addMenuHandler =
     res.status(201).json(await addMenu(dependencies, accessOf(res).householdId, input));
   };
 
+const changeMenuDatesHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(menuParamsSchema, req.params);
+    const input = validate(menuInputSchema, req.body);
+    res.json(await changeMenuDates(dependencies, accessOf(res).householdId, id, input));
+  };
+
 const deleteMenuHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
@@ -58,9 +67,9 @@ const changeDishHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id, dishId } = validate(dishParamsSchema, req.params);
-    const { portions } = validate(dishChangeSchema, req.body);
+    const change = validate(dishChangeSchema, req.body);
     const { householdId } = accessOf(res);
-    res.json(await changeDish(dependencies, householdId, id, dishId, portions));
+    res.json(await changeDish(dependencies, householdId, id, dishId, change));
   };
 
 const removeDishHandler =
@@ -76,6 +85,7 @@ export const menuRoutes = (dependencies: ChangeDependencies): Router => {
   router.get('/menus', listMenusHandler(dependencies.database));
   router.post('/menus', addMenuHandler(dependencies));
   router.get('/menus/:id', findMenuHandler(dependencies.database));
+  router.put('/menus/:id', changeMenuDatesHandler(dependencies));
   router.delete('/menus/:id', deleteMenuHandler(dependencies));
   router.post('/menus/:id/dishes', addDishHandler(dependencies));
   router.patch('/menus/:id/dishes/:dishId', changeDishHandler(dependencies));

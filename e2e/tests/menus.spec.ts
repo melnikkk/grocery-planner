@@ -16,6 +16,11 @@ const periods: Record<string, { start: string; end: string; title: RegExp }> = {
   },
 };
 
+const periodDays: Record<string, [string, string]> = {
+  'chromium-pixel': ['Sun 2 Mar 2031', 'Sat 8 Mar 2031'],
+  'webkit-iphone': ['Mon 5 Apr 2032', 'Sun 11 Apr 2032'],
+};
+
 test('a member plans a menu, changes it and deletes it', async ({ page }, testInfo) => {
   const recipe = `Menu soup ${testInfo.project.name}`;
   const period = periods[testInfo.project.name];
@@ -76,6 +81,53 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(portions.last()).toHaveValue('3');
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
+
+  const day = page.getByRole('combobox', { name: `Day of ${recipe}` });
+  const anyDay = page.getByRole('heading', { level: 3, name: 'Any day' });
+  const dayHeadings = page.getByRole('heading', { level: 3 });
+  const [firstDay, lastDay] = periodDays[testInfo.project.name] ?? [];
+  if (firstDay === undefined || lastDay === undefined) {
+    throw new Error(`No days for the project ${testInfo.project.name}`);
+  }
+  await expect(dayHeadings).toHaveText(['Any day']);
+  // Another member moves the second dish above the one whose portions are being typed here.
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await portions.first().fill('8');
+  await other
+    .getByRole('combobox', { name: `Day of ${recipe}` })
+    .last()
+    .selectOption(period.end);
+  await expect(dayHeadings).toHaveText([lastDay, 'Any day']);
+  await expect(portions.last()).toHaveValue('8');
+  await expect(portions.last()).toBeFocused();
+  await other.close();
+  await portions.last().fill('5');
+
+  await day.last().selectOption(period.start);
+  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
+  await expect(anyDay).toBeHidden();
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await day.first().selectOption('');
+  await expect(dayHeadings).toHaveText([lastDay, 'Any day']);
+  await day.last().selectOption(period.start);
+  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
+  await page.reload();
+  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
+
+  await activate(page.getByRole('link', { name: 'Change dates' }));
+  await expect(page.getByLabel('End date')).toHaveValue(period.end);
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await page.getByLabel('End date').fill(period.start);
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(dayHeadings).toHaveText([firstDay, 'Any day']);
+  await expect(dishes).toHaveCount(2);
+  await activate(page.getByRole('link', { name: 'Change dates' }));
+  await page.getByLabel('End date').fill(period.end);
+  await activate(page.getByRole('button', { name: 'Save' }));
+  await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
 
   await activate(dishes.last().getByRole('button', { name: `Remove ${recipe}` }));
   await expect(dishes).toHaveCount(1);

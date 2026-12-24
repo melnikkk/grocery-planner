@@ -8,12 +8,13 @@ import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
 interface MenuFormProps {
+  initialValues: MenuInput;
   save: (input: MenuInput) => Promise<Menu>;
   onSaved: (menu: Menu) => void;
   cancelTo: string;
 }
 
-export const MenuForm = ({ save, onSaved, cancelTo }: MenuFormProps) => {
+export const MenuForm = ({ initialValues, save, onSaved, cancelTo }: MenuFormProps) => {
   const {
     register,
     handleSubmit,
@@ -21,14 +22,16 @@ export const MenuForm = ({ save, onSaved, cancelTo }: MenuFormProps) => {
     formState: { errors, isSubmitting },
   } = useForm<MenuInput>({
     resolver: zodResolver(menuInputSchema),
-    defaultValues: { startDate: '', endDate: '' },
+    defaultValues: initialValues,
   });
 
   const submit = handleSubmit(async (input) => {
     try {
       onSaved(await save(input));
     } catch (error) {
-      setError('root', { message: saveFailureMessage(error, {}) });
+      setError('root', {
+        message: saveFailureMessage(error, { NOT_FOUND: 'Not saved. This menu was deleted.' }),
+      });
     }
   });
 

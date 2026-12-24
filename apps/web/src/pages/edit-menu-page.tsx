@@ -1,0 +1,45 @@
+import { useNavigate, useParams } from 'react-router';
+import { MenuForm } from '@/features/menus/components/menu-form';
+import { useMenuToEdit, useUpdateMenu } from '@/features/menus/queries';
+import { isMissingRecord } from '@/shared/api/missing-record';
+import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { QueryContent } from '@/shared/ui/query-content';
+
+export const EditMenuPage = () => {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const menu = useMenuToEdit(id);
+  const { mutateAsync } = useUpdateMenu();
+  // Once loaded, the form stays, so that typed changes survive when someone else deletes it.
+  const missing = menu.data === undefined && isMissingRecord(menu.error);
+  const title = missing ? 'Menu not found' : 'Change dates';
+  usePageTitle(title);
+
+  return (
+    <main className="mx-auto max-w-xl space-y-4 p-6">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      {missing ? (
+        <p role="alert">This menu does not exist.</p>
+      ) : (
+        <QueryContent query={menu} name="menu">
+          {(loaded) => (
+            <>
+              <p className="text-muted-foreground">
+                Dishes on days outside the new dates move to “Any day”.
+              </p>
+              <MenuForm
+                key={loaded.id}
+                initialValues={{ startDate: loaded.startDate, endDate: loaded.endDate }}
+                save={(input) => mutateAsync({ id: loaded.id, input })}
+                onSaved={() => {
+                  void navigate(`/menus/${loaded.id}`, { replace: true });
+                }}
+                cancelTo={`/menus/${loaded.id}`}
+              />
+            </>
+          )}
+        </QueryContent>
+      )}
+    </main>
+  );
+};
