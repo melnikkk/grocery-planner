@@ -44,6 +44,8 @@ First try to combine them in a page, passing data or components as props. If tha
 "web-architecture/import-boundaries": ["error", { "featureImports": { "recipes": ["products"] } }]
 ```
 
+`recipes` may import `products`, because the recipe form searches and creates products.
+
 Explain why in the pull request. Never allow both directions: if two features need each other, they are one feature or share something that belongs in `shared/`.
 
 ## Where does new code go?

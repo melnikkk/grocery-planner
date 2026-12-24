@@ -1,5 +1,5 @@
 import type { Product } from '@grocery-planner/shared';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
@@ -8,11 +8,17 @@ const matches = (product: Product, search: string): boolean =>
 
 interface ProductSearchProps {
   products: ReadonlyArray<Product>;
+  search: string;
+  onSearchChange: (search: string) => void;
   children: (found: ReadonlyArray<Product>) => ReactNode;
 }
 
-export const ProductSearch = ({ products, children }: ProductSearchProps) => {
-  const [search, setSearch] = useState('');
+export const ProductSearch = ({
+  products,
+  search,
+  onSearchChange,
+  children,
+}: ProductSearchProps) => {
   const found = products.filter((product) => matches(product, search));
 
   if (products.length === 0) {
@@ -31,7 +37,7 @@ export const ProductSearch = ({ products, children }: ProductSearchProps) => {
             autoComplete="off"
             value={search}
             onChange={(event) => {
-              setSearch(event.target.value);
+              onSearchChange(event.target.value);
             }}
             {...control}
           />

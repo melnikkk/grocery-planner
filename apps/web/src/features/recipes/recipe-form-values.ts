@@ -1,0 +1,41 @@
+import { recipeInputSchema, units } from '@grocery-planner/shared';
+import { z } from 'zod';
+import { toQuantity } from '@/shared/quantity';
+
+// What the inputs hold: text, with an empty value for "none".
+const recipeFormValuesSchema = z.object({
+  name: z.string(),
+  portions: z.string(),
+  ingredients: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      quantity: z.object({ amount: z.string(), unit: z.enum(units) }),
+    }),
+  ),
+  sourceUrl: z.string(),
+  note: z.string(),
+});
+
+export type RecipeFormValues = z.infer<typeof recipeFormValuesSchema>;
+
+export const recipeFormSchema = recipeFormValuesSchema
+  .transform(({ portions, ingredients, sourceUrl, note, ...values }) => ({
+    ...values,
+    sourceUrl: sourceUrl || null,
+    note: note || null,
+    portions: Number(portions),
+    ingredients: ingredients.map(({ productId, quantity }) => ({
+      productId,
+      quantity: toQuantity(quantity),
+    })),
+  }))
+  .pipe(recipeInputSchema);
+
+export const emptyRecipe: RecipeFormValues = {
+  name: '',
+  portions: '',
+  ingredients: [],
+  sourceUrl: '',
+  note: '',
+};

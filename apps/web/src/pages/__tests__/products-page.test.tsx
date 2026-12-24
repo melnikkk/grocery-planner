@@ -293,6 +293,26 @@ describe('deleting a product', () => {
     expect(writes.map(({ request }) => request)).toEqual([`DELETE /api/products/${flour.id}`]);
   });
 
+  it('names the recipes that use the product when it cannot be deleted', async () => {
+    answerWrite = () =>
+      json(409, {
+        error: {
+          code: 'PRODUCT_IN_USE',
+          message: 'Message',
+          details: { recipes: ['Bread', 'Pizza'] },
+        },
+      });
+    await renderPage();
+    const dialog = openDialog('Delete Pizza flour');
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+
+    expect((await dialog.findByRole('alert')).textContent).toBe(
+      'Not deleted. These recipes use it: Bread, Pizza.',
+    );
+    expect(rows()).toHaveLength(2);
+  });
+
   it('closes when someone else already deleted the product', async () => {
     answerWrite = () => {
       products = [tomatoes];

@@ -23,8 +23,18 @@ export { units, type Unit } from './domain/units';
 export {
   bulkProductChangeSchema,
   productInputSchema,
+  productInUseDetailsSchema,
   productSchema,
   type BulkProductChange,
   type Product,
   type ProductInput,
 } from './schemas/products';
+export {
+  productNotFoundDetailsSchema,
+  recipeInputSchema,
+  recipeSchema,
+  recipeSummarySchema,
+  type Recipe,
+  type RecipeInput,
+  type RecipeSummary,
+} from './schemas/recipes';

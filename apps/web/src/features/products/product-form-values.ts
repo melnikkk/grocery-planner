@@ -1,5 +1,6 @@
 import { productInputSchema, units, type Product } from '@grocery-planner/shared';
 import { z } from 'zod';
+import { toQuantity } from '@/shared/quantity';
 
 // What the inputs hold: text, with an empty value for "none".
 const productFormValuesSchema = z.object({
@@ -18,10 +19,7 @@ export const productFormSchema = productFormValuesSchema
     ...values,
     storeId: storeId || null,
     brandNote: brandNote || null,
-    pack:
-      pack.amount.trim() === ''
-        ? null
-        : { amount: Number(pack.amount.replace(',', '.')), unit: pack.unit },
+    pack: toQuantity(pack),
   }))
   .pipe(productInputSchema);
 

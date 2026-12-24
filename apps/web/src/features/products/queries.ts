@@ -5,8 +5,8 @@ import { addProduct, changeProducts, deleteProduct, fetchProducts, updateProduct
 
 const productsQueryKey = queryKeys.topic('products');
 
-// Stores include how many products use them.
-const changedKeys = [productsQueryKey, queryKeys.topic('stores')];
+// Stores include how many products use them, and recipes show product names.
+const changedKeys = [productsQueryKey, queryKeys.topic('stores'), queryKeys.topic('recipes')];
 
 export const useProducts = () =>
   useQuery({ queryKey: productsQueryKey, queryFn: ({ signal }) => fetchProducts(signal) });

@@ -1,7 +1,9 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { HouseholdPage } from '@/pages/household-page';
 import { MenusPage } from '@/pages/menus-page';
+import { NewRecipePage } from '@/pages/new-recipe-page';
 import { ProductsPage } from '@/pages/products-page';
+import { RecipePage } from '@/pages/recipe-page';
 import { RecipesPage } from '@/pages/recipes-page';
 import { ErrorFallback } from './error-fallback';
 import { Layout } from './layout';
@@ -15,6 +17,8 @@ export const routes: Array<RouteObject> = [
       { path: '/', element: <Navigate to="/household" replace /> },
       { path: '/menus', element: <MenusPage /> },
       { path: '/recipes', element: <RecipesPage /> },
+      { path: '/recipes/new', element: <NewRecipePage /> },
+      { path: '/recipes/:id', element: <RecipePage /> },
       { path: '/household', element: <HouseholdPage /> },
       { path: '/household/products', element: <ProductsPage /> },
       { path: '*', element: <NotFoundPage /> },
