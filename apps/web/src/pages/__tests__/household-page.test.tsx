@@ -1,0 +1,247 @@
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MeResponse, Member } from '@grocery-planner/shared';
+import { LiveUpdates } from '@/shared/api/live-updates';
+import { createQueryClient } from '@/app/query-client';
+import { SessionGate } from '@/auth/session-gate';
+import { FakeEventSource } from '@/test-support/fake-event-source';
+import { HouseholdPage } from '../household-page';
+
+const ana: Member = {
+  id: '11111111-1111-4111-8111-111111111111',
+  email: 'ana@example.com',
+  displayName: 'Ana Alder',
+};
+const ben: Member = {
+  id: '22222222-2222-4222-8222-222222222222',
+  email: 'ben@example.com',
+  displayName: 'ben@example.com',
+};
+const cam: Member = {
+  id: '33333333-3333-4333-8333-333333333333',
+  email: 'cam@example.com',
+  displayName: 'cam@example.com',
+};
+
+let members: Array<Member> = [];
+let writes: Array<{ method: string; path: string; body: string }> = [];
+let answerWrite: () => Response | Promise<Response>;
+
+const json = (status: number, body: unknown): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const apiError = (status: number, code: string): Response =>
+  json(status, { error: { code, message: 'Message', details: {} } });
+
+const me = (): MeResponse => ({
+  user: {
+    id: '3f9d7c1e-3c33-4b8b-8f0a-0d1c2b3a4e5f',
+    email: ana.email,
+    displayName: ana.displayName,
+  },
+  household: {
+    id: '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    name: 'Alder household',
+    timeZone: 'UTC',
+  },
+  members,
+});
+
+beforeEach(() => {
+  members = [ana, ben];
+  writes = [];
+  answerWrite = () => apiError(500, 'UNHANDLED');
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (init.method === 'GET') {
+      return json(200, me());
+    }
+    writes.push({ method: init.method ?? '', path, body: await new Response(init.body).text() });
+    return answerWrite();
+  });
+});
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
+
+const renderPage = async (): Promise<void> => {
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <SessionGate>
+        <LiveUpdates />
+        <HouseholdPage />
+      </SessionGate>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Household' });
+};
+
+const emailInput = () => screen.getByLabelText<HTMLInputElement>('Add a person by email');
+
+const submitEmail = (email: string): void => {
+  fireEvent.change(emailInput(), { target: { value: email } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }));
+};
+
+const openRemoval = (name: string): HTMLElement => {
+  fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+  return screen.getByRole('alertdialog');
+};
+
+const confirmRemoval = (dialog: HTMLElement): void => {
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+};
+
+describe('members', () => {
+  it('shows the household name and every member, with the email when there is no name yet', async () => {
+    await renderPage();
+
+    expect(screen.getByText('Alder household')).toBeTruthy();
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Ana Alder (you)ana@example.com',
+      'ben@example.com',
+    ]);
+  });
+
+  it('does not offer to remove the last member', async () => {
+    members = [ana];
+    await renderPage();
+
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(screen.getByText('The last member cannot be removed.')).toBeTruthy();
+  });
+
+  it('refreshes when another member changes the household', async () => {
+    await renderPage();
+    const source = FakeEventSource.instances.at(-1);
+    await act(async () => {
+      source?.connect();
+      await Promise.resolve();
+    });
+
+    members = [ana, ben, cam];
+    act(() => {
+      source?.emit('changed', JSON.stringify({ topic: 'household' }));
+    });
+
+    expect(await screen.findByText(cam.email)).toBeTruthy();
+  });
+});
+
+describe('adding a person', () => {
+  it('sends the clean email, lists the person and empties the field', async () => {
+    answerWrite = () => {
+      members = [ana, ben, cam];
+      return json(201, cam);
+    };
+    await renderPage();
+
+    submitEmail('Cam@Example.com');
+
+    expect(await screen.findByText(cam.email)).toBeTruthy();
+    await waitFor(() => expect(emailInput().value).toBe(''));
+    expect(screen.getByText('cam@example.com was added').tagName).toBe('OUTPUT');
+    expect(writes).toEqual([
+      { method: 'POST', path: '/api/members', body: '{"email":"cam@example.com"}' },
+    ]);
+  });
+
+  it.each(['', 'not-an-email'])('asks for a valid email instead of sending %j', async (email) => {
+    await renderPage();
+
+    submitEmail(email);
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter a valid email address');
+    expect(emailInput().getAttribute('aria-invalid')).toBe('true');
+    expect(emailInput().value).toBe(email);
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ['EMAIL_ALREADY_USED', 409, 'already belongs to a member'],
+    ['INTERNAL_ERROR', 500, 'Not saved'],
+  ])('keeps the typed email and explains %s', async (code, status, text) => {
+    answerWrite = () => apiError(status, code);
+    await renderPage();
+
+    submitEmail('cam@example.com');
+
+    expect((await screen.findByRole('alert')).textContent).toContain(text);
+    expect(emailInput().value).toBe('cam@example.com');
+  });
+
+  it('fails visibly instead of waiting when the browser is offline', async () => {
+    answerWrite = () => Promise.reject(new TypeError('Failed to fetch'));
+    await renderPage();
+    onlineManager.setOnline(false);
+
+    submitEmail('cam@example.com');
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Not saved');
+  });
+});
+
+describe('removing a person', () => {
+  it('asks first and does nothing when cancelled', async () => {
+    await renderPage();
+
+    const dialog = openRemoval(ben.displayName);
+    expect(dialog.textContent).toContain('Remove ben@example.com?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it('removes the person after confirmation', async () => {
+    answerWrite = () => {
+      members = [ana];
+      return new Response(null, { status: 204 });
+    };
+    await renderPage();
+
+    confirmRemoval(openRemoval(ben.displayName));
+
+    await waitFor(() => expect(screen.queryByText(ben.email)).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByText('ben@example.com was removed')).toBeTruthy();
+    expect(writes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `DELETE /api/members/${ben.id}`,
+    ]);
+  });
+
+  it('keeps the dialog open and says so when removing fails', async () => {
+    await renderPage();
+
+    confirmRemoval(openRemoval(ben.displayName));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Not removed');
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+  });
+
+  it('closes the dialog when someone else already removed the person', async () => {
+    members = [ana, ben, cam];
+    answerWrite = () => {
+      members = [ana, cam];
+      return apiError(404, 'NOT_FOUND');
+    };
+    await renderPage();
+
+    confirmRemoval(openRemoval(ben.displayName));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.queryByText(ben.email)).toBeNull();
+    openRemoval(cam.displayName);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('warns that removing yourself ends your access', async () => {
+    await renderPage();
+
+    const dialog = openRemoval(ana.displayName);
+
+    expect(dialog.textContent).toContain('Remove yourself?');
+    expect(dialog.textContent).toContain('lose access');
+  });
+});

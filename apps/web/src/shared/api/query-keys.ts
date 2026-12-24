@@ -1,6 +1,6 @@
 import type { ChangedEvent } from '@grocery-planner/shared';
 
-type PlainTopic = Exclude<ChangedEvent['topic'], 'list'>;
+type PlainTopic = Exclude<ChangedEvent['topic'], 'list' | 'household'>;
 
 export const sessionQueryKey = ['session'] as const;
 
@@ -12,5 +12,13 @@ export const queryKeys = {
   topic: (topic: PlainTopic) => [topic] as const,
 };
 
-export const invalidationKey = (event: ChangedEvent): ReadonlyArray<string> =>
-  event.topic === 'list' ? queryKeys.list(event.menuId) : queryKeys.topic(event.topic);
+export const invalidationKey = (event: ChangedEvent): ReadonlyArray<string> => {
+  switch (event.topic) {
+    case 'list':
+      return queryKeys.list(event.menuId);
+    case 'household':
+      return sessionQueryKey;
+    default:
+      return queryKeys.topic(event.topic);
+  }
+};

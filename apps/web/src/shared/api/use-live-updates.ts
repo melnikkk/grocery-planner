@@ -1,20 +1,13 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { openLiveConnection } from './live-connection';
-import { invalidationKey, isSessionQuery, sessionQueryKey } from './query-keys';
+import { invalidationKey, sessionQueryKey } from './query-keys';
 
 // Requests already in flight are restarted: a change saved after such a request
 // was answered, but before this connection opened, sent us no event. React Query
 // would otherwise reuse an unfinished first load.
-const restartActiveQueries = async (
-  queryClient: QueryClient,
-  { includeSession }: { includeSession: boolean },
-): Promise<void> => {
-  const filters = {
-    type: 'active',
-    predicate: (query: { queryKey: ReadonlyArray<unknown> }) =>
-      includeSession || !isSessionQuery(query),
-  } as const;
+const restartActiveQueries = async (queryClient: QueryClient): Promise<void> => {
+  const filters = { type: 'active' } as const;
   await queryClient.cancelQueries(filters);
   await queryClient.refetchQueries(filters);
 };
@@ -24,12 +17,10 @@ export const useLiveUpdates = (): { connected: boolean } => {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    let isFirstConnection = true;
     const connection = openLiveConnection({
       onOpen: () => {
         setConnected(true);
-        void restartActiveQueries(queryClient, { includeSession: !isFirstConnection });
-        isFirstConnection = false;
+        void restartActiveQueries(queryClient);
       },
       onChange: (change) => {
         void queryClient.invalidateQueries({ queryKey: invalidationKey(change) });

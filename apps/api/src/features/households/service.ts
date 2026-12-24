@@ -1,13 +1,13 @@
 import { z } from 'zod';
+import { memberEmailSchema } from '@grocery-planner/shared';
 import type { Database } from '../../db/client';
-import { households, members } from '../../db/schema';
-import { isUniqueViolation } from '../../db/unique-violation';
-import { DomainError } from '../../platform/domain-error';
+import { insertMember } from '../../db/insert-member';
+import { households } from '../../db/schema';
 import { canonicalTimeZone } from './time-zone';
 
 export const createHouseholdInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  email: memberEmailSchema,
   timeZone: z
     .string()
     .trim()
@@ -23,33 +23,18 @@ export const createHouseholdInputSchema = z.object({
 
 export type CreateHouseholdInput = z.output<typeof createHouseholdInputSchema>;
 
-export class EmailAlreadyUsedError extends DomainError {
-  constructor() {
-    super(
-      'conflict',
-      'EMAIL_ALREADY_USED',
-      'That email already belongs to a member of a household',
-    );
-  }
-}
-
-export const createHousehold = async (
+export const createHousehold = (
   database: Database,
   input: CreateHouseholdInput,
-): Promise<{ id: string }> => {
-  try {
-    return await database.transaction(async (transaction) => {
-      const [household] = await transaction
-        .insert(households)
-        .values({ name: input.name, timeZone: input.timeZone })
-        .returning({ id: households.id });
-      if (household === undefined) {
-        throw new Error('Household insert returned no row');
-      }
-      await transaction.insert(members).values({ householdId: household.id, email: input.email });
-      return household;
-    });
-  } catch (error) {
-    throw isUniqueViolation(error, 'members_email_unique') ? new EmailAlreadyUsedError() : error;
-  }
-};
+): Promise<{ id: string }> =>
+  database.transaction(async (transaction) => {
+    const [household] = await transaction
+      .insert(households)
+      .values({ name: input.name, timeZone: input.timeZone })
+      .returning({ id: households.id });
+    if (household === undefined) {
+      throw new Error('Household insert returned no row');
+    }
+    await insertMember(transaction, household.id, input.email);
+    return household;
+  });

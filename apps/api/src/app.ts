@@ -91,7 +91,7 @@ export const createApp = (
 
   api.use(requireMember(auth, database));
   api.use(writeRateLimit(rateLimits.write, (res) => accessOf(res).user.id));
-  api.use(memberRoutes(database));
+  api.use(memberRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

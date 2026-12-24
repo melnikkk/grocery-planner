@@ -22,7 +22,7 @@ src/
 └── test-support/       fakes and helpers for tests
 ```
 
-Create a folder when a story first needs it. `features/` and `shared/hooks/` do not exist until then.
+Create a folder when a story first needs it.
 
 ## Import rules
 

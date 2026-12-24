@@ -1,9 +1,6 @@
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import {
-  createHousehold,
-  createHouseholdInputSchema,
-  EmailAlreadyUsedError,
-} from '../../src/features/households/service';
+import { EmailAlreadyUsedError } from '../../src/db/insert-member';
+import { createHousehold, createHouseholdInputSchema } from '../../src/features/households/service';
 import { countRows, resetAuthTables } from '../support/auth-flow';
 import { createTestApp } from '../support/test-app';
 

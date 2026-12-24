@@ -1,19 +1,41 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MeResponse } from '@grocery-planner/shared';
+import { SessionContext } from '@/auth/session-context';
 import { ErrorBoundary } from '../error-boundary';
+import { createQueryClient } from '../query-client';
 import { routes } from '../routes';
+
+const me: MeResponse = {
+  user: {
+    id: '3f9d7c1e-3c33-4b8b-8f0a-0d1c2b3a4e5f',
+    email: 'ana@example.com',
+    displayName: 'Ana',
+  },
+  household: { id: '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Home', timeZone: 'UTC' },
+  members: [],
+};
 
 const renderAt = (path: string) =>
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 
 describe('routing', () => {
-  it('redirects / to the menus tab', async () => {
-    renderAt('/');
+  it('redirects / to the household tab', async () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <SessionContext value={{ me, signOut: () => Promise.resolve() }}>
+          <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />
+        </SessionContext>
+      </QueryClientProvider>,
+    );
 
-    expect(await screen.findByRole('heading', { name: 'Menus' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Menus' }).getAttribute('aria-current')).toBe('page');
+    expect(await screen.findByRole('heading', { name: 'Household' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Household' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
   });
 
   it('marks only the current tab and links all three', async () => {

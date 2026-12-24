@@ -402,11 +402,12 @@ Warnings are calculated when read and never stored, so they are always current.
 ## 9. UI approach
 
 - Three bottom tabs: **Menus**, **Recipes** and **Household** (members, stores and products; later regular items and restrictions).
-- A menu has two views: **Dishes** and **Shopping list**. The app opens on the current menu if there is one.
+- A menu has two views: **Dishes** and **Shopping list**. The app opens on the current menu if there is one, otherwise on Household.
 - The whole list row toggles the tick. Less common actions (move, at home, edit amount) open in a bottom sheet.
 - The store filter is a row of chips kept in the URL, so it is personal and survives a refresh.
 - Frozen lists show "This menu has ended, so its list no longer updates".
 - Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
+- Dialogs use the native `<dialog>` element, as in `shared/ui/confirm-dialog.tsx`, because shadcn/ui's dialogs inject a `<style>` element that our content security policy blocks.
 - Add each shadcn/ui component when a story first needs it, not all at once.
 - Style with Tailwind classes and the default shadcn/ui theme. Do not add another component or styling library.
 - Avoid dashboards, custom themes and decorative animation.

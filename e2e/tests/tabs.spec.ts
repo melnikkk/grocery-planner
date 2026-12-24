@@ -7,10 +7,10 @@ const tabs = [
   { label: 'Household', path: '/household' },
 ] as const;
 
-test('opens on the Menus tab', async ({ page }) => {
+test('opens on the Household tab', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/menus$/);
-  await expect(page.getByRole('heading', { name: 'Menus' })).toBeVisible();
+  await expect(page).toHaveURL(/\/household$/);
+  await expect(page.getByRole('heading', { name: 'Household' })).toBeVisible();
 });
 
 for (const tab of tabs) {
@@ -24,6 +24,7 @@ for (const tab of tabs) {
       .click();
     await expect(page).toHaveURL(new RegExp(`${tab.path}$`));
     await expect(page.getByRole('heading', { name: tab.label })).toBeVisible();
+    await expect(page).toHaveTitle(`${tab.label} | Grocery Planner`);
     await page.reload();
     await expect(page).toHaveURL(new RegExp(`${tab.path}$`));
     await expect(page.getByRole('heading', { name: tab.label })).toBeVisible();
