@@ -106,6 +106,8 @@ const pick = async (name: string): Promise<void> => {
 
 const row = (name: string) => within(screen.getByRole('group', { name }));
 
+const marked = (name: string) => row(name).queryByText('This product was deleted.');
+
 const valueOf = (label: string): string => screen.getByLabelText<HTMLInputElement>(label).value;
 
 const startRecipe = async () => {
@@ -321,7 +323,6 @@ describe('adding a recipe', () => {
     await pick('Pizza flour');
     await pick('Salt');
     await pick('Basil');
-    const marked = (name: string) => row(name).queryByText('This product was deleted.');
 
     click('Save');
 
