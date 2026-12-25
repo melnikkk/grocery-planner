@@ -4,10 +4,10 @@ import { useId, useRef, type RefObject } from 'react';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
-import { SaveRetry } from '@/shared/ui/save-retry';
 import { isAtHome, isTaken, type LineEdit } from '../line-changes';
 import { useChangeLine, useDismissMove } from '../queries';
 import { LineDetails } from './line-details';
+import { LineSaveRetry } from './line-save-retry';
 import { TickControl } from './tick-control';
 
 interface LineRowProps {
@@ -83,13 +83,7 @@ export const LineRow = ({
         {moreActions}
       </div>
       {unsavedEdits !== undefined && (
-        <SaveRetry
-          label={`Try again to save ${label}`}
-          message={`${label} was not saved`}
-          onRetry={() => {
-            unsavedEdits.forEach(changeLine);
-          }}
-        />
+        <LineSaveRetry label={label} edits={unsavedEdits} save={changeLine} />
       )}
       {isMoveRefused && (
         <div className="flex flex-wrap items-center gap-3">

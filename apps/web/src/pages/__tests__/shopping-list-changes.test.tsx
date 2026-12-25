@@ -22,6 +22,7 @@ import {
   openShoppingList,
   shownGroups,
   storeA,
+  unfoldAtHome,
 } from '@/test-support/shopping-list';
 
 const milk = menuLine(1, 'Milk', { ml: 750 });
@@ -61,7 +62,7 @@ const linesIn = (title: string): Array<string> => {
   return region === null
     ? []
     : within(region)
-        .getAllByRole('listitem')
+        .getAllByRole('listitem', { hidden: true })
         .map((item) => item.querySelector('span span')?.textContent ?? '');
 };
 
@@ -459,6 +460,7 @@ describe('already at home', () => {
 
     await waitFor(() => expect(titles()).toEqual(['Buy fresh', 'Already at home']));
     expect(linesIn('Already at home')).toEqual(['Milk']);
+    unfoldAtHome();
     expect(screen.getByRole('button', { name: 'More actions for Milk' })).toBeTruthy();
     expect(listServer.writes).toEqual([
       { request: `PATCH /api/list-items/${milk.id}`, body: { status: 'at_home' } },
@@ -607,6 +609,7 @@ describe('already at home', () => {
 
     atHome('Milk');
     await waitFor(() => expect(linesIn('Already at home')).toEqual(['Milk']));
+    unfoldAtHome();
     click('Put back Milk');
     await waitFor(() => expect(linesIn('Store A')).toContain('Milk'));
     atHome('Milk');

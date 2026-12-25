@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
+import { openCount } from '../line-changes';
 import { useList, useListWithChanges } from '../queries';
 
 export const ShoppingListLink = ({ menuId }: { menuId: string }) => {
   const { data } = useList(menuId);
   const { lines } = useListWithChanges(menuId);
-  const open = lines.filter((line) => line.status === 'open').length;
+  const open = openCount(lines);
   const count = data === undefined ? '' : `: ${open === 0 ? 'nothing' : open} to buy`;
 
   return (

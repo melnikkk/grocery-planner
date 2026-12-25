@@ -230,7 +230,7 @@ As a household member, I want to add other things and skip what we already have,
 3. An extra appears in its store's group, in "Buy fresh" or in "Any store", as chosen.
 4. An extra stays a separate line, even if the menu needs something with the same name.
 5. Extras can be edited and deleted.
-6. A line from the menu can be marked "Already at home". It leaves the lines to buy, stays visible in a separate "Already at home" section, and can be put back.
+6. A line from the menu can be marked "Already at home". It leaves the lines to buy, stays visible in a separate "Already at home" section, and can be put back. The section is folded and names its lines. Before the first tick, a page opened from the list marks lines with one tap each.
 7. The amount on a menu line can be changed for this list only. The line shows it was edited, packs are recalculated, and the calculated amount can be restored.
 8. These changes never alter the recipe, menu or product.
 

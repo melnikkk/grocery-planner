@@ -97,6 +97,24 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   await expect(flourLine).toContainText('750 g (1 × 1 kg)');
   await expect(flourLine).not.toContainText('Edited');
 
+  const fold = atHome.getByRole('button', { name: /^Already at home/ });
+  await activate(page.getByRole('link', { name: 'Check what’s at home' }));
+  await expect(page.getByRole('heading', { name: 'What do you have?' })).toBeVisible();
+  await expect(flourLine).toContainText('750 g (1 × 1 kg)');
+  await expectAccessibleAndNarrow();
+  await activate(page.getByRole('button', { name: `Have it: ${flour}` }));
+  await expect(page.getByRole('button', { name: `At home: ${flour}, undo` })).toBeFocused();
+  await expectAccessibleAndNarrow();
+  await activate(page.getByRole('link', { name: 'Done, 1 left to buy' }));
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toContainText(flour);
+  await expectAccessibleAndNarrow();
+  await activate(fold);
+  await expectAccessibleAndNarrow();
+  await activate(atHome.getByRole('button', { name: `Put back ${flour}` }));
+  await expect(group).toContainText(flour);
+  await expect(atHome).toBeHidden();
+
   await page.route('**/api/list-items/*', (route) => route.abort());
   await activate(moreFlour);
   await activate(dialog.getByRole('button', { name: 'Already at home' }));
@@ -107,6 +125,7 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   await activate(page.getByRole('button', { name: `Try again to save ${flour}` }));
   await expect(atHome).toContainText(flour);
   await expect(group).not.toContainText(flour);
+  await activate(fold);
   await expectAccessibleAndNarrow();
 
   await activate(atHome.getByRole('button', { name: `Put back ${flour}` }));

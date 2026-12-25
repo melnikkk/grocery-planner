@@ -10,7 +10,7 @@ import {
   serveList,
   settle,
 } from '@/test-support/list-server';
-import { extraLine, menu, menuLine, openShoppingList } from '@/test-support/shopping-list';
+import { extraLine, menu, menuLine, openShoppingList, titleOf } from '@/test-support/shopping-list';
 
 const eggs = menuLine(1, 'Eggs', { pcs: 3 });
 const milk = menuLine(2, 'Milk', { ml: 750 });
@@ -34,9 +34,9 @@ const tick = async (name: string): Promise<void> => {
 // The names of the lines of each section, with a mark on the taken ones.
 const shown = () =>
   screen.queryAllByRole('region').map((region) => [
-    within(region).getByRole('heading').firstElementChild?.textContent,
+    titleOf(region),
     within(region)
-      .getAllByRole('listitem')
+      .getAllByRole('listitem', { hidden: true })
       .map((item) => {
         const name = item.querySelector('span span')?.textContent;
         return item.querySelector<HTMLInputElement>('input')?.checked ? `${name} ✓` : name;
