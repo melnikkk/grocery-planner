@@ -13,7 +13,14 @@ interface MoveOptionsProps extends LineDialogProps {
   stores: UseQueryResult<ReadonlyArray<Store>>;
 }
 
-export const MoveOptions = ({ menuId, line, stores, announce, onClose }: MoveOptionsProps) => {
+export const MoveOptions = ({
+  menuId,
+  line,
+  stores,
+  announce,
+  onClose,
+  onMoved,
+}: MoveOptionsProps) => {
   const changeLine = useChangeLine(menuId, line.id);
 
   return (
@@ -28,6 +35,7 @@ export const MoveOptions = ({ menuId, line, stores, announce, onClose }: MoveOpt
               className="h-auto min-h-11 break-words whitespace-normal"
               onClick={() => {
                 changeLine({ group });
+                onMoved(line.id);
                 announce(`${line.name} moved to ${groupTitle(group)}`);
                 onClose();
               }}

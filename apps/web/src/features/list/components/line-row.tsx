@@ -1,6 +1,7 @@
 import type { ListLine } from '@grocery-planner/shared';
 import { Ellipsis } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useId, useRef, type RefObject } from 'react';
+import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { SaveRetry } from '@/shared/ui/save-retry';
@@ -48,16 +49,8 @@ export const LineRow = ({
     </DialogTrigger>
   );
 
-  // A focused button leaves with its row, when the line moves to another section or goes.
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    const fallback = fallbackFocusRef.current;
-    return () => {
-      if (row?.contains(document.activeElement)) {
-        fallback?.focus({ preventScroll: true });
-      }
-    };
-  }, [fallbackFocusRef]);
+  // The row goes when the line moves to another section or is removed.
+  useFocusFallback(rowRef, fallbackFocusRef);
 
   return (
     <li ref={rowRef} className="py-1">

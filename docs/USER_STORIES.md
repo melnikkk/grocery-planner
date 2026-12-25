@@ -101,7 +101,7 @@ As a household member, I want to describe the products we buy, so that recipes a
 3. "Pizza flour" and "Regular flour" can both exist and are never combined.
 4. A pack size must be greater than zero and measured in a unit compatible with the product's unit.
 5. A product used in a recipe cannot be deleted. The message names the recipes that use it. Deleted recipes do not count.
-6. A member can show only the products of one store.
+6. A member can show only the products of one store, or only those without a store.
 
 **Compatible units:** g with kg; ml with l, tsp (5 ml) and tbsp (15 ml); pcs only with pcs.
 
@@ -262,7 +262,7 @@ As a member whose store has run out of something, I want to move it to the other
 
 1. Any line not yet taken, including an extra, can be moved to another store's group, "Buy fresh" or "Any store".
 2. The other member sees the moved line within 5 seconds, clearly marked as moved.
-3. The move affects this list only. The product's usual store does not change.
+3. A move affects this list only and never changes the product's usual store by itself. After moving a menu line to a store, the member can make it the product's usual store with a separate tap.
 4. A moved line can be moved again or returned.
 5. Progress counts in both groups update.
 

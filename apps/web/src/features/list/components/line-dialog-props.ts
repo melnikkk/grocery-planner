@@ -5,4 +5,5 @@ export interface LineDialogProps {
   fallbackFocusRef: RefObject<HTMLElement | null>;
   announce: (message: string) => void;
   onClose: () => void;
+  onMoved: (lineId: string) => void;
 }
