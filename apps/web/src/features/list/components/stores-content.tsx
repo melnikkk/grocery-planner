@@ -2,7 +2,7 @@ import type { Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { QueryContent } from '@/shared/ui/query-content';
-import { SheetActions } from './sheet-actions';
+import { SheetActions } from '@/shared/ui/sheet-actions';
 
 interface StoresContentProps {
   stores: UseQueryResult<ReadonlyArray<Store>>;

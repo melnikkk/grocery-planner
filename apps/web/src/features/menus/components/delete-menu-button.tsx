@@ -1,8 +1,7 @@
 import type { Menu } from '@grocery-planner/shared';
 import { useRef, useState } from 'react';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
-import { formatDateRange } from '../calendar-days';
+import { DeleteMenuDialog } from './delete-menu-dialog';
 
 interface DeleteMenuButtonProps {
   menu: Menu;
@@ -26,14 +25,11 @@ export const DeleteMenuButton = ({ menu, remove, onRemoved }: DeleteMenuButtonPr
         Delete menu
       </DialogTrigger>
       {confirming && (
-        <ConfirmDialog
-          title={`Delete the menu for ${formatDateRange(menu)}?`}
-          description="Its shopping list is deleted too, for everyone in the household."
-          confirmLabel="Delete"
-          failureMessage={() => 'Not deleted. Check your connection and try again.'}
+        <DeleteMenuDialog
+          menu={menu}
+          remove={remove}
+          onRemoved={onRemoved}
           fallbackFocusRef={buttonRef}
-          action={remove}
-          onDone={onRemoved}
           onCancel={() => {
             setConfirming(false);
           }}

@@ -1,27 +1,61 @@
 import type { MenuSummary } from '@grocery-planner/shared';
-import { Link } from 'react-router';
+import { useState, type RefObject } from 'react';
+import { useAnnouncer } from '@/shared/hooks/use-announcer';
+import { LinkRow } from '@/shared/ui/link-row';
 import { formatDateRange } from '../calendar-days';
+import { useDeleteMenu } from '../queries';
+import { MenuActions } from './menu-actions';
 
-export const MenuList = ({ menus }: { menus: ReadonlyArray<MenuSummary> }) => {
-  if (menus.length === 0) {
-    return (
-      <p className="text-muted-foreground">
-        No menus yet. Add one to choose what to cook for a period.
-      </p>
-    );
-  }
+interface MenuListProps {
+  menus: ReadonlyArray<MenuSummary>;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
+}
+
+export const MenuList = ({ menus, fallbackFocusRef }: MenuListProps) => {
+  const { mutateAsync } = useDeleteMenu();
+  const { announce, liveRegion } = useAnnouncer();
+  const [openId, setOpenId] = useState<string | undefined>();
+  // Someone else can delete the menu whose actions are open.
+  const open = menus.find((menu) => menu.id === openId);
+  const close = (): void => {
+    setOpenId(undefined);
+  };
+
   return (
-    <ul className="divide-y border-y">
-      {menus.map((menu) => (
-        <li key={menu.id}>
-          <Link
-            to={`/menus/${menu.id}`}
-            className="flex min-h-14 items-center py-2 font-medium underline-offset-4 hover:underline"
-          >
-            {formatDateRange(menu)}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {menus.length === 0 ? (
+        <p className="text-muted-foreground">
+          No menus yet. Add one to choose what to cook for a period.
+        </p>
+      ) : (
+        <ul className="divide-y border-y">
+          {menus.map((menu) => (
+            <LinkRow
+              key={menu.id}
+              to={`/menus/${menu.id}`}
+              actionsLabel={`More actions for ${formatDateRange(menu)}`}
+              onActions={() => {
+                setOpenId(menu.id);
+              }}
+            >
+              {formatDateRange(menu)}
+            </LinkRow>
+          ))}
+        </ul>
+      )}
+      {open !== undefined && (
+        <MenuActions
+          menu={open}
+          remove={() => mutateAsync(open.id)}
+          onRemoved={() => {
+            close();
+            announce(`The menu for ${formatDateRange(open)} was deleted`);
+          }}
+          onClose={close}
+          fallbackFocusRef={fallbackFocusRef}
+        />
+      )}
+      {liveRegion}
+    </>
   );
 };

@@ -2,11 +2,11 @@ import type { RecipeSummary } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
-import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { NameSearch } from '@/shared/ui/name-search';
 import { QueryContent } from '@/shared/ui/query-content';
+import { addDishFailureMessage } from '../add-dish-failure-message';
 import { useAddDish } from '../queries';
 
 interface AddDishDialogProps {
@@ -22,7 +22,7 @@ export const AddDishDialog = ({
   fallbackFocusRef,
   onDone,
 }: AddDishDialogProps) => {
-  const { mutate, isPending, error } = useAddDish(menuId);
+  const { mutate, isPending, error } = useAddDish();
   const [search, setSearch] = useState('');
 
   return (
@@ -51,7 +51,7 @@ export const AddDishDialog = ({
                         disabled={isPending}
                         className="flex min-h-11 w-full items-center px-1 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
                         onClick={() => {
-                          mutate({ recipeId: recipe.id }, { onSuccess: onDone });
+                          mutate({ menuId, input: { recipeId: recipe.id } }, { onSuccess: onDone });
                         }}
                       >
                         <span className="min-w-0 break-words">{recipe.name}</span>
@@ -69,14 +69,7 @@ export const AddDishDialog = ({
           </>
         )}
       </QueryContent>
-      {error !== null && (
-        <p role="alert">
-          {saveFailureMessage(error, {
-            NOT_FOUND: 'Not saved. This menu was deleted.',
-            RECIPE_NOT_FOUND: 'Not saved. This recipe was deleted.',
-          })}
-        </p>
-      )}
+      {error !== null && <p role="alert">{addDishFailureMessage(error)}</p>}
       <div className="flex justify-end">
         <Button type="button" variant="outline" disabled={isPending} onClick={onDone}>
           Cancel

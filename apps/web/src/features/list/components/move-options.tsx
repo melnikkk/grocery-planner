@@ -1,11 +1,11 @@
 import { groupKeyOf, type ListLine, type Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/button';
+import { SheetActions } from '@/shared/ui/sheet-actions';
 import { groupTitle } from '../group-lines';
 import { moveTargets } from '../move-targets';
 import { useChangeLine } from '../queries';
 import type { LineDialogProps } from './line-dialog-props';
-import { SheetActions } from './sheet-actions';
 import { StoresContent } from './stores-content';
 
 interface MoveOptionsProps extends LineDialogProps {

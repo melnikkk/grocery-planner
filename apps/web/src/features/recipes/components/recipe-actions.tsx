@@ -1,48 +1,53 @@
-import type { Recipe } from '@grocery-planner/shared';
-import { useRef, useState } from 'react';
+import type { RecipeSummary } from '@grocery-planner/shared';
+import type { RefObject } from 'react';
 import { Link } from 'react-router';
-import { buttonVariants } from '@/shared/ui/button';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
-import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { ActionsSheet } from '@/shared/ui/actions-sheet';
+import { Button, buttonVariants } from '@/shared/ui/button';
+import { DeleteRecipeDialog } from './delete-recipe-dialog';
 
 interface RecipeActionsProps {
-  recipe: Recipe;
+  recipe: RecipeSummary;
   remove: () => Promise<void>;
   onRemoved: () => void;
+  onAddToMenu: () => void;
+  onClose: () => void;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
 }
 
-export const RecipeActions = ({ recipe, remove, onRemoved }: RecipeActionsProps) => {
-  const [confirming, setConfirming] = useState(false);
-  const deleteButtonRef = useRef<HTMLButtonElement>(null);
-
-  return (
-    <div className="flex gap-3">
-      <Link to={`/recipes/${recipe.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
-        Edit
-      </Link>
-      <DialogTrigger
-        ref={deleteButtonRef}
-        variant="outline"
-        onClick={() => {
-          setConfirming(true);
-        }}
-      >
-        Delete
-      </DialogTrigger>
-      {confirming && (
-        <ConfirmDialog
-          title={`Delete ${recipe.name}?`}
-          description="It will be deleted for everyone in the household."
-          confirmLabel="Delete"
-          failureMessage={() => 'Not deleted. Check your connection and try again.'}
-          fallbackFocusRef={deleteButtonRef}
-          action={remove}
-          onDone={onRemoved}
-          onCancel={() => {
-            setConfirming(false);
-          }}
-        />
-      )}
-    </div>
-  );
-};
+export const RecipeActions = ({
+  recipe,
+  remove,
+  onRemoved,
+  onAddToMenu,
+  onClose,
+  fallbackFocusRef,
+}: RecipeActionsProps) => (
+  <ActionsSheet
+    title={recipe.name}
+    confirmation={
+      <DeleteRecipeDialog
+        recipe={recipe}
+        remove={remove}
+        onRemoved={onRemoved}
+        onCancel={onClose}
+        fallbackFocusRef={fallbackFocusRef}
+      />
+    }
+    fallbackFocusRef={fallbackFocusRef}
+    onClose={onClose}
+  >
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => {
+        onClose();
+        onAddToMenu();
+      }}
+    >
+      Add to a menu
+    </Button>
+    <Link to={`/recipes/${recipe.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+      Edit
+    </Link>
+  </ActionsSheet>
+);

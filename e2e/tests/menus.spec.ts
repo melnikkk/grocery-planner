@@ -27,6 +27,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   if (period === undefined) {
     throw new Error(`No dates for the project ${testInfo.project.name}`);
   }
+  const range = period.title.source.slice(1, -1);
   const expectNoHorizontalScroll = async (): Promise<void> => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       360,
@@ -137,7 +138,36 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(link).toBeVisible();
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
-  await activate(link);
+
+  const dots = page.getByRole('button', { name: new RegExp(`^More actions for ${range}$`) });
+  await activate(dots);
+  await expectNoAccessibilityViolations(page);
+  await activate(dialog.getByRole('button', { name: 'Cancel' }));
+  await expect(dots).toBeFocused();
+  await activate(dots);
+  await activate(dialog.getByRole('button', { name: 'Delete' }));
+  await activate(page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }));
+  await expect(dots).toBeFocused();
+  await activate(dots);
+  await activate(dialog.getByRole('link', { name: 'Open shopping list' }));
+  await expect(page).toHaveURL(/\/shopping\//);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toBeVisible();
+
+  await openRecipes(page);
+  const recipeDots = page.getByRole('button', { name: `More actions for ${recipe}` });
+  await activate(recipeDots);
+  await expectNoAccessibilityViolations(page);
+  await activate(dialog.getByRole('button', { name: 'Add to a menu' }));
+  await activate(dialog.getByRole('button', { name: 'Cancel' }));
+  await expect(recipeDots).toBeFocused();
+  await activate(recipeDots);
+  await activate(dialog.getByRole('button', { name: 'Add to a menu' }));
+  await activate(dialog.getByRole('button', { name: period.title }));
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
+  await expect(dialog.getByRole('status')).toContainText('Added to');
+  await expectNoAccessibilityViolations(page);
+  await activate(dialog.getByRole('link', { name: 'Open menu' }));
+  await expect(dishes).toHaveCount(2);
 
   await activate(page.getByRole('button', { name: 'Delete menu' }));
   const warning = page.getByRole('alertdialog');
