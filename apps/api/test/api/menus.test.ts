@@ -205,7 +205,7 @@ describe('POST /api/menus/:id/dishes', () => {
     const dish = menuDishSchema.parse(response.body);
     expect(dish).toEqual({
       id: dish.id,
-      recipe: { id: pizza.id, name: 'Pizza' },
+      recipe: { id: pizza.id, name: 'Pizza', deleted: false },
       portions: 4,
       day: null,
     });
@@ -255,14 +255,20 @@ describe('POST /api/menus/:id/dishes', () => {
 });
 
 describe('a deleted recipe', () => {
-  it('stays in the menus that already contain it', async () => {
+  it('stays in the menus that already contain it, and only its dishes say so', async () => {
+    const bread = await addedRecipe(ana, flour, { name: 'Bread' });
     const menu = await addedMenu(ana);
     const dish = await addedDish(ana, menu.id, pizza.id);
+    const other = await addedDish(ana, menu.id, bread.id);
 
     await deleteThrough(ana, `/api/recipes/${pizza.id}`);
 
-    expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
-    expect((await changeDish(ana, menu.id, dish.id, 6)).status).toBe(200);
+    expect((await menuOf(ana, menu.id)).dishes).toEqual([
+      { ...dish, recipe: { ...dish.recipe, deleted: true } },
+      other,
+    ]);
+    const changed = await changeDish(ana, menu.id, dish.id, 6);
+    expect(menuDishSchema.parse(changed.body).recipe.deleted).toBe(true);
   });
 });
 

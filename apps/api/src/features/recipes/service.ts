@@ -155,4 +155,6 @@ export const deleteRecipe = (
       throw notFound();
     }
     afterCommit.publish({ topic: 'recipes' });
+    // Menus say which of their recipes were deleted.
+    afterCommit.publish({ topic: 'menus' });
   });

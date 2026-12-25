@@ -9,8 +9,8 @@ interface Change<Value> {
 export const unsavedChange = <Value>(
   { variables, isPending, isError }: Change<Value>,
   saved: Value,
-): { failed: boolean; latest: Value } => {
+): { failed: boolean; shown: Value } => {
   const failed = isError && variables !== saved;
-  const latest = (isPending || failed) && variables !== undefined ? variables : saved;
-  return { failed, latest };
+  const shown = (isPending || failed) && variables !== undefined ? variables : saved;
+  return { failed, shown };
 };

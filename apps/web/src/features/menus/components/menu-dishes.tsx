@@ -37,9 +37,7 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
                 menuId={menu.id}
                 dish={dish}
                 days={days}
-                onRemove={() => {
-                  addButtonRef.current?.focus();
-                }}
+                fallbackFocusRef={addButtonRef}
               />
             )),
           ),

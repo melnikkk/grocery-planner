@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lt, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { DishChange, Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
@@ -52,7 +52,11 @@ const selectDishes = (
   reader
     .select({
       id: menuDishes.id,
-      recipe: { id: recipes.id, name: recipes.name },
+      recipe: {
+        id: recipes.id,
+        name: recipes.name,
+        deleted: sql<boolean>`${recipes.deletedAt} is not null`,
+      },
       portions: menuDishes.portions,
       day: menuDishes.day,
     })

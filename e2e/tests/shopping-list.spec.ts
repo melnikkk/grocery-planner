@@ -75,9 +75,13 @@ test('a member sees the list fill while another adds a dish', async ({
   await expectNoHorizontalScroll();
 
   await page.goto(`/menus/${menuId}`);
-  const portions = page.getByRole('textbox', { name: `Portions of ${recipe}` });
-  await portions.fill('6');
-  await portions.press('Enter');
+  await activate(page.getByRole('button', { name: `${recipe} 4 portions` }));
+  const sheet = page.getByRole('dialog');
+  await activate(sheet.getByRole('button', { name: 'More portions' }));
+  await expect(sheet.getByRole('status')).toHaveText('5');
+  await activate(sheet.getByRole('button', { name: 'More portions' }));
+  await expect(sheet.getByRole('status')).toHaveText('6');
+  await activate(sheet.getByRole('button', { name: 'Done' }));
   const listLink = page.getByRole('link', { name: 'Shopping list: 1 to buy' });
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();

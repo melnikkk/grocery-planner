@@ -66,53 +66,82 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
     await activate(dialog.getByRole('button', { name: recipe }));
     await expect(dialog).toBeHidden();
   };
-  const dishes = page.getByRole('group', { name: recipe });
+  const dishes = page.getByRole('button', { name: new RegExp(`^${recipe} \\d+ portions?$`) });
   await addToMenu();
   await addToMenu();
-  await expect(dishes).toHaveCount(2);
+  await expect(dishes).toHaveText([`${recipe}3 portions`, `${recipe}3 portions`]);
 
-  const portions = page.getByRole('textbox', { name: `Portions of ${recipe}` });
-  await expect(portions.first()).toHaveValue('3');
-  const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
-  await portions.first().fill('5');
-  await portions.first().press('Enter');
+  const more = dialog.getByRole('button', { name: 'More portions' });
+  const fewer = dialog.getByRole('button', { name: 'Fewer portions' });
+  const count = dialog.getByRole('status');
+  // Reloading would cancel a change that is still being sent.
+  const saved = page.waitForResponse(
+    (response) => response.request().postData() === JSON.stringify({ portions: 5 }),
+  );
+  await activate(dishes.first());
+  await activate(fewer);
+  await expect(count).toHaveText('2');
+  await activate(more);
+  await expect(count).toHaveText('3');
+  await activate(more);
+  await expect(count).toHaveText('4');
+  await activate(more);
+  await expect(count).toHaveText('5');
   expect((await saved).status()).toBe(200);
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await activate(dialog.getByRole('button', { name: 'Done' }));
+  await expect(dishes.first()).toBeFocused();
+  await expect(dishes).toHaveText([`${recipe}5 portions`, `${recipe}3 portions`]);
   await page.reload();
-  await expect(portions.first()).toHaveValue('5');
-  await expect(portions.last()).toHaveValue('3');
+  await expect(dishes).toHaveText([`${recipe}5 portions`, `${recipe}3 portions`]);
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
 
-  const day = page.getByRole('combobox', { name: `Day of ${recipe}` });
   const anyDay = page.getByRole('heading', { level: 3, name: 'Any day' });
   const dayHeadings = page.getByRole('heading', { level: 3 });
   const [firstDay, lastDay] = periodDays[testInfo.project.name] ?? [];
   if (firstDay === undefined || lastDay === undefined) {
     throw new Error(`No days for the project ${testInfo.project.name}`);
   }
+  const chooseDay = async (name: string): Promise<void> => {
+    await dialog.getByRole('radio', { name }).press('Space');
+  };
+  // The sheet must stay modal, also while its dish moves among the rows.
+  const modal = page.locator('dialog:modal');
   await expect(dayHeadings).toHaveText(['Any day']);
-  // Another member moves the second dish above the one whose portions are being typed here.
+  // Another member moves the second dish above the one whose sheet is open here.
   const other = await page.context().newPage();
   await other.goto(page.url());
-  await portions.first().fill('8');
-  await other
-    .getByRole('combobox', { name: `Day of ${recipe}` })
-    .last()
-    .selectOption(period.end);
-  await expect(dayHeadings).toHaveText([lastDay, 'Any day']);
-  await expect(portions.last()).toHaveValue('8');
-  await expect(portions.last()).toBeFocused();
+  await activate(dishes.first());
+  await activate(other.getByRole('button', { name: `${recipe} 3 portions` }));
+  await other.getByRole('dialog').getByRole('radio', { name: lastDay }).press('Space');
+  await expect(page.getByRole('heading', { level: 3, includeHidden: true })).toHaveText([
+    lastDay,
+    'Any day',
+  ]);
+  await expect(modal).toBeVisible();
   await other.close();
-  await portions.last().fill('5');
 
-  await day.last().selectOption(period.start);
-  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
-  await expect(anyDay).toBeHidden();
+  await chooseDay(firstDay);
+  await expect(page.getByRole('heading', { level: 3, includeHidden: true })).toHaveText([
+    firstDay,
+    lastDay,
+  ]);
+  await expect(modal).toBeVisible();
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
-  await day.first().selectOption('');
+  await activate(dialog.getByRole('button', { name: 'Done' }));
+  await expect(dishes.first()).toBeFocused();
+  await expect(anyDay).toBeHidden();
+  await activate(dishes.first());
+  await chooseDay('Any day');
+  await activate(dialog.getByRole('button', { name: 'Done' }));
   await expect(dayHeadings).toHaveText([lastDay, 'Any day']);
-  await day.last().selectOption(period.start);
+  await expect(dishes.last()).toBeFocused();
+  await activate(dishes.last());
+  await chooseDay(firstDay);
+  await activate(dialog.getByRole('button', { name: 'Done' }));
   await expect(dayHeadings).toHaveText([firstDay, lastDay]);
   await page.reload();
   await expect(dayHeadings).toHaveText([firstDay, lastDay]);
@@ -130,7 +159,9 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
 
-  await activate(dishes.last().getByRole('button', { name: `Remove ${recipe}` }));
+  await activate(dishes.last());
+  await activate(dialog.getByRole('button', { name: 'Remove from menu' }));
+  await expect(page.getByRole('button', { name: 'Add dish' })).toBeFocused();
   await expect(dishes).toHaveCount(1);
 
   await activate(page.getByRole('link', { name: 'Back to menus' }));

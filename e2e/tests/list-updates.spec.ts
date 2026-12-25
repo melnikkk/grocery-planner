@@ -1,7 +1,7 @@
 import { expect, test, type APIResponse } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { openShoppingList } from '../support/pages';
+import { activate, openShoppingList } from '../support/pages';
 
 const viewport = { width: 360, height: 740 };
 
@@ -60,9 +60,14 @@ test('the list follows the portions, and unticking combines its lines', async ({
 
     await bought.check();
     await other.goto(`/menus/${menuId}`);
-    const portions = other.getByRole('textbox', { name: `Portions of ${recipe}` });
-    await portions.fill('8');
-    await portions.press('Enter');
+    await activate(other.getByRole('button', { name: `${recipe} 5 portions` }));
+    const sheet = other.getByRole('dialog');
+    await activate(sheet.getByRole('button', { name: 'More portions' }));
+    await expect(sheet.getByRole('status')).toHaveText('6');
+    await activate(sheet.getByRole('button', { name: 'More portions' }));
+    await expect(sheet.getByRole('status')).toHaveText('7');
+    await activate(sheet.getByRole('button', { name: 'More portions' }));
+    await expect(sheet.getByRole('status')).toHaveText('8');
 
     await expect(missing).toBeVisible({ timeout: 5_000 });
     await expect(missing).not.toBeChecked();

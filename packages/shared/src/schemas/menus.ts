@@ -46,7 +46,7 @@ export type MenuSummary = z.infer<typeof menuSummarySchema>;
 
 export const menuDishSchema = z.object({
   id: z.uuid(),
-  recipe: z.object({ id: z.uuid(), name: z.string().min(1) }),
+  recipe: z.object({ id: z.uuid(), name: z.string().min(1), deleted: z.boolean() }),
   portions: z.int().positive(),
   day: z.iso.date().nullable(),
 });

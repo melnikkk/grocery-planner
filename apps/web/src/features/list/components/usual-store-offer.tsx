@@ -16,8 +16,7 @@ interface UsualStoreOfferProps {
   onDone: () => void;
 }
 
-const buttonClassName =
-  'h-auto min-h-11 max-w-full shrink whitespace-normal break-words aria-disabled:opacity-50';
+const buttonClassName = 'h-auto min-h-11 max-w-full shrink whitespace-normal break-words';
 
 export const UsualStoreOffer = ({
   line,

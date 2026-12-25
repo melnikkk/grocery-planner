@@ -3,11 +3,11 @@ import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { RadioChip } from '@/shared/ui/radio-chip';
 import { groupTitle } from '../group-lines';
 import { extraGroups, targetOfKey } from '../group-targets';
 import { useAddExtra } from '../queries';
 import { saveFailureMessages } from '../save-failure-messages';
-import { RadioChip } from './radio-chip';
 
 interface AddFieldProps {
   menuId: string;
