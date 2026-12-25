@@ -13,8 +13,11 @@ export const useProducts = () =>
 
 export const useAddProduct = () => useChange(addProduct, ...changedKeys);
 
-export const useUpdateProduct = () => useChange(updateProduct, ...changedKeys);
+// Lists copy the details of their products.
+const editedKeys = [...changedKeys, queryKeys.lists];
 
-export const useChangeProducts = () => useChange(changeProducts, ...changedKeys);
+export const useUpdateProduct = () => useChange(updateProduct, ...editedKeys);
+
+export const useChangeProducts = () => useChange(changeProducts, ...editedKeys);
 
 export const useDeleteProduct = () => useChange(deleteProduct, ...changedKeys);

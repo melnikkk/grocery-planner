@@ -34,7 +34,7 @@ app.ts, index.ts, scripts → features → auth → db → platform
 
 ### When a feature needs another feature
 
-Editing a recipe, product or menu must recalculate shopping lists in the same transaction, so those features will need `list`. When the first story needs it, allow only that direction in `.oxlintrc.json`:
+Changing dishes, recipes, products or stores changes shopping lists in the same transaction, so `menus`, `recipes`, `products` and `stores` may import `list`. `.oxlintrc.json` allows only those directions:
 
 ```json
 "api-architecture/import-boundaries": ["error", { "featureImports": { "recipes": ["list"] } }]
@@ -111,6 +111,7 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - `features/products` reads the recipe tables to refuse deleting a product in use, without importing `features/recipes`. A change to a product is announced as `recipes` too, because recipes show product names.
 - Deleting a product or a recipe only sets `deleted_at`, so that menus can keep showing it. Queries take the household's rows through `db/not-deleted.ts`. A recipe's own ingredients are read without that filter, because they belong to it whatever happened to the product.
 - `features/menus` owns menus and their dishes. It reads the recipes table to copy the portions and show the names, without importing `features/recipes`. A changed recipe is announced as `menus` too.
+- `features/list` owns the shopping list lines. It reads menus, dishes, recipes, products and stores without importing their features. Whatever changes what a menu needs calls it inside the same change, and each changed menu is announced as `list`.
 - All tables stay in `db/schema.ts`, because they reference each other across features.
 
 ## Tests

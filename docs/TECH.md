@@ -270,7 +270,7 @@ households ─┬─ members ──── users
 Conventions:
 
 - Primary keys are UUIDs. Every table has `created_at` and `updated_at`, stored with time zone.
-- Amounts are `numeric(12,3)`, and calendar days are `date`.
+- Amounts are `numeric(12,3)`, and calendar days are `date`. The calculated needs of a list line are `numeric(18,3)`, because they add up many amounts times many portions.
 - `unit` is an enum: `g`, `kg`, `ml`, `l`, `tsp`, `tbsp`, `pcs`.
 - Names are trimmed. "Unique name" means unique `lower(name)` within a household.
 - `?` marks a nullable column.

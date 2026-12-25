@@ -10,8 +10,9 @@ export const useStores = () =>
 
 export const useAddStore = () => useChange(addStore, storesQueryKey);
 
-export const useUpdateStore = () => useChange(updateStore, storesQueryKey);
+// Lists show store names.
+export const useUpdateStore = () => useChange(updateStore, storesQueryKey, queryKeys.lists);
 
-// Products that used the store then have none.
+// Products and list lines that used the store then have none.
 export const useDeleteStore = () =>
-  useChange(deleteStore, storesQueryKey, queryKeys.topic('products'));
+  useChange(deleteStore, storesQueryKey, queryKeys.topic('products'), queryKeys.lists);

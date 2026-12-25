@@ -7,6 +7,7 @@ import { currentProductsOf } from '../../db/not-deleted';
 import { products, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
+import { announceListsWithStore, moveStoreLinesToAny } from '../list/service';
 
 const storeColumns = { id: stores.id, name: stores.name };
 
@@ -62,6 +63,7 @@ export const updateStore = (
     if (store === undefined) {
       throw notFound();
     }
+    await announceListsWithStore(transaction, afterCommit, householdId, store.id);
     afterCommit.publish({ topic: 'stores' });
     return store;
   });
@@ -72,6 +74,8 @@ export const deleteStore = (
   storeId: string,
 ): Promise<void> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    // The lines must let go of the store first, or the database refuses to delete it.
+    await moveStoreLinesToAny(transaction, afterCommit, householdId, storeId);
     const deleted = await transaction
       .delete(stores)
       .where(ownStore(householdId, storeId))

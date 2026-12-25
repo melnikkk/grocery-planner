@@ -9,6 +9,7 @@ import { NewRecipePage } from '@/pages/new-recipe-page';
 import { ProductsPage } from '@/pages/products-page';
 import { RecipePage } from '@/pages/recipe-page';
 import { RecipesPage } from '@/pages/recipes-page';
+import { ShoppingListPage } from '@/pages/shopping-list-page';
 import { ErrorFallback } from './error-fallback';
 import { Layout } from './layout';
 import { NotFoundPage } from './not-found-page';
@@ -22,6 +23,7 @@ export const routes: Array<RouteObject> = [
       { path: '/menus', element: <MenusPage /> },
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },
+      { path: '/menus/:id/list', element: <ShoppingListPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
       { path: '/recipes', element: <RecipesPage /> },
       { path: '/recipes/new', element: <NewRecipePage /> },

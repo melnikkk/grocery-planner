@@ -5,6 +5,7 @@ import type { Database, Transaction } from '../../db/client';
 import { currentRecipesOf } from '../../db/not-deleted';
 import { menuDishes, menus, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
+import { recalculateLists } from '../list/service';
 
 const summaryColumns = { id: menus.id, startDate: menus.startDate, endDate: menus.endDate };
 
@@ -183,6 +184,7 @@ export const addDish = (
     if (dish === undefined) {
       throw new Error('Dish insert returned no row');
     }
+    await recalculateLists(transaction, afterCommit, householdId, [menuId]);
     afterCommit.publish({ topic: 'menus' });
     return findDish(transaction, householdId, menuId, dish.id);
   });
@@ -210,6 +212,9 @@ export const changeDish = (
       .set(change)
       .where(ownDish(transaction, householdId, menuId, dishId));
     const dish = await findDish(transaction, householdId, menuId, dishId);
+    if (change.portions !== undefined) {
+      await recalculateLists(transaction, afterCommit, householdId, [menuId]);
+    }
     afterCommit.publish({ topic: 'menus' });
     return dish;
   });
@@ -228,5 +233,6 @@ export const removeDish = (
     if (removed.length === 0) {
       throw notFound();
     }
+    await recalculateLists(transaction, afterCommit, householdId, [menuId]);
     afterCommit.publish({ topic: 'menus' });
   });

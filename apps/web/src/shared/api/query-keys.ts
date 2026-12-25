@@ -7,8 +7,11 @@ export const sessionQueryKey = ['session'] as const;
 export const isSessionQuery = ({ queryKey }: { queryKey: ReadonlyArray<unknown> }): boolean =>
   queryKey[0] === sessionQueryKey[0];
 
+const lists = ['list'] as const;
+
 export const queryKeys = {
-  list: (menuId: string) => ['list', menuId] as const,
+  lists,
+  list: (menuId: string) => [...lists, menuId] as const,
   topic: (topic: PlainTopic) => [topic] as const,
 };
 

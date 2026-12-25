@@ -1,0 +1,35 @@
+import type { Need } from './need';
+import { packsToBuy } from './packs';
+import { toSteps } from './to-steps';
+import type { Quantity } from './units';
+
+const toHundredths = (value: number): number => toSteps(value, 100) / 100;
+
+const measureText = (amount: number, unit: 'g' | 'ml', largeUnit: 'kg' | 'l'): string => {
+  const shown = amount < 10 ? Math.max(toHundredths(amount), 0.01) : toSteps(amount, 1);
+  // The unit follows the rounded amount, so that 999.6 g reads "1 kg".
+  return shown < 1000 ? `${shown} ${unit}` : `${toHundredths(amount / 1000)} ${largeUnit}`;
+};
+
+export const needText = ({ g, ml, pcs }: Need): string | null => {
+  const parts = [
+    g === null ? null : measureText(g, 'g', 'kg'),
+    ml === null ? null : measureText(ml, 'ml', 'l'),
+    pcs === null ? null : `${Math.ceil(pcs)} pcs`,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? null : parts.join(' + ');
+};
+
+interface ShownAmount {
+  need: Need;
+  pack: Quantity | null;
+}
+
+// The amount with the packs to buy, for example "750 g (1 × 1 kg)".
+export const amountText = ({ need, pack }: ShownAmount): string | null => {
+  const amount = needText(need);
+  const count = pack === null ? null : packsToBuy(need, pack);
+  return amount === null || pack === null || count === null
+    ? amount
+    : `${amount} (${count} × ${pack.amount} ${pack.unit})`;
+};

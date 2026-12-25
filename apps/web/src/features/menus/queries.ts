@@ -43,6 +43,7 @@ export const useAddDish = (menuId: string) =>
     (input: DishInput) => addDish(menuId, input),
     menusQueryKey,
     queryKeys.topic('recipes'),
+    queryKeys.list(menuId),
   );
 
 // Each field has its own mutation, so that one failure does not hide another change. The
@@ -51,20 +52,22 @@ const useChangeDish = <Value>(
   menuId: string,
   dishId: string,
   toChange: (value: Value) => DishChange,
+  ...changedKeys: ReadonlyArray<ReadonlyArray<string>>
 ) =>
   useMutation({
     ...useChangeOptions(
       (value: Value) => changeDish(menuId, dishId, toChange(value)),
       menusQueryKey,
+      ...changedKeys,
     ),
     scope: { id: `dish-${dishId}` },
   });
 
 export const useChangeDishPortions = (menuId: string, dishId: string) =>
-  useChangeDish(menuId, dishId, (portions: number) => ({ portions }));
+  useChangeDish(menuId, dishId, (portions: number) => ({ portions }), queryKeys.list(menuId));
 
 export const useChangeDishDay = (menuId: string, dishId: string) =>
   useChangeDish(menuId, dishId, (day: string | null) => ({ day }));
 
 export const useRemoveDish = (menuId: string, dishId: string) =>
-  useChange(() => removeDish(menuId, dishId), menusQueryKey);
+  useChange(() => removeDish(menuId, dishId), menusQueryKey, queryKeys.list(menuId));

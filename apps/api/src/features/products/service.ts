@@ -11,6 +11,7 @@ import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes, stores } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
+import { recalculateListsWithProducts } from '../list/service';
 
 type ProductRow = typeof products.$inferSelect;
 
@@ -132,6 +133,7 @@ export const updateProduct = (
     if (row === undefined) {
       throw notFound();
     }
+    await recalculateListsWithProducts(transaction, afterCommit, householdId, [row.id]);
     publishProductChange(afterCommit);
     return toProduct(row);
   });
@@ -151,6 +153,7 @@ export const changeProducts = (
     if (changed.length !== new Set(productIds).size) {
       throw notFound();
     }
+    await recalculateListsWithProducts(transaction, afterCommit, householdId, productIds);
     publishProductChange(afterCommit);
   });
 

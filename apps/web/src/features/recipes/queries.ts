@@ -26,8 +26,8 @@ const savedKeys = [recipesQueryKey, queryKeys.topic('products')];
 
 export const useAddRecipe = () => useChange(addRecipe, ...savedKeys);
 
-// Menus show recipe names.
+// Menus show recipe names, and their lists add up the ingredients.
 export const useUpdateRecipe = () =>
-  useChange(updateRecipe, ...savedKeys, queryKeys.topic('menus'));
+  useChange(updateRecipe, ...savedKeys, queryKeys.topic('menus'), queryKeys.lists);
 
 export const useDeleteRecipe = () => useChange(deleteRecipe, recipesQueryKey);
