@@ -242,7 +242,7 @@ As a member shopping in one store while my partner is in another, I want to tick
 
 **Acceptance criteria**
 
-1. The list can be filtered to a store, "Buy fresh" or "Any store". It can also show everything. A store filter shows that store's group and below it the "Any store" group, titled "You can also get here". "Buy fresh" and "Any store" show one group.
+1. The list can be filtered to a store, "Buy fresh" or "Any store". It can also show everything. A store filter shows that store's group and below it the "Any store" group, titled "You can also get here". "Buy fresh" and "Any store" show one group. Each filter shows the number of its lines left to take, also 0; lines taken or at home are not counted.
 2. The filter is personal. Changing it does not affect the other member's screen.
 3. One tap marks a line as taken, and another tap undoes it.
 4. Taken lines stay visible but are clearly different and placed below the lines still to take.
@@ -250,7 +250,8 @@ As a member shopping in one store while my partner is in another, I want to tick
 6. When one member ticks, unticks or changes a line, the other sees it within 5 seconds without refreshing.
 7. A tick shows immediately, while it is being saved. If saving fails or takes more than 5 seconds, for example because there is no connection, the line returns to its previous state, clearly shows that the change was not saved, and offers a retry.
 8. If both members change the same line at almost the same time, both screens end up showing the same result.
-9. Lines can be ticked comfortably with one hand on a phone.
+9. Lines can be ticked comfortably with one hand on a phone: the whole line except its actions button ticks it, and the filter stays in view while the list scrolls.
+10. When a store filter is on and the store has a taken line and none left to take, the list says that everything from it is taken, with the number of "Any store" lines left, if any. That group then comes first, and the taken lines stay below it. Lines at home do not count.
 
 **Not included:** offline use, notifications, showing who took an item.
 

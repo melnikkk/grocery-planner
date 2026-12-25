@@ -5,13 +5,13 @@ import { Link, useLocation } from 'react-router';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { buttonVariants } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/utils';
-import { groupLines, titleUnder } from '../group-lines';
 import { useListWithChanges } from '../queries';
-import { isAtHome, isTaken, linesToCheck } from '../line-changes';
+import { isTaken, linesToCheck } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
 import { AddField } from './add-field';
 import { AtHomeSection } from './at-home-section';
 import { ExtraDialog } from './extra-dialog';
+import { FilterNote } from './filter-note';
 import { GroupFilter } from './group-filter';
 import { GroupProgress } from './group-progress';
 import { LineRow } from './line-row';
@@ -42,8 +42,7 @@ export const ShoppingList = ({
   const [movedId, setMovedId] = useState<string>();
   const { search } = useLocation();
   const { announce, liveRegion } = useAnnouncer();
-  const { chosen, chips, visible, note } = useGroupFilter(shown);
-  const atHome = visible.filter(isAtHome);
+  const { chosen, chips, groups, atHome, note } = useGroupFilter(shown);
   // Checking is for before the trip, which the first tick starts.
   const canCheck = !shown.some(isTaken) && linesToCheck(shown).length > 0;
   // A removed line stays as it was opened, so that a live update does not close its dialog.
@@ -80,7 +79,12 @@ export const ShoppingList = ({
   );
 
   return (
-    <div ref={listRef} tabIndex={-1} className="flex grow flex-col gap-4">
+    // The scroll margins keep a focused line clear of the filter above and the bar below.
+    <div
+      ref={listRef}
+      tabIndex={-1}
+      className="flex grow flex-col gap-3 [&_section_:is(button,input)]:scroll-mt-28 [&_section_:is(button,input)]:scroll-mb-48"
+    >
       {ended && <p>This menu has ended, so its list no longer updates</p>}
       {shown.length === 0 && (
         <p className="text-muted-foreground">
@@ -100,12 +104,12 @@ export const ShoppingList = ({
           Check what’s at home
         </Link>
       )}
-      {shown.length > 0 && <GroupFilter groups={chips} chosen={chosen} />}
-      {shown.length > 0 && note !== null && <p className="text-muted-foreground">{note}</p>}
-      {groupLines(visible.filter((line) => !isAtHome(line))).map((group) => (
+      {shown.length > 0 && <GroupFilter chips={chips} chosen={chosen} />}
+      {shown.length > 0 && <FilterNote note={note} />}
+      {groups.map((group) => (
         <ListSection
           key={group.key}
-          title={titleUnder(group, chosen)}
+          title={group.title}
           progress={<GroupProgress taken={group.taken} total={group.lines.length} />}
         >
           {group.lines.map(toRow)}

@@ -1,4 +1,4 @@
-import type { MenuSummary } from '@grocery-planner/shared';
+import type { Menu, MenuSummary } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState, type RefObject } from 'react';
@@ -8,16 +8,24 @@ import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { QueryContent } from '@/shared/ui/query-content';
-import { formatDateRange } from '../calendar-days';
+import { formatDateRange, formatShortDateRange } from '../calendar-days';
 
 interface MenuSwitcherProps {
   menuId: string;
+  // Shown until the menu has loaded.
   title: string;
+  menu: Menu | undefined;
   menus: UseQueryResult<ReadonlyArray<MenuSummary>>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
 }
 
-export const MenuSwitcher = ({ menuId, title, menus, fallbackFocusRef }: MenuSwitcherProps) => {
+export const MenuSwitcher = ({
+  menuId,
+  title,
+  menu: current,
+  menus,
+  fallbackFocusRef,
+}: MenuSwitcherProps) => {
   const [choosing, setChoosing] = useState(false);
   const close = () => {
     setChoosing(false);
@@ -33,7 +41,7 @@ export const MenuSwitcher = ({ menuId, title, menus, fallbackFocusRef }: MenuSwi
           setChoosing(true);
         }}
       >
-        {title}
+        {current === undefined ? title : formatShortDateRange(current)}
         <ChevronDown aria-hidden className="size-5 shrink-0" />
       </DialogTrigger>
       {/* A dialog with its heading cannot be inside the heading that holds the button. */}

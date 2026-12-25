@@ -33,14 +33,20 @@ export const ShoppingListPage = () => {
   }, [openMenuId]);
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-var(--tab-bar-height))] max-w-xl flex-col gap-4 px-6 pt-6">
+    <main className="mx-auto flex min-h-[calc(100dvh-var(--tab-bar-height))] max-w-xl flex-col gap-2 px-6 pt-4">
       <PageHeader
         headingRef={headingRef}
         title={
           missing ? (
             title
           ) : (
-            <MenuSwitcher menuId={id} title={title} menus={menus} fallbackFocusRef={headingRef} />
+            <MenuSwitcher
+              menuId={id}
+              title={title}
+              menu={menu.data}
+              menus={menus}
+              fallbackFocusRef={headingRef}
+            />
           )
         }
       >

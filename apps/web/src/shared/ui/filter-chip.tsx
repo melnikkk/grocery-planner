@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { chipClassName } from './chip-class-name';
 
 interface FilterChipProps {
-  label: string;
+  label: ReactNode;
   search: string;
   chosen: boolean;
 }

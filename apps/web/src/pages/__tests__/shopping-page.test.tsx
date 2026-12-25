@@ -128,7 +128,7 @@ describe('the shopping list page', () => {
   it('is headed by the dates, on the Shopping tab, and remembers the menu', async () => {
     await openList(later);
 
-    expect(heading().textContent).toBe('2 Feb 2027');
+    expect(heading().textContent).toBe('2 Feb');
     expect(document.title).toBe('2 Feb 2027 | Grocery Planner');
     expect(screen.getByRole('link', { name: 'Shopping' }).getAttribute('aria-current')).toBe(
       'page',
@@ -157,7 +157,7 @@ describe('the shopping list page', () => {
 
     fireEvent.click(dialog.getByRole('link', { name: '1 Jan 2027' }));
 
-    await waitFor(() => expect(heading().textContent).toBe('1 Jan 2027'));
+    await waitFor(() => expect(heading().textContent).toBe('1 Jan'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(router.state.location.pathname).toBe(`/shopping/${sooner.id}`);
     expect(router.state.location.search).toBe('');
