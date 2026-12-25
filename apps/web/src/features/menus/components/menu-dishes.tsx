@@ -1,7 +1,9 @@
 import type { Menu, RecipeSummary } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { FloatingAction } from '@/shared/ui/floating-action';
 import { daysOfRange, formatWeekday } from '../calendar-days';
 import { groupDishesByDay } from '../group-dishes-by-day';
 import { AddDishDialog } from './add-dish-dialog';
@@ -18,8 +20,7 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
   const days = daysOfRange(menu);
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Dishes</h2>
+    <div className="space-y-3">
       {menu.dishes.length === 0 && (
         <p className="text-muted-foreground">No dishes yet. Add the recipes you want to cook.</p>
       )}
@@ -27,9 +28,9 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
       <div className="divide-y border-y empty:hidden">
         {groupDishesByDay(menu.dishes).flatMap(({ day, dishes }) =>
           [
-            <h3 key={day ?? 'any-day'} className="pt-4 pb-2 font-semibold">
+            <h2 key={day ?? 'any-day'} className="pt-4 pb-2 font-semibold">
               {day === null ? 'Any day' : formatWeekday(day)}
-            </h3>,
+            </h2>,
           ].concat(
             dishes.map((dish) => (
               <DishRow
@@ -43,14 +44,18 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
           ),
         )}
       </div>
-      <DialogTrigger
-        ref={addButtonRef}
-        onClick={() => {
-          setAdding(true);
-        }}
-      >
-        Add dish
-      </DialogTrigger>
+      <FloatingAction>
+        <DialogTrigger
+          ref={addButtonRef}
+          size="floating"
+          onClick={() => {
+            setAdding(true);
+          }}
+        >
+          <Plus aria-hidden className="size-5" />
+          Add dish
+        </DialogTrigger>
+      </FloatingAction>
       {adding && (
         <AddDishDialog
           menuId={menu.id}
@@ -61,6 +66,6 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
           }}
         />
       )}
-    </section>
+    </div>
   );
 };

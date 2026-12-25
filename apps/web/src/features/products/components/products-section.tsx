@@ -1,8 +1,10 @@
 import type { Product, Store } from '@grocery-planner/shared';
+import { Plus } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { FloatingAction } from '@/shared/ui/floating-action';
 import { QueryContent } from '@/shared/ui/query-content';
 import { useProducts } from '../queries';
 import { useStoreFilter } from '../use-store-filter';
@@ -48,14 +50,7 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <DialogTrigger
-          onClick={() => {
-            setOpen({ kind: 'add' });
-          }}
-        >
-          Add product
-        </DialogTrigger>
+      <div>
         <Button
           type="button"
           variant="outline"
@@ -103,6 +98,20 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
           </ProductSearch>
         )}
       </QueryContent>
+      {/* While selecting, it would only cover rows that are there to be ticked. */}
+      {!selecting && (
+        <FloatingAction>
+          <DialogTrigger
+            size="floating"
+            onClick={() => {
+              setOpen({ kind: 'add' });
+            }}
+          >
+            <Plus aria-hidden className="size-5" />
+            Add product
+          </DialogTrigger>
+        </FloatingAction>
+      )}
       {open?.kind === 'add' && (
         <AddProductDialog storeId={storeId} stores={stores} {...dialogProps} />
       )}
