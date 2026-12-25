@@ -17,6 +17,8 @@
   --ring: oklch(0.708 0 0);
   --radius: 0.625rem;
   --tab-bar-height: calc(4rem + env(safe-area-inset-bottom));
+  --floating-action-height: 4.5rem;
+  --floating-action-clearance: calc(var(--tab-bar-height) + var(--floating-action-height));
 }
 
 @theme inline {
@@ -41,6 +43,11 @@
 }
 
 @layer base {
+  /* Keeps whatever gets the focus above the tabs and the floating button. */
+  html:has([data-floating-action]) {
+    scroll-padding-bottom: var(--floating-action-clearance);
+  }
+
   * {
     @apply border-border outline-foreground;
   }

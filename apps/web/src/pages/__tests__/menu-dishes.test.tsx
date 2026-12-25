@@ -47,7 +47,7 @@ const shownPortions = (): string | null => screen.getByRole('status').textConten
 // The headings and the dishes in the order they are shown.
 const plan = (): Array<string | null | undefined> =>
   Array.from(
-    screen.getAllByRole('heading', { level: 3, hidden: true })[0]?.parentElement?.children ?? [],
+    screen.getAllByRole('heading', { level: 2, hidden: true })[0]?.parentElement?.children ?? [],
     (child) => child.querySelector('button span span')?.textContent ?? child.textContent,
   );
 

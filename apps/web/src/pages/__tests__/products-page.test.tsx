@@ -200,6 +200,16 @@ describe('filtering by store', () => {
     );
   });
 
+  it('hides adding a product while several are selected', async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+    expect(screen.queryByRole('button', { name: 'Add product' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop selecting' }));
+    expect(screen.getByRole('button', { name: 'Add product' })).toBeTruthy();
+  });
+
   it.each([
     ['no stores', [], [flour]],
     ['no products', [aldi], []],

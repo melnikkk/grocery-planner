@@ -1,7 +1,6 @@
-import { Ellipsis } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { DialogTrigger } from './dialog-trigger';
+import { MoreButton } from './more-button';
 
 interface LinkRowProps {
   to: string;
@@ -18,8 +17,6 @@ export const LinkRow = ({ to, actionsLabel, onActions, children }: LinkRowProps)
     >
       <span className="min-w-0 break-words">{children}</span>
     </Link>
-    <DialogTrigger variant="ghost" size="icon" aria-label={actionsLabel} onClick={onActions}>
-      <Ellipsis aria-hidden className="size-5" />
-    </DialogTrigger>
+    <MoreButton label={actionsLabel} onOpen={onActions} />
   </li>
 );

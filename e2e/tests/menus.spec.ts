@@ -98,8 +98,8 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
 
-  const anyDay = page.getByRole('heading', { level: 3, name: 'Any day' });
-  const dayHeadings = page.getByRole('heading', { level: 3 });
+  const anyDay = page.getByRole('heading', { level: 2, name: 'Any day' });
+  const dayHeadings = page.getByRole('heading', { level: 2 });
   const [firstDay, lastDay] = periodDays[testInfo.project.name] ?? [];
   if (firstDay === undefined || lastDay === undefined) {
     throw new Error(`No days for the project ${testInfo.project.name}`);
@@ -116,18 +116,16 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(dishes.first());
   await activate(other.getByRole('button', { name: `${recipe} 3 portions` }));
   await other.getByRole('dialog').getByRole('radio', { name: lastDay }).press('Space');
-  await expect(page.getByRole('heading', { level: 3, includeHidden: true })).toHaveText([
-    lastDay,
-    'Any day',
-  ]);
+  await expect(
+    page.getByRole('main').getByRole('heading', { level: 2, includeHidden: true }),
+  ).toHaveText([lastDay, 'Any day']);
   await expect(modal).toBeVisible();
   await other.close();
 
   await chooseDay(firstDay);
-  await expect(page.getByRole('heading', { level: 3, includeHidden: true })).toHaveText([
-    firstDay,
-    lastDay,
-  ]);
+  await expect(
+    page.getByRole('main').getByRole('heading', { level: 2, includeHidden: true }),
+  ).toHaveText([firstDay, lastDay]);
   await expect(modal).toBeVisible();
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
@@ -146,7 +144,13 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await page.reload();
   await expect(dayHeadings).toHaveText([firstDay, lastDay]);
 
-  await activate(page.getByRole('link', { name: 'Change dates' }));
+  // The dates in its name change along the way.
+  const menuDots = page.getByRole('button', { name: /^More actions for / });
+  const changeDates = async (): Promise<void> => {
+    await activate(menuDots);
+    await activate(dialog.getByRole('link', { name: 'Change dates' }));
+  };
+  await changeDates();
   await expect(page.getByLabel('End date')).toHaveValue(period.end);
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
@@ -154,7 +158,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(dayHeadings).toHaveText([firstDay, 'Any day']);
   await expect(dishes).toHaveCount(2);
-  await activate(page.getByRole('link', { name: 'Change dates' }));
+  await changeDates();
   await page.getByLabel('End date').fill(period.end);
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
@@ -200,7 +204,9 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(dialog.getByRole('link', { name: 'Open menu' }));
   await expect(dishes).toHaveCount(2);
 
-  await activate(page.getByRole('button', { name: 'Delete menu' }));
+  await activate(menuDots);
+  await expectNoAccessibilityViolations(page);
+  await activate(dialog.getByRole('button', { name: 'Delete' }));
   const warning = page.getByRole('alertdialog');
   await expect(warning).toContainText('Its shopping list is deleted too');
   await expectNoAccessibilityViolations(page);

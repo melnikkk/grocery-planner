@@ -123,7 +123,33 @@ describe('a menu', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('This menu does not exist.');
     expect(screen.getByRole('heading', { name: 'Menu not found' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Delete menu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^More actions/ })).toBeNull();
+  });
+});
+
+describe('the header of a menu', () => {
+  it('opens the actions of the menu, the same as its row has', async () => {
+    await openMenu();
+    expect(screen.queryByRole('link', { name: 'Change dates' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+
+    const sheet = openActions();
+
+    const actions = sheet.getByText('Cancel').parentElement?.children ?? [];
+    expect(Array.from(actions, (action) => action.textContent)).toEqual([
+      'Open shopping list',
+      'Change dates',
+      'Delete',
+      'Cancel',
+    ]);
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('heads the days right below the dates', async () => {
+    await openMenu();
+
+    expect(screen.getAllByRole('heading').map((heading) => heading.tagName)).toEqual(['H1', 'H2']);
   });
 });
 
@@ -225,9 +251,14 @@ describe('adding a dish', () => {
   });
 });
 
+const openActions = () => {
+  click(`More actions for ${range}`);
+  return within(screen.getByRole('dialog', { name: range }));
+};
+
 const confirmDeletion = async () => {
   const router = await openMenu();
-  click('Delete menu');
+  fireEvent.click(openActions().getByRole('button', { name: 'Delete' }));
   const dialog = within(screen.getByRole('alertdialog'));
   expect(
     dialog.getByText('Its shopping list is deleted too, for everyone in the household.'),
@@ -269,7 +300,7 @@ describe('deleting a menu', () => {
 
 const editDates = async () => {
   const router = await openMenu();
-  fireEvent.click(screen.getByRole('link', { name: 'Change dates' }));
+  fireEvent.click(openActions().getByRole('link', { name: 'Change dates' }));
   await screen.findByLabelText('Start date');
   return router;
 };
