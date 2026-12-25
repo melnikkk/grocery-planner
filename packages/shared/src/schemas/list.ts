@@ -6,13 +6,19 @@ import { storeSchema } from './stores';
 
 const neededAmountSchema = z.number().positive().nullable();
 
-const storeGroupSchema = z.object({ kind: z.literal('store'), store: storeSchema });
-const freshGroupSchema = z.object({ kind: z.literal('fresh') });
-const anyGroupSchema = z.object({ kind: z.literal('any') });
+export const listGroupSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('store'), store: storeSchema }),
+  z.object({ kind: z.literal('fresh') }),
+  z.object({ kind: z.literal('any') }),
+]);
+
+export type ListGroup = z.infer<typeof listGroupSchema>;
 
 const lineFields = {
   id: z.uuid(),
   name: z.string().min(1),
+  group: listGroupSchema,
+  movedFrom: listGroupSchema.nullable(),
 };
 
 export const lineStatusSchema = z.enum(lineStatuses);
@@ -27,7 +33,6 @@ const menuLineSchema = z.object({
   need: z.object({ g: neededAmountSchema, ml: neededAmountSchema, pcs: neededAmountSchema }),
   customQuantity: quantitySchema.nullable(),
   status: lineStatusSchema,
-  group: z.discriminatedUnion('kind', [storeGroupSchema, freshGroupSchema, anyGroupSchema]),
 });
 
 const extraLineSchema = z.object({
@@ -35,7 +40,6 @@ const extraLineSchema = z.object({
   ...lineFields,
   quantity: quantitySchema.nullable(),
   status: lineStatusSchema.exclude(['at_home']),
-  group: z.discriminatedUnion('kind', [storeGroupSchema, anyGroupSchema]),
 });
 
 export const listLineSchema = z.discriminatedUnion('kind', [menuLineSchema, extraLineSchema]);
@@ -52,9 +56,18 @@ export const extraInputSchema = z.object({
 
 export type ExtraInput = z.output<typeof extraInputSchema>;
 
+const groupTargetSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('store'), storeId: z.uuid() }),
+  z.strictObject({ kind: z.literal('fresh') }),
+  z.strictObject({ kind: z.literal('any') }),
+]);
+
+export type GroupTarget = z.infer<typeof groupTargetSchema>;
+
 export const lineChangeSchema = z.union([
   z.strictObject({ status: lineStatusSchema }),
   z.strictObject({ quantity: quantitySchema.nullable() }),
+  z.strictObject({ group: groupTargetSchema }),
 ]);
 
 export type LineChange = z.infer<typeof lineChangeSchema>;

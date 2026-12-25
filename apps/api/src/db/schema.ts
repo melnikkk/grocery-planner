@@ -292,12 +292,18 @@ export const listItems = pgTable(
     status: lineStatus('status').default('open').notNull(),
     group: listGroup('group').notNull(),
     storeId: uuid('store_id').references(() => stores.id),
+    movedGroup: listGroup('moved_group'),
+    movedStoreId: uuid('moved_store_id').references(() => stores.id),
     ...timestamps,
   },
   (table) => [
     check(
       'list_items_store_group',
       sql`(${table.group} = 'store') = (${table.storeId} is not null)`,
+    ),
+    check(
+      'list_items_moved_store_group',
+      sql`(${table.movedGroup} is not distinct from 'store') = (${table.movedStoreId} is not null)`,
     ),
     check('list_items_name_not_blank', sql`btrim(${table.name}) <> ''`),
     check('list_items_custom_amount_positive', sql`${table.customAmount} > 0`),
@@ -313,6 +319,7 @@ export const listItems = pgTable(
     uniqueIndex('list_items_menu_product_unique').on(table.menuId, table.productId),
     index('list_items_product_id_idx').on(table.productId),
     index('list_items_store_id_idx').on(table.storeId),
+    index('list_items_moved_store_id_idx').on(table.movedStoreId),
   ],
 );
 

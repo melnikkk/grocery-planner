@@ -7,7 +7,8 @@ import {
   type MenuLine,
 } from '@grocery-planner/shared';
 import { cn } from '@/shared/ui/utils';
-import { isTaken } from '../status-changes';
+import { groupTitle } from '../group-lines';
+import { isTaken } from '../line-changes';
 
 const editedText = ({ need }: MenuLine): string => {
   const calculated = needText(need);
@@ -37,6 +38,11 @@ export const LineDetails = ({ line }: { line: ListLine }) => {
         <span className="text-sm text-muted-foreground">{editedText(line)}</span>
       )}
       {line.kind === 'extra' && <span className="text-sm text-muted-foreground">Extra</span>}
+      {line.movedFrom !== null && (
+        <span className="text-sm text-muted-foreground">
+          Moved from {groupTitle(line.movedFrom)}
+        </span>
+      )}
     </span>
   );
 };

@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import type { ExtraLine, MenuLine } from '@grocery-planner/shared';
+import { changeRequestOf, withLineChanges, type LineEdit, type TrackedEdit } from '../line-changes';
+
+const line: MenuLine = {
+  kind: 'menu',
+  id: 'milk',
+  name: 'Milk',
+  brandNote: null,
+  pack: null,
+  need: { g: null, ml: 750, pcs: null },
+  customQuantity: null,
+  status: 'open',
+  group: { kind: 'any' },
+  movedFrom: null,
+};
+
+const extra: ExtraLine = {
+  kind: 'extra',
+  id: 'napkins',
+  name: 'Napkins',
+  quantity: null,
+  status: 'open',
+  group: { kind: 'any' },
+  movedFrom: null,
+};
+
+const change = (status: MenuLine['status'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
+  lineId: line.id,
+  edit: { status },
+  outcome,
+});
+
+const market: MenuLine['group'] = { kind: 'store', store: { id: 'market', name: 'Market' } };
+
+const move = (group: MenuLine['group'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
+  lineId: line.id,
+  edit: { group },
+  outcome,
+});
+
+const shownOf = (saved: MenuLine, ...changes: Array<TrackedEdit>) => {
+  const { lines, unsaved } = withLineChanges([saved], changes);
+  return { shown: lines, unsaved: [...unsaved] };
+};
+
+describe('withLineChanges', () => {
+  it('shows the result of a pending change without altering the saved line', () => {
+    expect(shownOf(line, change('at_home', 'pending'))).toEqual({
+      shown: [{ ...line, status: 'at_home' }],
+      unsaved: [],
+    });
+    expect(line.status).toBe('open');
+  });
+
+  it('shows the saved line and what was not saved after a failure', () => {
+    expect(shownOf(line, change('at_home', 'failed'))).toEqual({
+      shown: [line],
+      unsaved: [['milk', [{ status: 'at_home' }]]],
+    });
+  });
+
+  it('lets a later change of a line replace an earlier one', () => {
+    const failed = change('at_home', 'failed');
+
+    expect(shownOf(line, failed, change('open', 'pending'))).toEqual({
+      shown: [line],
+      unsaved: [],
+    });
+    expect(shownOf(line, failed, change('at_home', 'settled'))).toEqual({
+      shown: [line],
+      unsaved: [],
+    });
+  });
+
+  it('does not report a failed change whose value the server has', () => {
+    const saved: MenuLine = { ...line, status: 'at_home' };
+
+    expect(shownOf(saved, change('at_home', 'failed'))).toEqual({ shown: [saved], unsaved: [] });
+    expect(shownOf(line, move({ kind: 'any' }, 'failed'))).toEqual({ shown: [line], unsaved: [] });
+  });
+
+  it('leaves other lines alone', () => {
+    const other: MenuLine = { ...line, id: 'eggs' };
+
+    const { lines } = withLineChanges([other, extra], [change('at_home', 'pending')]);
+
+    expect(lines).toEqual([other, extra]);
+  });
+
+  it('ticks an extra, which is never put at home', () => {
+    const shownExtra = (status: MenuLine['status']) =>
+      withLineChanges([extra], [{ lineId: extra.id, edit: { status }, outcome: 'pending' }]).lines;
+
+    expect(shownExtra('taken')).toEqual([{ ...extra, status: 'taken' }]);
+    expect(shownExtra('at_home')).toEqual([extra]);
+  });
+
+  it('shows a pending move as moved, and a move back as returned', () => {
+    const moved: MenuLine = { ...line, group: market, movedFrom: { kind: 'any' } };
+
+    expect(shownOf(line, move(market, 'pending')).shown).toEqual([moved]);
+    expect(shownOf(moved, move({ kind: 'any' }, 'pending')).shown).toEqual([line]);
+  });
+
+  it('keeps a tick and a move of one line apart', () => {
+    const ticked = change('taken', 'pending');
+    const failedMove = move(market, 'failed');
+
+    expect(shownOf(line, failedMove, ticked)).toEqual({
+      shown: [{ ...line, status: 'taken' }],
+      unsaved: [['milk', [{ group: market }]]],
+    });
+    expect(shownOf(line, change('taken', 'failed'), move(market, 'pending'))).toEqual({
+      shown: [{ ...line, group: market, movedFrom: { kind: 'any' } }],
+      unsaved: [['milk', [{ status: 'taken' }]]],
+    });
+  });
+
+  it('reports a refused move apart from the changes to retry', () => {
+    const { unsaved, refusedMoves } = withLineChanges(
+      [line],
+      [move(market, 'refused'), change('taken', 'failed')],
+    );
+
+    expect([...refusedMoves]).toEqual(['milk']);
+    expect([...unsaved]).toEqual([['milk', [{ status: 'taken' }]]]);
+  });
+
+  it('does not report a failed move of a line that is saved as taken, until it is open', () => {
+    const taken: MenuLine = { ...line, status: 'taken' };
+    const failedMove = move(market, 'failed');
+
+    expect(shownOf(taken, failedMove)).toEqual({ shown: [taken], unsaved: [] });
+    expect(shownOf(line, failedMove).unsaved).toEqual([['milk', [{ group: market }]]]);
+  });
+
+  it('reports a move before a status, so that a retry moves the line before taking it', () => {
+    const { unsaved } = shownOf(line, change('taken', 'failed'), move(market, 'failed'));
+
+    expect(unsaved).toEqual([['milk', [{ group: market }, { status: 'taken' }]]]);
+  });
+});
+
+describe('changeRequestOf', () => {
+  it('sends a move to a store by its ID, and anything else as it is', () => {
+    const edits: Array<LineEdit> = [{ group: market }, { group: { kind: 'fresh' } }];
+
+    expect(edits.map(changeRequestOf)).toEqual([
+      { group: { kind: 'store', storeId: 'market' } },
+      { group: { kind: 'fresh' } },
+    ]);
+    expect(changeRequestOf({ status: 'taken' })).toEqual({ status: 'taken' });
+  });
+});

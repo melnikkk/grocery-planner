@@ -7,7 +7,7 @@ import { buttonVariants } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { groupLines } from '../group-lines';
 import { useListWithChanges } from '../queries';
-import { isAtHome } from '../status-changes';
+import { isAtHome } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
 import { AddExtraDialog } from './add-extra-dialog';
 import { ExtraDialog } from './extra-dialog';
@@ -24,14 +24,15 @@ interface ShoppingListProps {
 }
 
 export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) => {
-  const { lines: shown, unsaved } = useListWithChanges(menuId);
+  const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
   const listRef = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
-  // The line as it was opened, so that a live update does not close its dialog.
   const [opened, setOpened] = useState<ListLine>();
   const { announce, liveRegion } = useAnnouncer();
   const { chosen, chips, visible } = useGroupFilter(shown);
   const atHome = visible.filter(isAtHome);
+  // A removed line stays as it was opened, so that a live update does not close its dialog.
+  const current = shown.find(({ id }) => id === opened?.id) ?? opened;
   const dialogProps = {
     menuId,
     fallbackFocusRef: listRef,
@@ -47,7 +48,8 @@ export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) 
       key={line.id}
       menuId={menuId}
       line={line}
-      unsavedStatus={unsaved.get(line.id)}
+      unsavedEdits={unsaved.get(line.id)}
+      isMoveRefused={refusedMoves.has(line.id)}
       fallbackFocusRef={listRef}
       announce={announce}
       onMore={() => {
@@ -93,8 +95,10 @@ export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) 
       {atHome.length > 0 && <ListSection title="Already at home">{atHome.map(toRow)}</ListSection>}
       {liveRegion}
       {adding && <AddExtraDialog stores={stores} {...dialogProps} />}
-      {opened?.kind === 'menu' && <MenuLineDialog line={opened} {...dialogProps} />}
-      {opened?.kind === 'extra' && <ExtraDialog line={opened} stores={stores} {...dialogProps} />}
+      {current?.kind === 'menu' && (
+        <MenuLineDialog line={current} stores={stores} {...dialogProps} />
+      )}
+      {current?.kind === 'extra' && <ExtraDialog line={current} stores={stores} {...dialogProps} />}
     </div>
   );
 };

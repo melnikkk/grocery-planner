@@ -1,18 +1,19 @@
-import type { LineStatus, ListLine } from '@grocery-planner/shared';
+import type { ListLine } from '@grocery-planner/shared';
 import { Ellipsis } from 'lucide-react';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { SaveRetry } from '@/shared/ui/save-retry';
-import { useChangeLineStatus } from '../queries';
-import { isAtHome } from '../status-changes';
+import { isAtHome, isTaken, type LineEdit } from '../line-changes';
+import { useChangeLine, useDismissMove } from '../queries';
 import { LineDetails } from './line-details';
 import { TickControl } from './tick-control';
 
 interface LineRowProps {
   menuId: string;
   line: ListLine;
-  unsavedStatus: LineStatus | undefined;
+  unsavedEdits: ReadonlyArray<LineEdit> | undefined;
+  isMoveRefused: boolean;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   announce: (message: string) => void;
   onMore: () => void;
@@ -21,16 +22,28 @@ interface LineRowProps {
 export const LineRow = ({
   menuId,
   line,
-  unsavedStatus,
+  unsavedEdits,
+  isMoveRefused,
   fallbackFocusRef,
   announce,
   onMore,
 }: LineRowProps) => {
-  const changeStatus = useChangeLineStatus(menuId, line.id);
+  const changeLine = useChangeLine(menuId, line.id);
+  const dismissMove = useDismissMove(menuId, line.id);
   const rowRef = useRef<HTMLLIElement>(null);
   const label = line.kind === 'extra' ? `${line.name} (extra)` : line.name;
   // A taken menu line has nothing to offer.
-  const hasActions = line.kind === 'extra' || line.status === 'open';
+  const hasActions = line.kind === 'extra' || !isTaken(line);
+  const moreActions = hasActions && (
+    <DialogTrigger
+      variant="ghost"
+      size="icon"
+      aria-label={`More actions for ${label}`}
+      onClick={onMore}
+    >
+      <Ellipsis aria-hidden className="size-5" />
+    </DialogTrigger>
+  );
 
   // A focused button leaves with its row, when the line moves to another section or goes.
   useLayoutEffect(() => {
@@ -54,7 +67,7 @@ export const LineRow = ({
               variant="outline"
               aria-label={`Put back ${label}`}
               onClick={() => {
-                changeStatus('open');
+                changeLine({ status: 'open' });
                 announce(`${line.name} is back on the list`);
               }}
             >
@@ -62,34 +75,38 @@ export const LineRow = ({
             </Button>
           </>
         ) : (
-          <>
-            <TickControl
-              line={line}
-              onTick={(taken) => {
-                changeStatus(taken ? 'taken' : 'open');
-              }}
-            />
-            {hasActions && (
-              <DialogTrigger
-                variant="ghost"
-                size="icon"
-                aria-label={`More actions for ${label}`}
-                onClick={onMore}
-              >
-                <Ellipsis aria-hidden className="size-5" />
-              </DialogTrigger>
-            )}
-          </>
+          <TickControl
+            line={line}
+            onTick={(taken) => {
+              changeLine({ status: taken ? 'taken' : 'open' });
+            }}
+          />
         )}
+        {moreActions}
       </div>
-      {unsavedStatus !== undefined && (
+      {unsavedEdits !== undefined && (
         <SaveRetry
           label={`Try again to save ${label}`}
           message={`${label} was not saved`}
           onRetry={() => {
-            changeStatus(unsavedStatus);
+            unsavedEdits.forEach(changeLine);
           }}
         />
+      )}
+      {isMoveRefused && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="min-w-0 break-words">
+            {label} was not moved, because the store was deleted
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`Dismiss the message about ${label}`}
+            onClick={dismissMove}
+          >
+            Dismiss
+          </Button>
+        </div>
       )}
     </li>
   );

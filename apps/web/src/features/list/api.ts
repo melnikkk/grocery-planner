@@ -1,14 +1,14 @@
 import {
   listLineSchema,
   type ExtraInput,
+  type LineChange,
   type ListLine,
-  type LineStatus,
   type Quantity,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { apiRequest } from '@/shared/api/client';
 
-const statusChangeTimeoutMs = 5_000;
+const lineChangeTimeoutMs = 5_000;
 
 const listPath = (menuId: string): string => `/menus/${encodeURIComponent(menuId)}/list`;
 
@@ -34,11 +34,12 @@ export const deleteExtra = (id: string): Promise<void> =>
 export const changeLineAmount = (id: string, quantity: Quantity | null): Promise<ListLine> =>
   apiRequest({ path: linePath(id), method: 'PATCH', body: { quantity }, schema: listLineSchema });
 
-export const changeLineStatus = (id: string, status: LineStatus): Promise<ListLine> =>
+// For the changes shown before they are saved, which must not stay unconfirmed for long.
+export const changeLine = (id: string, change: LineChange): Promise<ListLine> =>
   apiRequest({
     path: linePath(id),
     method: 'PATCH',
-    body: { status },
+    body: change,
     schema: listLineSchema,
-    timeoutMs: statusChangeTimeoutMs,
+    timeoutMs: lineChangeTimeoutMs,
   });

@@ -12,6 +12,7 @@ import type { Transaction } from '../../db/client';
 import { listItems } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
 import { assertOwnMenu, selectLines } from './lines';
+import { endReturnedMoves, moveColumns, noMove } from './moves';
 
 const ownLine = (householdId: string, lineId: string) =>
   and(eq(listItems.id, lineId), eq(listItems.householdId, householdId));
@@ -45,6 +46,7 @@ const findOwnRow = async (transaction: Transaction, householdId: string, lineId:
       menuId: listItems.menuId,
       productId: listItems.productId,
       status: listItems.status,
+      storeId: listItems.storeId,
     })
     .from(listItems)
     .where(ownLine(householdId, lineId));
@@ -89,11 +91,13 @@ export const updateExtra = (
   input: ExtraInput,
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    const { menuId } = await findOwnExtra(transaction, householdId, lineId);
+    const { menuId, storeId } = await findOwnExtra(transaction, householdId, lineId);
     await assertOwnStore(transaction, householdId, input.storeId);
+    // The form shows the extra's own store, so only choosing another one ends a move.
+    const ended = input.storeId === storeId ? {} : noMove;
     await transaction
       .update(listItems)
-      .set(extraColumns(input))
+      .set({ ...extraColumns(input), ...ended })
       .where(ownLine(householdId, lineId));
     afterCommit.publish({ topic: 'list', menuId });
     return findLine(transaction, householdId, lineId);
@@ -110,6 +114,29 @@ export const deleteExtra = (
     afterCommit.publish({ topic: 'list', menuId });
   });
 
+type FoundRow = Awaited<ReturnType<typeof findOwnRow>>;
+
+const assertAllowed = ({ productId, status }: FoundRow, change: LineChange): void => {
+  const onlyForMenuLines =
+    'quantity' in change || ('status' in change && change.status === 'at_home');
+  if (productId === null && onlyForMenuLines) {
+    throw new DomainError('conflict', 'NOT_A_MENU_LINE', 'This line is an extra');
+  }
+  if ('quantity' in change && status !== 'open') {
+    throw new DomainError('conflict', 'LINE_NOT_OPEN', 'Untick or put back this line first');
+  }
+  if ('group' in change && status === 'taken') {
+    throw new DomainError('conflict', 'LINE_TAKEN', 'Untick this line first');
+  }
+};
+
+const changedColumns = (change: LineChange) => {
+  if ('quantity' in change) {
+    return customColumns(change.quantity);
+  }
+  return 'group' in change ? moveColumns(change.group) : change;
+};
+
 export const changeLine = (
   dependencies: ChangeDependencies,
   householdId: string,
@@ -118,16 +145,17 @@ export const changeLine = (
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const row = await findOwnRow(transaction, householdId, lineId);
-    if (row.productId === null && ('quantity' in change || change.status === 'at_home')) {
-      throw new DomainError('conflict', 'NOT_A_MENU_LINE', 'This line is an extra');
-    }
-    if ('quantity' in change && row.status !== 'open') {
-      throw new DomainError('conflict', 'LINE_NOT_OPEN', 'Untick or put back this line first');
+    assertAllowed(row, change);
+    if ('group' in change && change.group.kind === 'store') {
+      await assertOwnStore(transaction, householdId, change.group.storeId);
     }
     await transaction
       .update(listItems)
-      .set('quantity' in change ? customColumns(change.quantity) : change)
+      .set(changedColumns(change))
       .where(ownLine(householdId, lineId));
+    if ('group' in change) {
+      await endReturnedMoves(transaction, ownLine(householdId, lineId));
+    }
     afterCommit.publish({ topic: 'list', menuId: row.menuId });
     return findLine(transaction, householdId, lineId);
   });

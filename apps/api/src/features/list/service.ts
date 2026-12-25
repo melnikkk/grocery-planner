@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   listPlacementOf,
@@ -18,6 +18,7 @@ import {
 } from '../../db/schema';
 import { inSequence } from '../../platform/in-sequence';
 import { assertOwnMenu, selectLines } from './lines';
+import { endReturnedMoves, moveColumns } from './moves';
 
 // One statement takes at most 65,535 parameters.
 const linesPerInsert = 1000;
@@ -167,6 +168,10 @@ export const recalculateLists = async (
         notInArray(listItems.id, keptIds),
       ),
     );
+  await endReturnedMoves(
+    transaction,
+    and(inArray(listItems.menuId, [...menuIds]), eq(listItems.householdId, householdId)),
+  );
   announceLists(afterCommit, menuIds);
 };
 
@@ -192,7 +197,7 @@ export const recalculateListsWithRecipe = async (
 const menusWithLines = async (
   transaction: Transaction,
   householdId: string,
-  condition: SQL,
+  condition: SQL | undefined,
 ): Promise<Array<string>> => {
   const lines = await transaction
     .selectDistinct({ menuId: listItems.menuId })
@@ -219,7 +224,7 @@ export const announceListsWithStore = async (
   householdId: string,
   storeId: string,
 ): Promise<void> => {
-  const condition = eq(listItems.storeId, storeId);
+  const condition = or(eq(listItems.storeId, storeId), eq(listItems.movedStoreId, storeId));
   announceLists(afterCommit, await menusWithLines(transaction, householdId, condition));
 };
 
@@ -229,10 +234,18 @@ export const moveStoreLinesToAny = async (
   householdId: string,
   storeId: string,
 ): Promise<void> => {
-  const moved = await transaction
+  const ofHousehold = eq(listItems.householdId, householdId);
+  const movedThere = await transaction
+    .update(listItems)
+    .set(moveColumns({ kind: 'any' }))
+    .where(and(eq(listItems.movedStoreId, storeId), ofHousehold))
+    .returning({ menuId: listItems.menuId });
+  const normallyThere = await transaction
     .update(listItems)
     .set({ group: 'any', storeId: null })
-    .where(and(eq(listItems.storeId, storeId), eq(listItems.householdId, householdId)))
+    .where(and(eq(listItems.storeId, storeId), ofHousehold))
     .returning({ menuId: listItems.menuId });
-  announceLists(afterCommit, [...new Set(moved.map(({ menuId }) => menuId))]);
+  await endReturnedMoves(transaction, ofHousehold);
+  const changed = [...movedThere, ...normallyThere].map(({ menuId }) => menuId);
+  announceLists(afterCommit, [...new Set(changed)]);
 };

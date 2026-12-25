@@ -126,10 +126,10 @@ describe('GET /api/menus/:id/list', () => {
 
     const lines = await listOf(menuId);
 
-    const unchanged = { kind: 'menu', customQuantity: null, status: 'open' };
+    const unchanged = { kind: 'menu', customQuantity: null, status: 'open', movedFrom: null };
     expect(
-      lines.map(({ id: _id, kind, customQuantity, status, ...line }) => {
-        expect({ kind, customQuantity, status }).toEqual(unchanged);
+      lines.map(({ id: _id, kind, customQuantity, status, movedFrom, ...line }) => {
+        expect({ kind, customQuantity, status, movedFrom }).toEqual(unchanged);
         return line;
       }),
     ).toEqual([

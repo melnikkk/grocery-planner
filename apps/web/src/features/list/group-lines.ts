@@ -1,5 +1,5 @@
-import type { ListLine } from '@grocery-planner/shared';
-import { isTaken } from './status-changes';
+import { groupKeyOf, type ListLine } from '@grocery-planner/shared';
+import { isTaken } from './line-changes';
 
 type Kind = ListLine['group']['kind'];
 
@@ -11,10 +11,7 @@ export interface LineGroup {
   taken: number;
 }
 
-const groupKeyOf = (group: ListLine['group']): string =>
-  group.kind === 'store' ? group.store.id : group.kind;
-
-const titleOf = (group: ListLine['group']): string => {
+export const groupTitle = (group: ListLine['group']): string => {
   if (group.kind === 'store') {
     return group.store.name;
   }
@@ -24,7 +21,7 @@ const titleOf = (group: ListLine['group']): string => {
 const emptyGroup = (group: ListLine['group']): LineGroup => ({
   key: groupKeyOf(group),
   kind: group.kind,
-  title: titleOf(group),
+  title: groupTitle(group),
   lines: [],
   taken: 0,
 });

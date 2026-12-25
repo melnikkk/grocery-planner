@@ -1,29 +1,28 @@
-import type { ExtraInput, ListLine, LineStatus, Quantity } from '@grocery-planner/shared';
+import type { ExtraInput, ListLine, Quantity } from '@grocery-planner/shared';
 import {
   useMutation,
   useMutationState,
   useQuery,
   useQueryClient,
+  type MutationCache,
   type MutationState,
 } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { ApiClientError } from '@/shared/api/api-client-error';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
 import { queryKeys } from '@/shared/api/query-keys';
 import { useChange, useChangeOptions } from '@/shared/api/use-change';
+import { addExtra, changeLine, changeLineAmount, deleteExtra, fetchList, updateExtra } from './api';
 import {
-  addExtra,
-  changeLineAmount,
-  changeLineStatus,
-  deleteExtra,
-  fetchList,
-  updateExtra,
-} from './api';
-import {
-  statusChangeSchema,
-  withStatusChanges,
-  type SentStatusChange,
-  type StatusChange,
-} from './status-changes';
+  aspectOf,
+  changeRequestOf,
+  hasEdit,
+  sentEditSchema,
+  withLineChanges,
+  type LineEdit,
+  type SentEdit,
+  type TrackedEdit,
+} from './line-changes';
 
 export const useList = (menuId: string) =>
   useQuery({
@@ -54,32 +53,46 @@ export const useChangeLineAmount = (menuId: string, lineId: string) =>
     scope: lineScope(lineId),
   });
 
-const statusMutationKey = (menuId: string) => ['line-status', menuId] as const;
+const editsMutationKey = (menuId: string) => ['line-changes', menuId] as const;
 
-const lineStatusMutationKey = (menuId: string, lineId: string) =>
-  [...statusMutationKey(menuId), lineId] as const;
+const lineEditsMutationKey = (menuId: string, lineId: string) =>
+  [...editsMutationKey(menuId), lineId] as const;
 
-export const useChangeLineStatus = (menuId: string, lineId: string) => {
+const removeFinished = (
+  cache: MutationCache,
+  mutationKey: ReadonlyArray<string>,
+  isObsolete: (sent: SentEdit) => boolean,
+): void => {
+  for (const mutation of cache.findAll({ mutationKey })) {
+    const sent = sentEditSchema.safeParse(mutation.state.variables);
+    if (mutation.state.status !== 'pending' && sent.success && isObsolete(sent.data)) {
+      cache.remove(mutation);
+    }
+  }
+};
+
+// For the changes that are shown at once: ticks, marks and moves.
+export const useChangeLine = (menuId: string, lineId: string) => {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.list(menuId);
-  const mutationKey = lineStatusMutationKey(menuId, lineId);
+  const mutationKey = lineEditsMutationKey(menuId, lineId);
+  // The latest change replaces the finished ones of its sort, so that none of them comes back.
+  const removeReplaced = ({ edit }: SentEdit): void => {
+    removeFinished(
+      queryClient.getMutationCache(),
+      mutationKey,
+      (earlier) => aspectOf(earlier.edit) === aspectOf(edit),
+    );
+  };
   const { mutate } = useMutation({
     mutationKey,
-    mutationFn: (change: StatusChange) => changeLineStatus(change.lineId, change.status),
+    mutationFn: (sent: SentEdit) => changeLine(sent.lineId, changeRequestOf(sent.edit)),
     scope: lineScope(lineId),
     // A failure stays shown however long the list is left.
     gcTime: Infinity,
-    // The new change replaces the finished ones, which would otherwise pile up.
-    onMutate: () => {
-      const cache = queryClient.getMutationCache();
-      for (const change of cache.findAll({ mutationKey })) {
-        if (change.state.status !== 'pending') {
-          cache.remove(change);
-        }
-      }
-    },
+    onMutate: removeReplaced,
     onSuccess: async (saved) => {
-      // An older answer on its way would bring the previous status back.
+      // An older answer on its way would bring the previous line back.
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<Array<ListLine>>(queryKey, (lines) =>
         lines?.map((line) => (line.id === saved.id ? saved : line)),
@@ -88,31 +101,59 @@ export const useChangeLineStatus = (menuId: string, lineId: string) => {
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey });
+      // A refused store means that the stores shown are out of date.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.topic('stores') });
+    },
+    // An earlier change can have finished while this one was waiting for it.
+    onSettled: (_saved, _error, sent) => {
+      removeReplaced(sent);
     },
   });
-  return (status: LineStatus): void => {
-    mutate({ lineId, status });
+  return (edit: LineEdit): void => {
+    mutate({ lineId, edit });
+  };
+};
+
+export const useDismissMove = (menuId: string, lineId: string) => {
+  const cache = useQueryClient().getMutationCache();
+  return (): void => {
+    removeFinished(cache, lineEditsMutationKey(menuId, lineId), ({ edit }) => 'group' in edit);
   };
 };
 
 // A line that is gone cannot be changed again, and the refetched list shows that.
-const outcomeOf = ({ status, error }: MutationState): SentStatusChange['outcome'] => {
+const outcomeOf = ({ status, error }: MutationState): TrackedEdit['outcome'] => {
   if (status === 'pending') {
     return 'pending';
   }
-  const gone = error instanceof ApiClientError && error.status === 404;
-  return status === 'error' && !gone ? 'failed' : 'settled';
+  if (status !== 'error') {
+    return 'settled';
+  }
+  if (error instanceof ApiClientError && error.status === 404) {
+    return 'settled';
+  }
+  return error instanceof ApiClientError && error.code === 'STORE_NOT_FOUND' ? 'refused' : 'failed';
 };
 
 // Reads the lines itself, so that a render never pairs a settled change with older lines.
 export const useListWithChanges = (menuId: string) => {
-  const { data: lines = [] } = useList(menuId);
+  const cache = useQueryClient().getMutationCache();
+  const { data: lines } = useList(menuId);
   const changes = useMutationState({
-    filters: { mutationKey: statusMutationKey(menuId) },
-    select: ({ state }): Array<SentStatusChange> => {
-      const change = statusChangeSchema.safeParse(state.variables);
-      return change.success ? [{ ...change.data, outcome: outcomeOf(state) }] : [];
+    filters: { mutationKey: editsMutationKey(menuId) },
+    select: ({ state }): Array<TrackedEdit> => {
+      const sent = sentEditSchema.safeParse(state.variables);
+      return sent.success ? [{ ...sent.data, outcome: outcomeOf(state) }] : [];
     },
   });
-  return withStatusChanges(lines, changes.flat());
+
+  // A change that was saved after all is done with. Otherwise it would come back as not saved
+  // when someone else changes the line, and a retry would undo that.
+  useEffect(() => {
+    removeFinished(cache, editsMutationKey(menuId), ({ lineId, edit }) =>
+      (lines ?? []).some((line) => line.id === lineId && hasEdit(line, edit)),
+    );
+  }, [cache, menuId, lines, changes]);
+
+  return withLineChanges(lines ?? [], changes.flat());
 };

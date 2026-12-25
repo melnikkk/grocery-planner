@@ -1,11 +1,11 @@
 import type { Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Dialog } from '@/shared/ui/dialog';
-import { QueryContent } from '@/shared/ui/query-content';
 import { emptyExtra } from '../extra-form-values';
 import { useAddExtra } from '../queries';
 import { ExtraForm } from './extra-form';
 import type { LineDialogProps } from './line-dialog-props';
+import { StoresContent } from './stores-content';
 
 export const AddExtraDialog = ({
   menuId,
@@ -23,7 +23,7 @@ export const AddExtraDialog = ({
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onClose}
     >
-      <QueryContent query={stores} name="stores">
+      <StoresContent stores={stores} onCancel={onClose}>
         {(loaded) => (
           <ExtraForm
             initialValues={emptyExtra}
@@ -36,7 +36,7 @@ export const AddExtraDialog = ({
             onCancel={onClose}
           />
         )}
-      </QueryContent>
+      </StoresContent>
     </Dialog>
   );
 };

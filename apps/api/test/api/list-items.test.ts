@@ -125,6 +125,7 @@ describe('POST /api/menus/:id/list/items', () => {
       quantity: null,
       status: 'open',
       group: { kind: 'any' },
+      movedFrom: null,
     });
     expect(await linesOf(ana, menuId)).toContainEqual(line);
     expect(await productsOf(ana)).toEqual(before);
@@ -211,6 +212,7 @@ describe('PUT /api/list-items/:id', () => {
       quantity: null,
       status: 'open',
       group: { kind: 'store', store },
+      movedFrom: null,
     });
     expect(await linesOf(ana, menuId)).toContainEqual(response.body);
     expect(listFrames(frames)).toHaveLength(1);

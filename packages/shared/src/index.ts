@@ -26,14 +26,18 @@ export { suggestedQuantity } from './domain/suggested-quantity';
 export { lineStatuses } from './domain/line-status';
 export { amountText, needText } from './domain/amount-text';
 export { listGroups, listPlacementOf } from './domain/list-placement';
+export { groupKeyOf, normalGroupOf, placedLine } from './domain/line-group';
 export {
   extraInputSchema,
   lineChangeSchema,
+  listGroupSchema,
   listLineSchema,
   lineStatusSchema,
   type ExtraInput,
   type ExtraLine,
+  type GroupTarget,
   type LineChange,
+  type ListGroup,
   type ListLine,
   type MenuLine,
   type LineStatus,

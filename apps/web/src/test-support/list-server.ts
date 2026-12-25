@@ -1,6 +1,15 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { ListLine, ListedStore, MenuLine } from '@grocery-planner/shared';
+import {
+  normalGroupOf,
+  placedLine,
+  type GroupTarget,
+  type LineChange,
+  type ListGroup,
+  type ListLine,
+  type ListedStore,
+  type MenuLine,
+} from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
 import { menu } from './shopping-list';
 
@@ -9,6 +18,14 @@ export const market: ListedStore = {
   name: 'Store A',
   productCount: 0,
 };
+
+export const discounter: ListedStore = {
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'Store B',
+  productCount: 0,
+};
+
+const stores = [market, discounter];
 
 export const listPath = `/api/menus/${menu.id}/list`;
 
@@ -44,7 +61,7 @@ export const serveList = (lines: Array<ListLine>): void => {
       return listServer.answerWrite(write, init.signal ?? new AbortController().signal);
     }
     if (path === '/api/stores') {
-      return json(200, [market]);
+      return json(200, stores);
     }
     if (path === listPath) {
       return json(200, listServer.lines);
@@ -60,11 +77,16 @@ export const save = (line: ListLine): Response => {
   return json(200, line);
 };
 
-export const saveStatus = (write: Write): Response => {
+const writtenLine = (write: Write): ListLine => {
   const line = listServer.lines.find(({ id }) => write.request.endsWith(id));
   if (line === undefined) {
     throw new Error(`No line for ${write.request}`);
   }
+  return line;
+};
+
+export const saveStatus = (write: Write): Response => {
+  const line = writtenLine(write);
   const { status }: { status: MenuLine['status'] } = Object(write.body);
   if (line.kind === 'menu') {
     return save({ ...line, status });
@@ -73,6 +95,30 @@ export const saveStatus = (write: Write): Response => {
     throw new Error('An extra cannot be at home');
   }
   return save({ ...line, status });
+};
+
+const savedGroup = (target: GroupTarget): ListGroup => {
+  if (target.kind !== 'store') {
+    return target;
+  }
+  const store = stores.find(({ id }) => id === target.storeId);
+  if (store === undefined) {
+    throw new Error(`No store ${target.storeId}`);
+  }
+  return { kind: 'store', store: { id: store.id, name: store.name } };
+};
+
+// Saves a move or a status, whichever was written.
+export const saveChange = (write: Write): Response => {
+  const change: LineChange = Object(write.body);
+  if (!('group' in change)) {
+    return saveStatus(write);
+  }
+  const line = writtenLine(write);
+  if (line.status === 'taken') {
+    return apiError(409, 'LINE_TAKEN');
+  }
+  return save({ ...line, ...placedLine(normalGroupOf(line), savedGroup(change.group)) });
 };
 
 export const holdWrites = () => {

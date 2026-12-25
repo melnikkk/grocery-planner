@@ -4,42 +4,42 @@ import { useState } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
-import { QueryContent } from '@/shared/ui/query-content';
 import { toExtraFormValues } from '../extra-form-values';
 import { useDeleteExtra, useUpdateExtra } from '../queries';
+import { isTaken } from '../line-changes';
 import { deleteFailureMessages } from '../save-failure-messages';
 import { ExtraForm } from './extra-form';
 import type { LineDialogProps } from './line-dialog-props';
+import { MoveButton } from './move-button';
+import { MoveOptions } from './move-options';
 import { SheetActions } from './sheet-actions';
+import { StoresContent } from './stores-content';
 
 interface ExtraDialogProps extends LineDialogProps {
   line: ExtraLine;
   stores: UseQueryResult<ReadonlyArray<Store>>;
 }
 
-export const ExtraDialog = ({
-  menuId,
-  line,
-  stores,
-  fallbackFocusRef,
-  announce,
-  onClose,
-}: ExtraDialogProps) => {
+export const ExtraDialog = (props: ExtraDialogProps) => {
+  const { menuId, line, stores, fallbackFocusRef, announce, onClose } = props;
   const update = useUpdateExtra(menuId);
   const deletion = useDeleteExtra(menuId);
-  const [editing, setEditing] = useState(false);
+  const [view, setView] = useState<'actions' | 'edit' | 'move'>('actions');
   const busy = update.isPending || deletion.isPending;
+  // A line that has been taken in the meantime can no longer be moved.
+  const shownView = view === 'move' && isTaken(line) ? 'actions' : view;
+  const titles = { actions: line.name, edit: `Edit ${line.name}`, move: `Move ${line.name}` };
 
   return (
     <Dialog
-      title={editing ? `Edit ${line.name}` : line.name}
+      title={titles[shownView]}
       placement="bottom"
       busy={busy}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onClose}
     >
-      {editing ? (
-        <QueryContent query={stores} name="stores">
+      {shownView === 'edit' && (
+        <StoresContent stores={stores} onCancel={onClose}>
           {(loaded) => (
             <ExtraForm
               initialValues={toExtraFormValues(line)}
@@ -52,19 +52,28 @@ export const ExtraDialog = ({
               onCancel={onClose}
             />
           )}
-        </QueryContent>
-      ) : (
+        </StoresContent>
+      )}
+      {shownView === 'move' && <MoveOptions {...props} />}
+      {shownView === 'actions' && (
         <SheetActions busy={busy} onCancel={onClose}>
           <Button
             type="button"
             variant="outline"
             disabled={busy}
             onClick={() => {
-              setEditing(true);
+              setView('edit');
             }}
           >
             Edit
           </Button>
+          {!isTaken(line) && (
+            <MoveButton
+              onClick={() => {
+                setView('move');
+              }}
+            />
+          )}
           <Button
             type="button"
             variant="destructive"
