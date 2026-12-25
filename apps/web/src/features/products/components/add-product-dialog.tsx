@@ -15,6 +15,7 @@ export const AddProductDialog = ({
   return (
     <Dialog
       title="Add a product"
+      placement="bottom"
       busy={isPending}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onCancel}

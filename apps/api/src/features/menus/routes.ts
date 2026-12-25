@@ -59,8 +59,8 @@ const addDishHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(menuParamsSchema, req.params);
-    const { recipeId } = validate(dishInputSchema, req.body);
-    res.status(201).json(await addDish(dependencies, accessOf(res).householdId, id, recipeId));
+    const input = validate(dishInputSchema, req.body);
+    res.status(201).json(await addDish(dependencies, accessOf(res).householdId, id, input));
   };
 
 const changeDishHandler =

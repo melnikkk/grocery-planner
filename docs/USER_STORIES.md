@@ -19,7 +19,7 @@ Status: draft v0.3, 2026-12-22. Based on `PRODUCT.md` v1.1.
 - **Phone first:** every screen is fully usable on a phone.
 - **Simple forms:** only fields marked required block saving. Optional fields never do.
 - **Failed saves are visible:** if a change is not saved, the user is told and what they typed is kept.
-- **Deleting asks first:** deleting a store, product, recipe, menu or regular item needs confirmation.
+- **Deleting asks first:** deleting a store, product, recipe, menu or regular item, and removing a member, needs confirmation. Removing a dish from a menu does not ask, but can be undone while its recipe exists.
 - **Empty screens help:** an empty screen says what belongs there and offers the action to add it.
 
 ## Overview
@@ -296,7 +296,7 @@ As a household member, I want the list to follow changes to the menu, so that I 
 | Already at home     | 500 g at home              | 800 g          | 500 g stays at home; new line for 300 g    |
 | Not taken           | 500 g                      | nothing        | Line disappears                            |
 
-**Not included:** a history of changes, undoing a menu change.
+**Not included:** a history of changes, undoing a menu change other than removing a dish.
 
 **Milestone 1 check:** two people on two phones plan a menu, open its list, add extras, and complete a real trip to two stores using only the app.
 

@@ -6,6 +6,7 @@ import { useRemoveMember } from '../queries';
 interface RemoveMemberDialogProps {
   member: Member;
   isYou: boolean;
+  householdName: string;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onRemoved: () => void;
   onCancel: () => void;
@@ -14,22 +15,35 @@ interface RemoveMemberDialogProps {
 export const RemoveMemberDialog = ({
   member,
   isYou,
+  householdName,
   fallbackFocusRef,
   onRemoved,
   onCancel,
 }: RemoveMemberDialogProps) => {
   const { mutateAsync } = useRemoveMember();
 
+  const wording = isYou
+    ? {
+        title: `Leave ${householdName}?`,
+        description:
+          'You will be signed out and no longer see its menus, recipes or lists. Another member can add you again later.',
+        confirmLabel: 'Leave',
+        failure: 'You have not left. Check your connection and try again.',
+      }
+    : {
+        title: `Remove ${member.displayName}?`,
+        description:
+          'They will lose access to this household at once. You can add them again later.',
+        confirmLabel: 'Remove',
+        failure: 'Not removed. Check your connection and try again.',
+      };
+
   return (
     <ConfirmDialog
-      title={isYou ? 'Remove yourself?' : `Remove ${member.displayName}?`}
-      description={
-        isYou
-          ? 'You will be signed out and lose access to this household. Another member can add you again.'
-          : 'They will lose access to this household at once. You can add them again later.'
-      }
-      confirmLabel="Remove"
-      failureMessage={() => 'Not removed. Check your connection and try again.'}
+      title={wording.title}
+      description={wording.description}
+      confirmLabel={wording.confirmLabel}
+      failureMessage={() => wording.failure}
       fallbackFocusRef={fallbackFocusRef}
       action={() => mutateAsync(member.id)}
       onDone={onRemoved}

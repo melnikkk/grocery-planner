@@ -1,5 +1,12 @@
 import { and, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
-import type { DishChange, Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
+import type {
+  DishChange,
+  DishInput,
+  Menu,
+  MenuDish,
+  MenuInput,
+  MenuSummary,
+} from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { menuCurrent, menuEnded } from '../../db/menu-dates';
@@ -181,18 +188,28 @@ const findDish = async (
   return dish;
 };
 
+// The database cannot check this, because the dates belong to the menu.
+const assertDayInMenu = ({ startDate, endDate }: MenuSummary, day: string): void => {
+  if (day < startDate || day > endDate) {
+    throw new DomainError('conflict', 'DAY_OUTSIDE_MENU', 'This day is not in the menu');
+  }
+};
+
 export const addDish = (
   dependencies: ChangeDependencies,
   householdId: string,
   menuId: string,
-  recipeId: string,
+  { recipeId, portions, day = null }: DishInput,
 ): Promise<MenuDish> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    await findSummary(transaction, householdId, menuId);
-    const portions = await ownRecipePortions(transaction, householdId, recipeId);
+    const menu = await findSummary(transaction, householdId, menuId);
+    if (day !== null) {
+      assertDayInMenu(menu, day);
+    }
+    const recipePortions = await ownRecipePortions(transaction, householdId, recipeId);
     const [dish] = await transaction
       .insert(menuDishes)
-      .values({ menuId, recipeId, portions })
+      .values({ menuId, recipeId, portions: portions ?? recipePortions, day })
       .returning({ id: menuDishes.id });
     if (dish === undefined) {
       throw new Error('Dish insert returned no row');
@@ -201,13 +218,6 @@ export const addDish = (
     afterCommit.publish({ topic: 'menus' });
     return findDish(transaction, householdId, menuId, dish.id);
   });
-
-// The database cannot check this, because the dates belong to the menu.
-const assertDayInMenu = ({ startDate, endDate }: MenuSummary, day: string): void => {
-  if (day < startDate || day > endDate) {
-    throw new DomainError('conflict', 'DAY_OUTSIDE_MENU', 'This day is not in the menu');
-  }
-};
 
 export const changeDish = (
   dependencies: ChangeDependencies,

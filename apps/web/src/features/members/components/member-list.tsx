@@ -1,7 +1,8 @@
 import type { MeResponse, Member } from '@grocery-planner/shared';
-import { X } from 'lucide-react';
 import { useState, type RefObject } from 'react';
-import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { OpenRow } from '@/shared/ui/open-row';
+import { MemberSheet } from './member-sheet';
+import { MemberSummary } from './member-summary';
 import { RemoveMemberDialog } from './remove-member-dialog';
 
 interface MemberListProps {
@@ -11,13 +12,13 @@ interface MemberListProps {
 }
 
 export const MemberList = ({ me, headingRef, onRemoved }: MemberListProps) => {
-  const [selectedId, setSelectedId] = useState<string | undefined>();
+  const [open, setOpen] = useState<{ kind: 'sheet' | 'remove'; id: string }>();
 
-  const selected = me.members.find((member) => member.id === selectedId);
+  const selected = me.members.find((member) => member.id === open?.id);
   const canRemove = me.members.length > 1;
   const isYou = (member: Member): boolean => member.email === me.user.email;
-  const deselect = (): void => {
-    setSelectedId(undefined);
+  const close = (): void => {
+    setOpen(undefined);
   };
 
   return (
@@ -26,46 +27,49 @@ export const MemberList = ({ me, headingRef, onRemoved }: MemberListProps) => {
         People
       </h2>
       <ul className="divide-y border-y">
-        {me.members.map((member) => (
-          <li key={member.id} className="flex min-h-16 items-center justify-between gap-3 py-2">
-            <div className="min-w-0">
-              <p className="font-medium break-words">
-                {member.displayName}
-                {isYou(member) && ' (you)'}
-              </p>
-              {member.displayName !== member.email && (
-                <p className="text-sm break-words text-muted-foreground">{member.email}</p>
-              )}
-            </div>
-            {canRemove && (
-              <DialogTrigger
-                variant="ghost"
-                size="icon"
-                aria-label={`Remove ${member.displayName}`}
-                onClick={() => {
-                  setSelectedId(member.id);
-                }}
-              >
-                <X aria-hidden className="size-5" />
-              </DialogTrigger>
-            )}
-          </li>
-        ))}
+        {me.members.map((member) =>
+          canRemove ? (
+            <OpenRow
+              key={member.id}
+              onOpen={() => {
+                setOpen({ kind: 'sheet', id: member.id });
+              }}
+            >
+              <MemberSummary member={member} isYou={isYou(member)} />
+            </OpenRow>
+          ) : (
+            <li key={member.id} className="min-h-16 py-2 break-words">
+              <MemberSummary member={member} isYou={isYou(member)} />
+            </li>
+          ),
+        )}
       </ul>
       {!canRemove && (
         <p className="text-sm text-muted-foreground">The last member cannot be removed.</p>
       )}
-      {selected !== undefined && (
+      {open?.kind === 'sheet' && selected !== undefined && (
+        <MemberSheet
+          member={selected}
+          isYou={isYou(selected)}
+          fallbackFocusRef={headingRef}
+          onRemove={() => {
+            setOpen({ kind: 'remove', id: selected.id });
+          }}
+          onCancel={close}
+        />
+      )}
+      {open?.kind === 'remove' && selected !== undefined && (
         <RemoveMemberDialog
           key={selected.id}
           member={selected}
           isYou={isYou(selected)}
+          householdName={me.household.name}
           fallbackFocusRef={headingRef}
           onRemoved={() => {
-            deselect();
+            close();
             onRemoved(selected);
           }}
-          onCancel={deselect}
+          onCancel={close}
         />
       )}
     </>

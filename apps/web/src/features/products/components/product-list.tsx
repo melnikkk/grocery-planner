@@ -1,30 +1,24 @@
 import type { Product, Store } from '@grocery-planner/shared';
-import { ListRow } from '@/shared/ui/list-row';
+import { OpenRow } from '@/shared/ui/open-row';
 import { ProductSummary } from './product-summary';
 
 interface ProductListProps {
   products: ReadonlyArray<Product>;
   stores: ReadonlyArray<Store>;
-  onEdit: (product: Product) => void;
-  onDelete: (product: Product) => void;
+  onOpen: (product: Product) => void;
 }
 
-export const ProductList = ({ products, stores, onEdit, onDelete }: ProductListProps) => (
+export const ProductList = ({ products, stores, onOpen }: ProductListProps) => (
   <ul className="divide-y border-y empty:hidden">
     {products.map((product) => (
-      <ListRow
+      <OpenRow
         key={product.id}
-        editLabel={`Edit ${product.name}`}
-        onEdit={() => {
-          onEdit(product);
-        }}
-        deleteLabel={`Delete ${product.name}`}
-        onDelete={() => {
-          onDelete(product);
+        onOpen={() => {
+          onOpen(product);
         }}
       >
         <ProductSummary product={product} stores={stores} />
-      </ListRow>
+      </OpenRow>
     ))}
   </ul>
 );

@@ -12,15 +12,16 @@ interface DishRowProps {
   dish: MenuDish;
   days: ReadonlyArray<string>;
   fallbackFocusRef: RefObject<HTMLButtonElement | null>;
+  onRemoved: (dish: MenuDish) => void;
 }
 
-export const DishRow = ({ menuId, dish, days, fallbackFocusRef }: DishRowProps) => {
+export const DishRow = ({ menuId, dish, days, fallbackFocusRef, onRemoved }: DishRowProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
   // The changes are saved from here, so that one that fails after the sheet was closed is
   // still shown.
-  const changes = useDishChanges(menuId, dish, days);
+  const changes = useDishChanges(menuId, dish, days, onRemoved);
 
   // The row goes when the dish is removed.
   useFocusFallback(containerRef, fallbackFocusRef);

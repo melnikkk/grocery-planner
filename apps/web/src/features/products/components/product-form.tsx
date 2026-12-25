@@ -99,12 +99,12 @@ export const ProductForm = ({
         {(control) => <Input autoComplete="off" {...control} {...register('brandNote')} />}
       </Field>
       {errors.root !== undefined && <p role="alert">{errors.root.message}</p>}
-      <div className="flex gap-3">
-        <Button type="submit" disabled={isSubmitting}>
-          Save
-        </Button>
+      <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Cancel
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          Save
         </Button>
       </div>
     </form>

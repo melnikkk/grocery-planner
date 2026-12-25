@@ -24,8 +24,9 @@ test('the add button stays in one place and covers no row', async ({ baseURL, pa
   await page.setViewportSize({ width: 360, height: 640 });
   await openProducts(page);
   const add = page.getByRole('button', { name: 'Add product' });
-  const lastDelete = page.getByRole('button', { name: /^Delete / }).last();
-  await expect(lastDelete).toBeAttached();
+  const rows = page.getByRole('listitem').getByRole('button');
+  const lastRow = rows.last();
+  await expect(lastRow).toBeAttached();
   const place = await boxOf(add);
   const tabBar = await boxOf(page.getByRole('navigation', { name: 'Main' }));
   expect(place.bottom).toBeLessThanOrEqual(tabBar.y);
@@ -33,10 +34,10 @@ test('the add button stays in one place and covers no row', async ({ baseURL, pa
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await boxOf(add)).toEqual(place);
-  expect((await boxOf(lastDelete)).bottom).toBeLessThanOrEqual(place.y);
+  expect((await boxOf(lastRow)).bottom).toBeLessThanOrEqual(place.y);
 
   // A row that is focused while it is behind the button is brought above it.
-  const behind = page.getByRole('button', { name: /^Edit / }).nth(20);
+  const behind = rows.nth(20);
   await behind.evaluate((element, top) => {
     window.scrollBy(0, element.getBoundingClientRect().top - top);
   }, place.y);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { activate, openMenus, openRecipes } from '../support/pages';
 
@@ -19,6 +19,11 @@ const periods: Record<string, { start: string; end: string; title: RegExp }> = {
 const periodDays: Record<string, [string, string]> = {
   'chromium-pixel': ['Sun 2 Mar 2031', 'Sat 8 Mar 2031'],
   'webkit-iphone': ['Mon 5 Apr 2032', 'Sun 11 Apr 2032'],
+};
+
+const edgesOf = async (locator: Locator) => {
+  const { y, height } = (await locator.boundingBox()) ?? { y: Number.NaN, height: 0 };
+  return { top: y, bottom: y + height };
 };
 
 test('a member plans a menu, changes it and deletes it', async ({ page }, testInfo) => {
@@ -163,9 +168,57 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
 
+  const addDish = page.getByRole('button', { name: 'Add dish' });
+  const remove = dialog.getByRole('button', { name: 'Remove from menu' });
+  const notice = page.getByText(`${recipe} was removed`, { exact: true }).first();
   await activate(dishes.last());
-  await activate(dialog.getByRole('button', { name: 'Remove from menu' }));
-  await expect(page.getByRole('button', { name: 'Add dish' })).toBeFocused();
+  await activate(remove);
+  await expect(addDish).toBeFocused();
+  await expect(dishes).toHaveCount(1);
+  await expect(notice).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  // On a low screen the notice stays above the button, and the last dish can clear it.
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const noticeBox = await edgesOf(notice.locator('..'));
+  expect((await edgesOf(dishes.last())).bottom).toBeLessThanOrEqual(noticeBox.top);
+  expect(noticeBox.bottom).toBeLessThanOrEqual((await edgesOf(addDish)).top);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const atTop = await edgesOf(notice.locator('..'));
+  expect(atTop.bottom).toBeLessThanOrEqual((await edgesOf(addDish)).top);
+  await dishes.last().focus();
+  await expect
+    .poll(async () => (await edgesOf(dishes.last())).bottom)
+    .toBeLessThanOrEqual(atTop.top);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await activate(page.getByRole('button', { name: 'Undo' }));
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await expect(addDish).toBeFocused();
+  await expect(dishes).toHaveText([`${recipe}5 portions`, `${recipe}3 portions`]);
+  await expect(dayHeadings).toHaveText([firstDay, 'Any day']);
+
+  // Without dishes the list has nothing to buy, and undoing brings the ingredient back.
+  const listLink = page.getByRole('link', { name: /^Shopping list/ });
+  const withBoth = await listLink.textContent();
+  await activate(dishes.last());
+  await activate(remove);
+  await expect(dishes).toHaveCount(1);
+  await activate(dishes.first());
+  await activate(remove);
+  await expect(dishes).toHaveCount(0);
+  await expect(listLink).not.toHaveText(withBoth ?? '');
+  await activate(page.getByRole('button', { name: 'Undo' }));
+  await expect(dishes).toHaveText([`${recipe}5 portions`]);
+  await expect(listLink).toHaveText(withBoth ?? '');
+  await activate(dishes.first());
+  await activate(remove);
+  await activate(page.getByRole('button', { name: 'Dismiss' }));
+  await expect(addDish).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await activate(addDish);
+  await dialog.getByLabel('Search recipes').fill(recipe);
+  await activate(dialog.getByRole('button', { name: recipe }));
   await expect(dishes).toHaveCount(1);
 
   await activate(page.getByRole('link', { name: 'Back to menus' }));

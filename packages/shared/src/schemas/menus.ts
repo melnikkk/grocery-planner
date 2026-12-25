@@ -18,13 +18,20 @@ export const menuInputSchema = z
 
 export type MenuInput = z.output<typeof menuInputSchema>;
 
-export const dishInputSchema = z.object({ recipeId: z.uuid() });
+// A day of null means any day.
+const dishFields = {
+  portions: portionsSchema.optional(),
+  day: dateSchema.nullable().optional(),
+};
+
+// Without portions a dish takes its recipe’s, and without a day it is for any day.
+export const dishInputSchema = z.object({ recipeId: z.uuid(), ...dishFields });
 
 export type DishInput = z.output<typeof dishInputSchema>;
 
-// A field that is not sent stays as it is, and a day of null means any day.
+// A field that is not sent stays as it is.
 export const dishChangeSchema = z
-  .object({ portions: portionsSchema.optional(), day: dateSchema.nullable().optional() })
+  .object(dishFields)
   .refine(
     ({ portions, day }) => portions !== undefined || day !== undefined,
     'Send portions, a day or both',

@@ -19,6 +19,9 @@
   --tab-bar-height: calc(4rem + env(safe-area-inset-bottom));
   --floating-action-height: 4.5rem;
   --floating-action-clearance: calc(var(--tab-bar-height) + var(--floating-action-height));
+  /* The greatest height of a notice above the floating button, and the room that the rows
+     above it keep for it when they get the focus. */
+  --notice-max-height: 12rem;
 }
 
 @theme inline {

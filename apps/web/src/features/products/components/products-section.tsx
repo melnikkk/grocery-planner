@@ -32,10 +32,11 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
   const [selecting, setSelecting] = useState(false);
   const [search, setSearch] = useState('');
   const { chosen: storeId, inStore } = useStoreFilter();
-  const deleting =
-    open?.kind === 'delete'
-      ? products.data?.find((product) => product.id === open.product.id)
-      : undefined;
+  // The open product as it is now, which there is none of once someone else has deleted it.
+  const current =
+    open === undefined || open.kind === 'add'
+      ? undefined
+      : products.data?.find((product) => product.id === open.product.id);
   const close = (): void => {
     setOpen(undefined);
   };
@@ -84,11 +85,8 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
                     <ProductList
                       products={shown}
                       stores={stores}
-                      onEdit={(product) => {
+                      onOpen={(product) => {
                         setOpen({ kind: 'edit', product });
-                      }}
-                      onDelete={(product) => {
-                        setOpen({ kind: 'delete', product });
                       }}
                     />
                   )}
@@ -116,9 +114,22 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
         <AddProductDialog storeId={storeId} stores={stores} {...dialogProps} />
       )}
       {open?.kind === 'edit' && (
-        <EditProductDialog product={open.product} stores={stores} {...dialogProps} />
+        <EditProductDialog
+          product={open.product}
+          stores={stores}
+          onDelete={() => {
+            if (current === undefined) {
+              dialogProps.onDone(`${open.product.name} was already deleted`);
+            } else {
+              setOpen({ kind: 'delete', product: open.product });
+            }
+          }}
+          {...dialogProps}
+        />
       )}
-      {deleting !== undefined && <DeleteProductDialog product={deleting} {...dialogProps} />}
+      {open?.kind === 'delete' && current !== undefined && (
+        <DeleteProductDialog product={current} {...dialogProps} />
+      )}
       {liveRegion}
     </section>
   );

@@ -42,7 +42,8 @@ const chooseDay = (name: string): void => {
 const chosenDay = (): string | null | undefined =>
   screen.getByRole<HTMLInputElement>('radio', { checked: true }).parentElement?.textContent;
 
-const shownPortions = (): string | null => screen.getByRole('status').textContent;
+const shownPortions = (): string | null =>
+  within(screen.getByRole('dialog')).getByRole('status').textContent;
 
 // The headings and the dishes in the order they are shown.
 const plan = (): Array<string | null | undefined> =>
@@ -410,5 +411,193 @@ describe('removing a dish', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+});
+
+// Answers the removal with a menu without that dish.
+const removeFrom =
+  (...left: Array<MenuDish>) =>
+  () => {
+    withDishes(left);
+    return new Response(null, { status: 204 });
+  };
+
+const removeDish = async (dish: MenuDish, ...left: Array<MenuDish>): Promise<void> => {
+  menuServer.answerWrite = removeFrom(...left);
+  openDish(dish.recipe.name);
+  click('Remove from menu');
+  await screen.findByRole('button', { name: 'Undo' });
+  await settle();
+};
+
+const restore = (dish: MenuDish) => () => {
+  withDishes([soupDish, dish]);
+  return json(201, dish);
+};
+
+const addRequest = (dish: MenuDish, fields: Pick<MenuDish, 'portions' | 'day'>) => ({
+  request: `POST /api/menus/${christmas.id}/dishes`,
+  body: { recipeId: dish.recipe.id, ...fields },
+});
+
+const notices = (): Array<string | null> =>
+  screen.queryAllByText(/was removed$/, { selector: 'p' }).map((notice) => notice.textContent);
+
+const planned = { ...pizzaDish, portions: 7, day: '2026-12-25' };
+
+describe('undoing a removal', () => {
+  it('says which dish went, before the Add dish button, and announces it', async () => {
+    await openMenu();
+
+    await removeDish(pizzaDish, soupDish);
+
+    expect(notices()).toEqual(['Pizza was removed']);
+    expect(screen.getByText('Pizza was removed', { selector: 'output' })).toBeTruthy();
+    const add = screen.getByRole('button', { name: 'Add dish' });
+    expect(document.activeElement).toBe(add);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    expect(undo.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('adds the dish again with its recipe, portions and day', async () => {
+    await openMenu({ ...christmas, dishes: [planned, soupDish] });
+    await removeDish(planned, soupDish);
+    menuServer.answerWrite = restore(planned);
+
+    click('Undo');
+
+    await waitFor(() => expect(notices()).toEqual([]));
+    expect(row('Pizza').textContent).toBe('Pizza7 portions');
+    expect(menuServer.writes.at(-1)).toEqual(
+      addRequest(planned, { portions: 7, day: '2026-12-25' }),
+    );
+    expect(screen.getByText('Pizza was added back').tagName).toBe('OUTPUT');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+
+  it('keeps portions that were still being saved when the dish was removed', async () => {
+    await openMenu();
+    openDish('Pizza');
+    await tap('More portions');
+    await screen.findByRole('alert');
+    menuServer.answerWrite = removeFrom(soupDish);
+    click('Remove from menu');
+    await screen.findByRole('button', { name: 'Undo' });
+    menuServer.answerWrite = restore({ ...pizzaDish, portions: 5 });
+
+    click('Undo');
+
+    await waitFor(() => expect(notices()).toEqual([]));
+    expect(menuServer.writes.at(-1)).toEqual(addRequest(pizzaDish, { portions: 5, day: null }));
+  });
+
+  it('puts the dish on any day when its day has left the menu', async () => {
+    await openMenu({ ...christmas, dishes: [planned, soupDish] });
+    await removeDish(planned, soupDish);
+    menuServer.menus = [{ ...christmas, startDate: '2026-12-26', dishes: [soupDish] }];
+    await refresh();
+    menuServer.answerWrite = restore({ ...planned, day: null });
+
+    click('Undo');
+
+    await waitFor(() => expect(notices()).toEqual([]));
+    expect(menuServer.writes.at(-1)).toEqual(addRequest(planned, { portions: 7, day: null }));
+  });
+
+  it('can try again when the day left the menu without the app knowing', async () => {
+    await openMenu({ ...christmas, dishes: [planned, soupDish] });
+    await removeDish(planned, soupDish);
+    menuServer.answerWrite = () => {
+      menuServer.menus = [{ ...christmas, startDate: '2026-12-26', dishes: [soupDish] }];
+      return apiError(409, 'DAY_OUTSIDE_MENU');
+    };
+    click('Undo');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Not saved. That day is no longer in the menu.',
+    );
+    await settle();
+    menuServer.answerWrite = restore({ ...planned, day: null });
+
+    click('Undo');
+
+    await waitFor(() => expect(notices()).toEqual([]));
+    expect(menuServer.writes.at(-1)).toEqual(addRequest(planned, { portions: 7, day: null }));
+  });
+
+  it.each([
+    ['RECIPE_NOT_FOUND', 409, 'Not saved. This recipe was deleted.'],
+    ['INTERNAL_ERROR', 500, 'Not saved. Check your connection and try again.'],
+  ])('keeps the notice and explains %s', async (code, status, message) => {
+    await openMenu();
+    await removeDish(pizzaDish, soupDish);
+    menuServer.answerWrite = () => apiError(status, code);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+
+    fireEvent.click(undo);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(notices()).toEqual(['Pizza was removed']);
+    expect(document.activeElement).toBe(undo);
+  });
+
+  it('can be dismissed, which moves focus to Add dish', async () => {
+    await openMenu();
+    await removeDish(pizzaDish, soupDish);
+
+    click('Dismiss');
+
+    expect(notices()).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+    expect(menuServer.writes).toHaveLength(1);
+  });
+
+  it('offers only the dish removed last, without the earlier failure', async () => {
+    await openMenu();
+    await removeDish(pizzaDish, soupDish);
+    menuServer.answerWrite = () => apiError(500, 'INTERNAL_ERROR');
+    click('Undo');
+    await screen.findByRole('alert');
+
+    await removeDish(soupDish);
+
+    expect(notices()).toEqual(['Soup was removed']);
+    expect(screen.queryByRole('alert')).toBeNull();
+    menuServer.answerWrite = () => {
+      withDishes([soupDish]);
+      return json(201, soupDish);
+    };
+    click('Undo');
+    await waitFor(() => expect(notices()).toEqual([]));
+    expect(menuServer.writes.at(-1)).toEqual(addRequest(soupDish, { portions: 1, day: null }));
+  });
+
+  it('is not offered for a dish whose recipe was deleted, and says why', async () => {
+    await openMenu({ ...christmas, dishes: [deletedPizzaDish, soupDish] });
+    menuServer.answerWrite = removeFrom(soupDish);
+    openDish('Pizza');
+
+    click('Remove from menu');
+    await screen.findByRole('button', { name: 'Dismiss' });
+
+    const explanation = 'It cannot be put back, because its recipe was deleted.';
+    expect(notices()).toEqual(['Pizza was removed']);
+    expect(screen.getByText(explanation, { selector: 'p' })).toBeTruthy();
+    expect(
+      screen.getByText(`Pizza was removed. ${explanation}`, { selector: 'output' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    click('Dismiss');
+    expect(notices()).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+
+  it('is not offered when the removal fails', async () => {
+    await openMenu();
+    openDish('Pizza');
+
+    click('Remove from menu');
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
