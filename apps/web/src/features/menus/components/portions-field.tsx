@@ -4,7 +4,7 @@ import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { useChangeDishPortions } from '../queries';
 import { unsavedChange } from '../unsaved-change';
-import { SaveRetry } from './save-retry';
+import { SaveRetry } from '@/shared/ui/save-retry';
 
 export const PortionsField = ({ menuId, dish }: { menuId: string; dish: MenuDish }) => {
   const change = useChangeDishPortions(menuId, dish.id);

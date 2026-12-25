@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   listPlacementOf,
@@ -6,7 +6,6 @@ import {
   type IngredientUse,
   type ListLine,
 } from '@grocery-planner/shared';
-import { alphabetical } from '../../db/alphabetical';
 import type { AfterCommit } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import {
@@ -16,58 +15,25 @@ import {
   products,
   recipeIngredients,
   recipes,
-  stores,
 } from '../../db/schema';
-import { notFound } from '../../platform/domain-error';
 import { inSequence } from '../../platform/in-sequence';
+import { assertOwnMenu, selectLines } from './lines';
 
 // One statement takes at most 65,535 parameters.
 const linesPerInsert = 1000;
 
 type NewLine = typeof listItems.$inferInsert;
 
-const groupOf = (
-  group: NewLine['group'],
-  store: { id: string; name: string } | null,
-): ListLine['group'] => {
-  if (group !== 'store') {
-    return { kind: group };
-  }
-  if (store === null) {
-    throw new Error('A line in a store group has no store');
-  }
-  return { kind: group, store };
-};
-
 export const findList = async (
   database: Database,
   householdId: string,
   menuId: string,
 ): Promise<Array<ListLine>> => {
-  const [menu] = await database
-    .select({ id: menus.id })
-    .from(menus)
-    .where(and(eq(menus.id, menuId), eq(menus.householdId, householdId)));
-  if (menu === undefined) {
-    throw notFound();
-  }
-  const rows = await database
-    .select({ line: listItems, store: { id: stores.id, name: stores.name } })
-    .from(listItems)
-    .leftJoin(stores, eq(stores.id, listItems.storeId))
-    .where(and(eq(listItems.menuId, menuId), eq(listItems.householdId, householdId)))
-    .orderBy(alphabetical(listItems.name), listItems.id);
-  return rows.map(({ line, store }) => ({
-    id: line.id,
-    name: line.name,
-    brandNote: line.brandNote,
-    pack:
-      line.packAmount === null || line.packUnit === null
-        ? null
-        : { amount: line.packAmount, unit: line.packUnit },
-    need: { g: line.needG, ml: line.needMl, pcs: line.needPcs },
-    group: groupOf(line.group, store),
-  }));
+  await assertOwnMenu(database, householdId, menuId);
+  return selectLines(
+    database,
+    and(eq(listItems.menuId, menuId), eq(listItems.householdId, householdId)),
+  );
 };
 
 // Deleted recipes and products are included, because a menu keeps counting them.
@@ -197,6 +163,7 @@ export const recalculateLists = async (
       and(
         inArray(listItems.menuId, [...menuIds]),
         eq(listItems.householdId, householdId),
+        isNotNull(listItems.productId),
         notInArray(listItems.id, keptIds),
       ),
     );

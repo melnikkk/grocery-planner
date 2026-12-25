@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { ListLine } from '@grocery-planner/shared';
+import type { ListLine, MenuLine } from '@grocery-planner/shared';
 import { groupLines } from '../group-lines';
 
-const line = (name: string, group: ListLine['group']): ListLine => ({
+const line = (name: string, group: MenuLine['group']): ListLine => ({
+  kind: 'menu',
   id: name,
   name,
   brandNote: null,
   pack: null,
   need: { g: null, ml: null, pcs: null },
+  customQuantity: null,
+  status: 'open',
   group,
 });
 
-const store = (name: string): ListLine['group'] => ({ kind: 'store', store: { id: name, name } });
+const store = (name: string): MenuLine['group'] => ({ kind: 'store', store: { id: name, name } });
 
 describe('groupLines', () => {
   it('puts stores in alphabetical order, then buy fresh, then any store', () => {

@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { listGroups, units } from '@grocery-planner/shared';
+import { lineStatuses, listGroups, units } from '@grocery-planner/shared';
 
 const id = () =>
   uuid('id')
@@ -264,6 +264,8 @@ export const menuDishes = pgTable(
 
 export const listGroup = pgEnum('list_group', listGroups);
 
+export const lineStatus = pgEnum('line_status', lineStatuses);
+
 // A need adds up many dishes, so it can have more digits than one typed amount.
 const neededAmount = (name: string) => numeric(name, { precision: 18, scale: 3, mode: 'number' });
 
@@ -277,9 +279,7 @@ export const listItems = pgTable(
     menuId: uuid('menu_id')
       .notNull()
       .references(() => menus.id, { onDelete: 'cascade' }),
-    productId: uuid('product_id')
-      .notNull()
-      .references(() => products.id),
+    productId: uuid('product_id').references(() => products.id),
     name: text('name').notNull(),
     brandNote: text('brand_note'),
     packAmount: numeric('pack_amount', { precision: 12, scale: 3, mode: 'number' }),
@@ -287,6 +287,9 @@ export const listItems = pgTable(
     needG: neededAmount('need_g'),
     needMl: neededAmount('need_ml'),
     needPcs: neededAmount('need_pcs'),
+    customAmount: numeric('custom_amount', { precision: 12, scale: 3, mode: 'number' }),
+    customUnit: unit('custom_unit'),
+    status: lineStatus('status').default('open').notNull(),
     group: listGroup('group').notNull(),
     storeId: uuid('store_id').references(() => stores.id),
     ...timestamps,
@@ -295,6 +298,17 @@ export const listItems = pgTable(
     check(
       'list_items_store_group',
       sql`(${table.group} = 'store') = (${table.storeId} is not null)`,
+    ),
+    check('list_items_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    check('list_items_custom_amount_positive', sql`${table.customAmount} > 0`),
+    check(
+      'list_items_custom_quantity_complete',
+      sql`(${table.customAmount} is null) = (${table.customUnit} is null)`,
+    ),
+    // An extra has no product, so nothing calculated or copied from one.
+    check(
+      'list_items_extra_fields',
+      sql`${table.productId} is not null or (${table.status} <> 'at_home' and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
     ),
     uniqueIndex('list_items_menu_product_unique').on(table.menuId, table.productId),
     index('list_items_product_id_idx').on(table.productId),

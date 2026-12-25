@@ -57,6 +57,13 @@
       "when": 1798191673749,
       "tag": "0007_add-list-items",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798192722501,
+      "tag": "0008_add-extras-and-adjustments",
+      "breakpoints": true
     }
   ]
 }

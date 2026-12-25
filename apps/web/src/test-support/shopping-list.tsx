@@ -1,0 +1,87 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { expect } from 'vitest';
+import type { ExtraLine, Menu, MenuLine } from '@grocery-planner/shared';
+import { createQueryClient } from '@/app/query-client';
+import { MenuPage } from '@/pages/menu-page';
+import { ShoppingListPage } from '@/pages/shopping-list-page';
+
+export const menu: Menu = {
+  id: '55555555-5555-4555-8555-555555555555',
+  startDate: '2026-12-24',
+  endDate: '2026-12-31',
+  dishes: [],
+};
+
+export const storeA: MenuLine['group'] = {
+  kind: 'store',
+  store: { id: '11111111-1111-4111-8111-111111111111', name: 'Store A' },
+};
+
+const lineId = (number: number): string => `22222222-2222-4222-8222-22222222222${number}`;
+
+export const menuLine = (
+  number: number,
+  name: string,
+  need: Partial<MenuLine['need']>,
+  overrides: Partial<MenuLine> = {},
+): MenuLine => ({
+  kind: 'menu',
+  id: lineId(number),
+  name,
+  brandNote: null,
+  pack: null,
+  need: { g: null, ml: null, pcs: null, ...need },
+  customQuantity: null,
+  status: 'open',
+  group: storeA,
+  ...overrides,
+});
+
+export const extraLine = (
+  number: number,
+  name: string,
+  overrides: Partial<ExtraLine> = {},
+): ExtraLine => ({
+  kind: 'extra',
+  id: lineId(number),
+  name,
+  quantity: null,
+  group: { kind: 'any' },
+  ...overrides,
+});
+
+export const openShoppingList = async () => {
+  const router = createMemoryRouter(
+    [
+      { path: '/menus/:id', element: <MenuPage /> },
+      { path: '/menus/:id/list', element: <ShoppingListPage /> },
+    ],
+    { initialEntries: [`/menus/${menu.id}/list`] },
+  );
+  const client = createQueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { level: 1 });
+  await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
+  return { router, client };
+};
+
+// The title of each section with the texts of its lines.
+export const shownGroups = () =>
+  screen.queryAllByRole('region').map((region) => [
+    within(region).getByRole('heading', { level: 2 }).textContent,
+    within(region)
+      .getAllByRole('listitem')
+      .map((item) =>
+        Array.from(
+          item.firstElementChild?.firstElementChild?.children ?? [],
+          (child) => child.textContent,
+        ),
+      ),
+  ]);

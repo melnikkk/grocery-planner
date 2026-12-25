@@ -175,11 +175,11 @@ Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household`, `regul
 
 Optimistic updates apply to ticking, "Already at home", moving a line, and changing portions or days. Forms wait for the server and keep the input if saving fails.
 
-1. Cancel running list queries, remember the previous line, and update the cache.
+1. Leave the cache as it is and show the server's lines with the unsaved changes laid over them. Each change is a mutation, and a failed one stays until a later change of the same line.
 2. Send the explicit result, such as `{"status":"taken"}`, never "toggle". This makes retries safe.
 3. Abort after 5 seconds.
-4. On failure, restore **only that line** and show "Not saved" with a retry. A full-list rollback could undo a newer tick.
-5. Refetch once no list changes are still being saved. Ignore SSE refetches until then, so ticks do not flicker.
+4. On failure, show the saved line with "Not saved" and a retry. Nothing has to be rolled back, so a newer change cannot be undone.
+5. On success, cancel running list queries, write the returned line into the cache and refetch without waiting. A line never flickers back.
 
 Changes to the same line are sent in order, using a React Query mutation `scope` per line. A timed-out request may still have reached the server; the final refetch shows the true state and clears the error if it was saved.
 
@@ -200,7 +200,8 @@ JSON under `/api`. Main routes:
 | `/menus/:id/dishes`                          | Add, change and remove dishes                 |
 | `GET /menus/:id/list`                        | The shopping list                             |
 | `POST /menus/:id/list/items`                 | Add an extra                                  |
-| `PATCH`, `DELETE /list-items/:id`            | Status, move, amount; delete extras only      |
+| `PATCH /list-items/:id`                      | Status, move and amount of a menu line        |
+| `PUT`, `DELETE /list-items/:id`              | Edit or delete an extra                       |
 | `POST /menus/:id/copy`                       | US-14                                         |
 | `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                            |
 | `GET /events`                                | SSE                                           |
