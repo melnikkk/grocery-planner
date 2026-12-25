@@ -4,6 +4,7 @@ import { QuickProductForm } from '@/features/products/components/quick-product-f
 import { useAddProduct, useProducts } from '@/features/products/queries';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { focusOnMount } from '@/shared/ui/focus-on-mount';
 import { QueryContent } from '@/shared/ui/query-content';
 import { IngredientPicker } from './ingredient-picker';
 
@@ -13,10 +14,6 @@ interface AddIngredientDialogProps {
   onPick: (product: Product) => void;
   onCancel: () => void;
 }
-
-const focusOnMount = (element: HTMLElement | null): void => {
-  element?.focus();
-};
 
 export const AddIngredientDialog = ({
   addedIds,

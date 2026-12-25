@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { SheetActions } from '@/shared/ui/sheet-actions';
 import { toExtraFormValues } from '../extra-form-values';
 import { useDeleteExtra, useUpdateExtra } from '../queries';
 import { isTaken } from '../line-changes';
@@ -12,7 +13,6 @@ import { ExtraForm } from './extra-form';
 import type { LineDialogProps } from './line-dialog-props';
 import { MoveButton } from './move-button';
 import { MoveOptions } from './move-options';
-import { SheetActions } from './sheet-actions';
 import { StoresContent } from './stores-content';
 
 interface ExtraDialogProps extends LineDialogProps {

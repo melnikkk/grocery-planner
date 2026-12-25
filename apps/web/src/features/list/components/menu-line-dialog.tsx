@@ -3,13 +3,13 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { SheetActions } from '@/shared/ui/sheet-actions';
 import { isTaken } from '../line-changes';
 import { useChangeLine, useChangeLineAmount } from '../queries';
 import { AmountForm } from './amount-form';
 import type { LineDialogProps } from './line-dialog-props';
 import { MoveButton } from './move-button';
 import { MoveOptions } from './move-options';
-import { SheetActions } from './sheet-actions';
 
 interface MenuLineDialogProps extends LineDialogProps {
   line: MenuLine;

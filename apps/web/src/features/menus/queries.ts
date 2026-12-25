@@ -40,12 +40,12 @@ export const useUpdateMenu = (id: string) =>
 export const useDeleteMenu = () => useChange(deleteMenu, menusQueryKey);
 
 // A refused recipe means that the recipes shown are out of date.
-export const useAddDish = (menuId: string) =>
+export const useAddDish = () =>
   useChange(
-    (input: DishInput) => addDish(menuId, input),
+    ({ menuId, input }: { menuId: string; input: DishInput }) => addDish(menuId, input),
     menusQueryKey,
     queryKeys.topic('recipes'),
-    queryKeys.list(menuId),
+    queryKeys.lists,
   );
 
 // Each field has its own mutation, so that one failure does not hide another change. The

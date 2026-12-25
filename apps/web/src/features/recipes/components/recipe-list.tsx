@@ -1,33 +1,70 @@
 import type { RecipeSummary } from '@grocery-planner/shared';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type RefObject } from 'react';
+import { useAnnouncer } from '@/shared/hooks/use-announcer';
+import { LinkRow } from '@/shared/ui/link-row';
 import { NameSearch } from '@/shared/ui/name-search';
+import { useDeleteRecipe } from '../queries';
+import { RecipeActions } from './recipe-actions';
 
-export const RecipeList = ({ recipes }: { recipes: ReadonlyArray<RecipeSummary> }) => {
+interface RecipeListProps {
+  recipes: ReadonlyArray<RecipeSummary>;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
+  onAddToMenu: (recipe: RecipeSummary) => void;
+}
+
+export const RecipeList = ({ recipes, fallbackFocusRef, onAddToMenu }: RecipeListProps) => {
+  const { mutateAsync } = useDeleteRecipe();
+  const { announce, liveRegion } = useAnnouncer();
   const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | undefined>();
+  // Someone else can delete the recipe whose actions are open.
+  const open = recipes.find((recipe) => recipe.id === openId);
+  const close = (): void => {
+    setOpenId(undefined);
+  };
 
   return (
-    <NameSearch
-      items={recipes}
-      noun="recipe"
-      emptyMessage="No recipes yet. Save the dishes you cook, so that menus and shopping lists can use them."
-      search={search}
-      onSearchChange={setSearch}
-    >
-      {(found) => (
-        <ul className="divide-y border-y empty:hidden">
-          {found.map((recipe) => (
-            <li key={recipe.id}>
-              <Link
+    <>
+      <NameSearch
+        items={recipes}
+        noun="recipe"
+        emptyMessage="No recipes yet. Save the dishes you cook, so that menus and shopping lists can use them."
+        search={search}
+        onSearchChange={setSearch}
+      >
+        {(found) => (
+          <ul className="divide-y border-y empty:hidden">
+            {found.map((recipe) => (
+              <LinkRow
+                key={recipe.id}
                 to={`/recipes/${recipe.id}`}
-                className="flex min-h-14 items-center py-2 font-medium underline-offset-4 hover:underline"
+                actionsLabel={`More actions for ${recipe.name}`}
+                onActions={() => {
+                  setOpenId(recipe.id);
+                }}
               >
-                <span className="min-w-0 break-words">{recipe.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                {recipe.name}
+              </LinkRow>
+            ))}
+          </ul>
+        )}
+      </NameSearch>
+      {open !== undefined && (
+        <RecipeActions
+          recipe={open}
+          remove={() => mutateAsync(open.id)}
+          onRemoved={() => {
+            close();
+            announce(`${open.name} was deleted`);
+          }}
+          onAddToMenu={() => {
+            onAddToMenu(open);
+          }}
+          onClose={close}
+          fallbackFocusRef={fallbackFocusRef}
+        />
       )}
-    </NameSearch>
+      {liveRegion}
+    </>
   );
 };

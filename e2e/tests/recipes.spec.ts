@@ -96,12 +96,17 @@ test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) =>
   await expect(page.getByText('Portions: 6')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toContainText('200 g');
 
-  await activate(page.getByRole('button', { name: 'Delete' }));
+  await activate(page.getByRole('link', { name: 'Back to recipes' }));
+  await activate(page.getByRole('button', { name: `More actions for ${renamed}` }));
+  await activate(dialog.getByRole('button', { name: 'Delete' }));
   const warning = page.getByRole('alertdialog');
   await expectNoAccessibilityViolations(page);
   await activate(warning.getByRole('button', { name: 'Delete' }));
 
-  await expect(page).toHaveURL(/\/recipes$/);
   await expect(page.getByRole('link', { name: renamed })).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'was deleted' })).toHaveText(
+    `${renamed} was deleted`,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
