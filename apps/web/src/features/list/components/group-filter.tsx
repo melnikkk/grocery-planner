@@ -1,5 +1,5 @@
+import { FilterChip } from '@/shared/ui/filter-chip';
 import type { LineGroup } from '../group-lines';
-import { FilterChip } from './filter-chip';
 
 interface GroupFilterProps {
   groups: ReadonlyArray<LineGroup>;

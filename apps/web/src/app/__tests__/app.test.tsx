@@ -3,29 +3,25 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MeResponse, MenuSummary } from '@grocery-planner/shared';
+import type { MenuSummary } from '@grocery-planner/shared';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
+import { session } from '@/test-support/session';
 import { ErrorBoundary } from '../error-boundary';
 import { createQueryClient } from '../query-client';
 import { routes } from '../routes';
 
-const me: MeResponse = {
-  user: {
-    id: '3f9d7c1e-3c33-4b8b-8f0a-0d1c2b3a4e5f',
-    email: 'ana@example.com',
-    displayName: 'Ana',
-  },
-  household: { id: '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Home', timeZone: 'UTC' },
-  members: [],
-};
-
-const renderAt = (path: string) =>
+const renderAt = (path: string) => {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <SessionContext value={session}>
+        <RouterProvider router={router} />
+      </SessionContext>
     </QueryClientProvider>,
   );
+  return router;
+};
 
 const menuOf = (id: string, current: boolean): MenuSummary => ({
   id,
@@ -48,7 +44,7 @@ const openStart = (answerMenus: () => Response) => {
   client.setDefaultOptions({ queries: { retry: false } });
   render(
     <QueryClientProvider client={client}>
-      <SessionContext value={{ me, signOut: () => Promise.resolve() }}>
+      <SessionContext value={session}>
         <RouterProvider router={router} />
       </SessionContext>
     </QueryClientProvider>,
@@ -64,13 +60,12 @@ describe('the start page', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('opens the household tab without a current menu', async () => {
-    openStart(() => json(200, [upcoming]));
+  it('opens the menus tab without a current menu', async () => {
+    const router = openStart(() => json(200, [upcoming]));
 
-    expect(await screen.findByRole('heading', { name: 'Household' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Household' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
+    expect(await screen.findByRole('heading', { name: 'Menus' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/menus');
+    expect(screen.getByRole('link', { name: 'Menus' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('offers a retry and the tabs when the menus cannot be loaded', async () => {
@@ -92,16 +87,40 @@ describe('routing', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const links = nav.querySelectorAll('a');
-    expect(Array.from(links, (link) => link.textContent)).toEqual([
-      'Menus',
-      'Recipes',
-      'Household',
-    ]);
+    expect(Array.from(links, (link) => link.textContent)).toEqual(['Menus', 'Recipes', 'Products']);
     expect(Array.from(links, (link) => link.getAttribute('aria-current'))).toEqual([
       null,
       'page',
       null,
     ]);
+  });
+
+  it.each(['/menus', '/recipes', '/products'])(
+    'opens the household from its circle on %s',
+    async (path) => {
+      vi.stubGlobal('fetch', async () => json(200, []));
+      const router = renderAt(path);
+
+      fireEvent.click(await screen.findByRole('link', { name: 'Open Home' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
+      expect(router.state.location.pathname).toBe('/household');
+    },
+  );
+
+  it('goes from the products to the stores and back', async () => {
+    vi.stubGlobal('fetch', async () => json(200, []));
+    const router = renderAt('/products');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Edit stores' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stores' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/products/stores');
+    expect(document.title).toBe('Stores | Grocery Planner');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to products' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Products' })).toBeTruthy();
   });
 
   it('shows the not-found page inside the app for unknown paths', async () => {

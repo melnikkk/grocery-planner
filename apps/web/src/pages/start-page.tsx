@@ -12,7 +12,7 @@ export const StartPage = () => {
           // Menus can overlap. The latest start date comes first, so that menu opens.
           const current = loaded.find((menu) => menu.current);
           return (
-            <Navigate to={current === undefined ? '/household' : `/menus/${current.id}`} replace />
+            <Navigate to={current === undefined ? '/menus' : `/menus/${current.id}`} replace />
           );
         }}
       </QueryContent>

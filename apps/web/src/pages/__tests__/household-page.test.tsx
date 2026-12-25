@@ -50,7 +50,7 @@ beforeEach(() => {
   answerWrite = () => apiError(500, 'UNHANDLED');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     if (init.method === 'GET') {
-      return json(200, path === '/api/stores' ? [] : me());
+      return json(200, me());
     }
     writes.push({ method: init.method ?? '', path, body: await new Response(init.body).text() });
     return answerWrite();
@@ -72,7 +72,7 @@ const renderPage = async (): Promise<void> => {
       </SessionGate>
     </QueryClientProvider>,
   );
-  await screen.findByRole('heading', { name: 'Household' });
+  await screen.findByRole('heading', { level: 1, name: 'Alder household' });
 };
 
 const emailInput = () => screen.getByLabelText<HTMLInputElement>('Add a person by email');
@@ -91,11 +91,23 @@ const confirmRemoval = (dialog: HTMLElement): void => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 };
 
-describe('members', () => {
-  it('shows the household name and every member, with the email when there is no name yet', async () => {
+describe('the household page', () => {
+  it('says who is signed in, links back to the menus and has its own title', async () => {
     await renderPage();
 
-    expect(screen.getByText('Alder household')).toBeTruthy();
+    const account = screen.getByRole('heading', { name: 'Account' }).closest('section');
+    expect(account?.textContent).toContain('Signed in as Ana Alderana@example.com');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to menus' }).getAttribute('href')).toBe('/menus');
+    expect(document.title).toBe('Household | Grocery Planner');
+  });
+});
+
+describe('members', () => {
+  it('shows every member, with the email when there is no name yet', async () => {
+    await renderPage();
+
+    expect(screen.getByRole('heading', { name: 'People' })).toBeTruthy();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Ana Alder (you)ana@example.com',
       'ben@example.com',

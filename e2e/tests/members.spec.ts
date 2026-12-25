@@ -84,7 +84,7 @@ test('keyboard focus stays visible and returns when the dialog closes', async ({
 
   await confirmRemoval(page, email);
   await expect(removeButton).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Members' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'People' })).toBeFocused();
 });
 
 test('the page does not scroll behind the dialog', async ({ page }, testInfo) => {

@@ -13,9 +13,9 @@ export const StoresSection = () => {
 
   return (
     <section className="space-y-4">
-      <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold">
         Stores
-      </h2>
+      </h1>
       <QueryContent query={stores} name="stores">
         {(loaded) => <StoreList stores={loaded} headingRef={headingRef} announce={announce} />}
       </QueryContent>
