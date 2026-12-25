@@ -55,7 +55,7 @@ export const addedStore = async (agent: Agent, name: string): Promise<Store> =>
 export const addedMenuId = async (agent: Agent): Promise<string> => {
   const response = await agent
     .post('/api/menus')
-    .send({ startDate: '2026-12-24', endDate: '2026-12-31' });
+    .send({ startDate: '2098-12-24', endDate: '2098-12-31' });
   return menuSchema.parse(response.body).id;
 };
 

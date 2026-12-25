@@ -1,18 +1,12 @@
 import { and, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import {
-  placedLine,
-  type ExtraLine,
-  type ListGroup,
-  type ListLine,
-  type MenuLine,
-} from '@grocery-planner/shared';
+import { placedLine, type ExtraLine, type ListGroup, type ListLine } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import type { Database, Transaction } from '../../db/client';
 import { listItems, menus, stores } from '../../db/schema';
 import { notFound } from '../../platform/domain-error';
+import { customQuantityOf, needOfRow, packOf, type LineRow } from './line-amounts';
 
-type LineRow = typeof listItems.$inferSelect;
 type LineStore = { id: string; name: string } | null;
 
 const movedStores = alias(stores, 'moved_stores');
@@ -48,9 +42,6 @@ const extraStatusOf = (status: LineRow['status']): ExtraLine['status'] => {
   return status;
 };
 
-const customQuantityOf = ({ customAmount, customUnit }: LineRow): MenuLine['customQuantity'] =>
-  customAmount === null || customUnit === null ? null : { amount: customAmount, unit: customUnit };
-
 const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): ListLine => {
   const placement = placedLine(
     groupOf(line.group, store),
@@ -69,13 +60,12 @@ const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): Lis
   return {
     kind: 'menu',
     id: line.id,
+    productId: line.productId,
     name: line.name,
     brandNote: line.brandNote,
-    pack:
-      line.packAmount === null || line.packUnit === null
-        ? null
-        : { amount: line.packAmount, unit: line.packUnit },
-    need: { g: line.needG, ml: line.needMl, pcs: line.needPcs },
+    pack: packOf(line),
+    need: needOfRow(line),
+    isNeeded: line.isNeeded,
     customQuantity: customQuantityOf(line),
     status: line.status,
     ...placement,
@@ -98,4 +88,16 @@ export const selectLines = async (
     .where(condition)
     .orderBy(alphabetical(listItems.name), listItems.id);
   return rows.map(({ line, store, movedStore }) => toListLine(line, store, movedStore));
+};
+
+export const menusWithLines = async (
+  transaction: Transaction,
+  householdId: string,
+  condition: SQL | undefined,
+): Promise<Array<string>> => {
+  const lines = await transaction
+    .selectDistinct({ menuId: listItems.menuId })
+    .from(listItems)
+    .where(and(condition, eq(listItems.householdId, householdId)));
+  return lines.map(({ menuId }) => menuId);
 };

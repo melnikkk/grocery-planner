@@ -20,7 +20,10 @@ export {
   type StoreInput,
 } from './schemas/stores';
 export { units, type Quantity, type Unit } from './domain/units';
-export { needOf, type IngredientUse } from './domain/need';
+export { largerNeed, needOf, noAmounts, type IngredientUse, type Need } from './domain/need';
+export { coveredBy } from './domain/covered';
+export { recalculatedLines } from './domain/recalculation';
+export { reopenedNeed } from './domain/reopening';
 export { countedNeed, quantityNeed } from './domain/counted-need';
 export { suggestedQuantity } from './domain/suggested-quantity';
 export { lineStatuses } from './domain/line-status';

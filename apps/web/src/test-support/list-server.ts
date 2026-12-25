@@ -8,6 +8,7 @@ import {
   type ListGroup,
   type ListLine,
   type ListedStore,
+  type Menu,
   type MenuLine,
 } from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
@@ -35,12 +36,14 @@ export interface Write {
 }
 
 interface ListServer {
+  menu: Menu;
   lines: Array<ListLine>;
   writes: Array<Write>;
   answerWrite: (write: Write, signal: AbortSignal) => Response | Promise<Response>;
 }
 
 export const listServer: ListServer = {
+  menu,
   lines: [],
   writes: [],
   answerWrite: () => apiError(500, 'INTERNAL_ERROR'),
@@ -48,6 +51,7 @@ export const listServer: ListServer = {
 
 // Answers reads from the lines, and writes as the test says. Writes fail unless it does.
 export const serveList = (lines: Array<ListLine>): void => {
+  listServer.menu = menu;
   listServer.lines = lines;
   listServer.writes = [];
   listServer.answerWrite = () => apiError(500, 'INTERNAL_ERROR');
@@ -66,7 +70,7 @@ export const serveList = (lines: Array<ListLine>): void => {
     if (path === listPath) {
       return json(200, listServer.lines);
     }
-    return path === `/api/menus/${menu.id}` ? json(200, menu) : json(200, []);
+    return path === `/api/menus/${menu.id}` ? json(200, listServer.menu) : json(200, []);
   });
 };
 

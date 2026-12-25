@@ -6,7 +6,7 @@ import type { Database, Transaction } from '../../db/client';
 import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
-import { recalculateListsWithRecipe } from '../list/service';
+import { recalculateListsWithRecipe } from '../list/recalculation';
 
 const summaryColumns = { id: recipes.id, name: recipes.name, portions: recipes.portions };
 

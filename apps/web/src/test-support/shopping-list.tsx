@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { expect } from 'vitest';
 import type { ExtraLine, Menu, MenuLine } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
+import { EditMenuPage } from '@/pages/edit-menu-page';
 import { MenuPage } from '@/pages/menu-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
 
@@ -12,6 +13,7 @@ export const menu: Menu = {
   id: '55555555-5555-4555-8555-555555555555',
   startDate: '2026-12-24',
   endDate: '2026-12-31',
+  ended: false,
   dishes: [],
 };
 
@@ -30,7 +32,9 @@ export const menuLine = (
 ): MenuLine => ({
   kind: 'menu',
   id: lineId(number),
+  productId: `44444444-4444-4444-8444-44444444444${number}`,
   name,
+  isNeeded: true,
   brandNote: null,
   pack: null,
   need: { g: null, ml: null, pcs: null, ...need },
@@ -60,6 +64,7 @@ export const openShoppingList = async () => {
   const router = createMemoryRouter(
     [
       { path: '/menus/:id', element: <MenuPage /> },
+      { path: '/menus/:id/edit', element: <EditMenuPage /> },
       { path: '/menus/:id/list', element: <ShoppingListPage /> },
     ],
     { initialEntries: [`/menus/${menu.id}/list`] },

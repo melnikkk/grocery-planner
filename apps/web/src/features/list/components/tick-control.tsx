@@ -3,11 +3,12 @@ import { isTaken } from '../line-changes';
 import { LineDetails } from './line-details';
 
 interface TickControlProps {
+  detailsId: string;
   line: ListLine;
   onTick: (taken: boolean) => void;
 }
 
-export const TickControl = ({ line, onTick }: TickControlProps) => (
+export const TickControl = ({ detailsId, line, onTick }: TickControlProps) => (
   <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3">
     <input
       type="checkbox"
@@ -17,6 +18,6 @@ export const TickControl = ({ line, onTick }: TickControlProps) => (
         onTick(event.target.checked);
       }}
     />
-    <LineDetails line={line} />
+    <LineDetails id={detailsId} line={line} />
   </label>
 );

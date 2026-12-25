@@ -1,4 +1,4 @@
-import { needText, type MenuLine, type Quantity } from '@grocery-planner/shared';
+import { type MenuLine, type Quantity } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -9,6 +9,7 @@ import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
 import { UnitOptions } from '@/shared/ui/unit-options';
 import { amountFormSchema, toAmountFormValues, type AmountFormValues } from '../amount-form-values';
+import { calculatedText } from '../calculated-text';
 import { saveFailureMessages } from '../save-failure-messages';
 
 interface AmountFormProps {
@@ -30,7 +31,7 @@ export const AmountForm = ({ line, save, onSaved, onCancel }: AmountFormProps) =
     resolver: zodResolver(amountFormSchema),
     defaultValues: toAmountFormValues(line),
   });
-  const calculated = needText(line.need);
+  const calculated = calculatedText(line);
 
   useEffect(() => {
     setFocus('amount');

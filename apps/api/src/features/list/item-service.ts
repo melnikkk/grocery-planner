@@ -11,8 +11,10 @@ import { changeHousehold, type ChangeDependencies } from '../../db/change-househ
 import type { Transaction } from '../../db/client';
 import { listItems } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
+import type { LineRow } from './line-amounts';
 import { assertOwnMenu, selectLines } from './lines';
 import { endReturnedMoves, moveColumns, noMove } from './moves';
+import { changeStatus } from './status';
 
 const ownLine = (householdId: string, lineId: string) =>
   and(eq(listItems.id, lineId), eq(listItems.householdId, householdId));
@@ -28,12 +30,21 @@ const extraColumns = ({ name, quantity, storeId }: ExtraInput) => ({
   ...listPlacementOf({ buyFresh: false, storeId }),
 });
 
+const selectLine = async (
+  transaction: Transaction,
+  householdId: string,
+  lineId: string,
+): Promise<ListLine | undefined> => {
+  const [line] = await selectLines(transaction, ownLine(householdId, lineId));
+  return line;
+};
+
 const findLine = async (
   transaction: Transaction,
   householdId: string,
   lineId: string,
 ): Promise<ListLine> => {
-  const [line] = await selectLines(transaction, ownLine(householdId, lineId));
+  const line = await selectLine(transaction, householdId, lineId);
   if (line === undefined) {
     throw notFound();
   }
@@ -41,15 +52,7 @@ const findLine = async (
 };
 
 const findOwnRow = async (transaction: Transaction, householdId: string, lineId: string) => {
-  const [row] = await transaction
-    .select({
-      menuId: listItems.menuId,
-      productId: listItems.productId,
-      status: listItems.status,
-      storeId: listItems.storeId,
-    })
-    .from(listItems)
-    .where(ownLine(householdId, lineId));
+  const [row] = await transaction.select().from(listItems).where(ownLine(householdId, lineId));
   if (row === undefined) {
     throw notFound();
   }
@@ -114,9 +117,7 @@ export const deleteExtra = (
     afterCommit.publish({ topic: 'list', menuId });
   });
 
-type FoundRow = Awaited<ReturnType<typeof findOwnRow>>;
-
-const assertAllowed = ({ productId, status }: FoundRow, change: LineChange): void => {
+const assertAllowed = ({ productId, status }: LineRow, change: LineChange): void => {
   const onlyForMenuLines =
     'quantity' in change || ('status' in change && change.status === 'at_home');
   if (productId === null && onlyForMenuLines) {
@@ -130,32 +131,38 @@ const assertAllowed = ({ productId, status }: FoundRow, change: LineChange): voi
   }
 };
 
-const changedColumns = (change: LineChange) => {
-  if ('quantity' in change) {
-    return customColumns(change.quantity);
+const saveColumns = async (
+  transaction: Transaction,
+  householdId: string,
+  lineId: string,
+  change: Exclude<LineChange, { status: unknown }>,
+): Promise<void> => {
+  const columns = 'quantity' in change ? customColumns(change.quantity) : moveColumns(change.group);
+  await transaction.update(listItems).set(columns).where(ownLine(householdId, lineId));
+  if ('group' in change) {
+    await endReturnedMoves(transaction, ownLine(householdId, lineId));
   }
-  return 'group' in change ? moveColumns(change.group) : change;
 };
 
+// Null when the change took the line off the list: a reopened line that nothing needs.
 export const changeLine = (
   dependencies: ChangeDependencies,
   householdId: string,
   lineId: string,
   change: LineChange,
-): Promise<ListLine> =>
+): Promise<ListLine | null> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const row = await findOwnRow(transaction, householdId, lineId);
     assertAllowed(row, change);
     if ('group' in change && change.group.kind === 'store') {
       await assertOwnStore(transaction, householdId, change.group.storeId);
     }
-    await transaction
-      .update(listItems)
-      .set(changedColumns(change))
-      .where(ownLine(householdId, lineId));
-    if ('group' in change) {
-      await endReturnedMoves(transaction, ownLine(householdId, lineId));
+    if (!('status' in change)) {
+      await saveColumns(transaction, householdId, lineId, change);
+    } else if (change.status !== row.status) {
+      // A retried request must not calculate again what was bought.
+      await changeStatus(transaction, row, change.status);
     }
     afterCommit.publish({ topic: 'list', menuId: row.menuId });
-    return findLine(transaction, householdId, lineId);
+    return (await selectLine(transaction, householdId, lineId)) ?? null;
   });

@@ -71,6 +71,13 @@
       "when": 1798195359869,
       "tag": "0009_add-moved-lines",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798197491378,
+      "tag": "0010_update-lists-with-the-plan",
+      "breakpoints": true
     }
   ]
 }

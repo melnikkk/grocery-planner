@@ -420,7 +420,12 @@ describe('ticking a line', () => {
 
     await recalculateEveryWay();
 
-    expect(await flourLine()).toMatchObject({ id, status: 'taken', need: { g: 800 } });
+    expect(await linesOf(ana, menuId)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id, status: 'taken', need: { g: 500, ml: null, pcs: null } }),
+        expect.objectContaining({ status: 'open', need: { g: 300, ml: null, pcs: null } }),
+      ]),
+    );
   });
 
   it('gives two members the same result, which is the last change', async () => {

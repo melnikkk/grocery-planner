@@ -126,12 +126,21 @@ describe('GET /api/menus/:id/list', () => {
 
     const lines = await listOf(menuId);
 
-    const unchanged = { kind: 'menu', customQuantity: null, status: 'open', movedFrom: null };
+    const unchanged = {
+      kind: 'menu',
+      customQuantity: null,
+      status: 'open',
+      movedFrom: null,
+      isNeeded: true,
+    };
     expect(
-      lines.map(({ id: _id, kind, customQuantity, status, movedFrom, ...line }) => {
-        expect({ kind, customQuantity, status, movedFrom }).toEqual(unchanged);
-        return line;
-      }),
+      lines.map(
+        ({ id: _id, productId: _product, kind, customQuantity, status, movedFrom, ...line }) => {
+          const { isNeeded, ...shown } = line;
+          expect({ kind, customQuantity, status, movedFrom, isNeeded }).toEqual(unchanged);
+          return shown;
+        },
+      ),
     ).toEqual([
       { name: 'Eggs', brandNote: null, pack: null, need: need({ pcs: 3 }), group: inStoreA },
       { name: 'Milk', brandNote: null, pack: null, need: need({ ml: 750 }), group: inStoreA },
@@ -228,22 +237,23 @@ describe('a change to the dishes', () => {
     expect(other.frames).toEqual([]);
   });
 
-  it('leaves the list alone when a day is assigned or the dates change', async () => {
+  it('leaves the lines as they are when a day is assigned or the dates change', async () => {
     const { menuId, pizzaDishId } = await addExample();
     const before = await listOf(menuId);
     const { frames } = await watchEvents(app, events, demoUser.email);
 
     await ana
       .patch(`/api/menus/${menuId}/dishes/${pizzaDishId}`)
-      .send({ day: '2026-12-25' })
+      .send({ day: '2098-12-25' })
       .expect(200);
     await ana
       .put(`/api/menus/${menuId}`)
-      .send({ startDate: '2027-01-01', endDate: '2027-01-02' })
+      .send({ startDate: '2099-01-01', endDate: '2099-01-02' })
       .expect(200);
 
     expect(await listOf(menuId)).toEqual(before);
-    expect(listFrames(frames)).toEqual([]);
+    // Only the dates recalculate the list.
+    expect(listFrames(frames)).toHaveLength(1);
   });
 
   it('empties the list with the last dish', async () => {

@@ -106,3 +106,26 @@ export const withLineChanges = (
   });
   return { lines: shown, unsaved, refusedMoves };
 };
+
+// Reopening a line merges the other open line of its product into it, or leaves neither, so
+// both are replaced at once and the amount is never shown twice.
+export const withSavedLine = (
+  lines: ReadonlyArray<ListLine>,
+  { lineId, edit }: SentEdit,
+  saved: ListLine | null,
+): Array<ListLine> => {
+  const sent = lines.find(({ id }) => id === lineId);
+  const reopened = 'status' in edit && edit.status === 'open';
+  const isMerged = (line: ListLine): boolean =>
+    reopened &&
+    sent?.kind === 'menu' &&
+    line.kind === 'menu' &&
+    line.status === 'open' &&
+    line.productId === sent.productId;
+  return lines.flatMap((line) => {
+    if (line.id === lineId) {
+      return saved ?? [];
+    }
+    return isMerged(line) ? [] : line;
+  });
+};

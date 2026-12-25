@@ -28,9 +28,12 @@ export type LineStatus = z.infer<typeof lineStatusSchema>;
 const menuLineSchema = z.object({
   kind: z.literal('menu'),
   ...lineFields,
+  productId: z.uuid(),
   brandNote: z.string().min(1).nullable(),
   pack: z.object({ amount: z.number().positive(), unit: z.enum(units) }).nullable(),
   need: z.object({ g: neededAmountSchema, ml: neededAmountSchema, pcs: neededAmountSchema }),
+  // False for a taken or at home line whose share of the need is gone.
+  isNeeded: z.boolean(),
   customQuantity: quantitySchema.nullable(),
   status: lineStatusSchema,
 });
