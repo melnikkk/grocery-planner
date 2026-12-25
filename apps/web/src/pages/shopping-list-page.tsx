@@ -1,26 +1,24 @@
 import { useEffect, useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ShoppingList } from '@/features/list/components/shopping-list';
 import { useList } from '@/features/list/queries';
 import { HouseholdLink } from '@/features/members/components/household-link';
 import { MenuSwitcher } from '@/features/menus/components/menu-switcher';
+import { MissingListMenu } from '@/features/menus/components/missing-list-menu';
 import { writeLastListMenu } from '@/features/menus/last-list-menu';
 import { useMenu, useMenus } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
 import { useChangeProducts } from '@/features/products/queries';
 import { useStores } from '@/features/stores/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
-import { buttonVariants } from '@/shared/ui/button';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
-import { cn } from '@/shared/ui/utils';
 
 export const ShoppingListPage = () => {
   const { id = '' } = useParams();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const menu = useMenu(id);
   const list = useList(id);
-  // Asked for here, so that they are refreshed for the way out of a missing menu too.
   const menus = useMenus();
   const stores = useStores();
   const { mutateAsync: changeProducts } = useChangeProducts();
@@ -49,12 +47,7 @@ export const ShoppingListPage = () => {
         <HouseholdLink />
       </PageHeader>
       {missing ? (
-        <>
-          <p role="alert">This menu does not exist.</p>
-          <Link to="/shopping" className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}>
-            Go to the current list
-          </Link>
-        </>
+        <MissingListMenu />
       ) : (
         <QueryContent query={menu} name="menu">
           {({ ended }) => (

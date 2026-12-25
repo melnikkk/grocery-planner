@@ -1,15 +1,16 @@
 import type { ListLine, Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { buttonVariants } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/utils';
 import { groupLines, titleUnder } from '../group-lines';
 import { useListWithChanges } from '../queries';
-import { isAtHome } from '../line-changes';
+import { isAtHome, isTaken, linesToCheck } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
 import { AddField } from './add-field';
+import { AtHomeSection } from './at-home-section';
 import { ExtraDialog } from './extra-dialog';
 import { GroupFilter } from './group-filter';
 import { GroupProgress } from './group-progress';
@@ -39,9 +40,12 @@ export const ShoppingList = ({
   const [opened, setOpened] = useState<ListLine>();
   // The line this member moved last.
   const [movedId, setMovedId] = useState<string>();
+  const { search } = useLocation();
   const { announce, liveRegion } = useAnnouncer();
   const { chosen, chips, visible, note } = useGroupFilter(shown);
   const atHome = visible.filter(isAtHome);
+  // Checking is for before the trip, which the first tick starts.
+  const canCheck = !shown.some(isTaken) && linesToCheck(shown).length > 0;
   // A removed line stays as it was opened, so that a live update does not close its dialog.
   const current = shown.find(({ id }) => id === opened?.id) ?? opened;
   const moved = shown.find(({ id }) => id === movedId);
@@ -88,6 +92,14 @@ export const ShoppingList = ({
           Go to the dishes
         </Link>
       )}
+      {canCheck && (
+        <Link
+          to={{ pathname: `/shopping/${menuId}/at-home`, search }}
+          className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
+        >
+          Check what’s at home
+        </Link>
+      )}
       {shown.length > 0 && <GroupFilter groups={chips} chosen={chosen} />}
       {shown.length > 0 && note !== null && <p className="text-muted-foreground">{note}</p>}
       {groupLines(visible.filter((line) => !isAtHome(line))).map((group) => (
@@ -99,7 +111,14 @@ export const ShoppingList = ({
           {group.lines.map(toRow)}
         </ListSection>
       ))}
-      {atHome.length > 0 && <ListSection title="Already at home">{atHome.map(toRow)}</ListSection>}
+      {atHome.length > 0 && (
+        <AtHomeSection
+          lines={atHome}
+          hasFailure={atHome.some(({ id }) => unsaved.has(id) || refusedMoves.has(id))}
+        >
+          {atHome.map(toRow)}
+        </AtHomeSection>
+      )}
       {liveRegion}
       <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-background">
         {offer !== undefined && (

@@ -8,6 +8,7 @@ import {
   type ListGroup,
   type ListLine,
   type LineStatus,
+  type MenuLine,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { targetOf } from './group-targets';
@@ -40,6 +41,13 @@ interface ChangedList {
 export const isAtHome = (line: ListLine): boolean => line.status === 'at_home';
 
 export const isTaken = (line: ListLine): boolean => line.status === 'taken';
+
+export const openCount = (lines: ReadonlyArray<ListLine>): number =>
+  lines.filter((line) => line.status === 'open').length;
+
+// The lines that can still turn out to be at home.
+export const linesToCheck = (lines: ReadonlyArray<ListLine>): Array<MenuLine> =>
+  lines.filter((line): line is MenuLine => line.kind === 'menu' && !isTaken(line));
 
 // A move goes first, because a taken line can no longer be moved.
 const aspects = ['group', 'status'] as const;

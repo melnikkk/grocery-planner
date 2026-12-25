@@ -1,11 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { expect } from 'vitest';
 import type { ExtraLine, Menu, MenuLine } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
+import { AtHomePage } from '@/pages/at-home-page';
 import { EditMenuPage } from '@/pages/edit-menu-page';
 import { MenuPage } from '@/pages/menu-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
@@ -69,6 +70,7 @@ export const openShoppingList = async () => {
       { path: '/menus/:id', element: <MenuPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
       { path: '/shopping/:id', element: <ShoppingListPage /> },
+      { path: '/shopping/:id/at-home', element: <AtHomePage /> },
     ],
     { initialEntries: [`/shopping/${menu.id}`] },
   );
@@ -85,12 +87,24 @@ export const openShoppingList = async () => {
   return { router, client };
 };
 
+export const atHomeFold = (): HTMLElement =>
+  screen.getByRole('button', { name: /^Already at home/ });
+
+export const unfoldAtHome = (): void => {
+  fireEvent.click(atHomeFold());
+};
+
+// The element that names a section holds its title alone.
+export const titleOf = (region: HTMLElement): string | null | undefined =>
+  document.getElementById(region.getAttribute('aria-labelledby') ?? '')?.textContent;
+
 // The title of each section with the texts of its lines.
 export const shownGroups = () =>
   screen.queryAllByRole('region').map((region) => [
-    within(region).getByRole('heading', { level: 2 }).firstElementChild?.textContent,
+    titleOf(region),
     within(region)
-      .getAllByRole('listitem')
+      // Also the lines of a folded section.
+      .getAllByRole('listitem', { hidden: true })
       .map((item) =>
         // The details of a line are the only spans with spans in them.
         Array.from(

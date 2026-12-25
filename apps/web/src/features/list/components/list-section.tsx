@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 
 interface ListSectionProps {
   title: string;
-  progress?: ReactNode;
+  progress: ReactNode;
   children: ReactNode;
 }
 

@@ -145,7 +145,8 @@ test('two members shop one list at the same time', async ({ baseURL, browser, pa
         const atHome = member.getByRole('region', { name: 'Already at home' });
         const tickedFlour = member.getByRole('checkbox', { name: flour, checked: true });
         await expect(tickedFlour).toHaveCount(taken ? 1 : 0);
-        await expect(atHome.getByText(flour)).toHaveCount(taken ? 0 : 1);
+        const rows = atHome.getByRole('listitem', { includeHidden: true });
+        await expect(rows.filter({ hasText: flour })).toHaveCount(taken ? 0 : 1);
       }),
     );
   } finally {

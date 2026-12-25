@@ -22,6 +22,7 @@ import {
   openShoppingList,
   shownGroups,
   storeA,
+  unfoldAtHome,
 } from '@/test-support/shopping-list';
 
 const eggs = menuLine(1, 'Eggs', { pcs: 3 });
@@ -83,6 +84,7 @@ describe('the move options', () => {
   it('are offered for extras and for lines at home, but not for taken lines', async () => {
     serveList([rice, soap, extraLine(5, 'Towels', { status: 'taken' })]);
     await openShoppingList();
+    unfoldAtHome();
 
     await openMoveOptions('Rice');
     expect(options()).toEqual(['Store B', 'Buy fresh', 'Any store', 'Cancel']);
@@ -97,6 +99,7 @@ describe('the move options', () => {
 
   it('offer only the move for a line at home', async () => {
     await openShoppingList();
+    unfoldAtHome();
 
     await click('More actions for Rice');
 
@@ -142,6 +145,7 @@ describe('moving a line', () => {
 
   it('keeps an extra and a line at home movable, and marks them', async () => {
     await openShoppingList();
+    unfoldAtHome();
 
     await move('Soap (extra)', 'Buy fresh');
     await move('Rice', 'Any store');
