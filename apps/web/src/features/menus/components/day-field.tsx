@@ -5,7 +5,7 @@ import { Select } from '@/shared/ui/select';
 import { formatWeekday } from '../calendar-days';
 import { useChangeDishDay } from '../queries';
 import { unsavedChange } from '../unsaved-change';
-import { SaveRetry } from './save-retry';
+import { SaveRetry } from '@/shared/ui/save-retry';
 
 interface DayFieldProps {
   menuId: string;

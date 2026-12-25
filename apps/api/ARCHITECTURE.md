@@ -107,11 +107,12 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - `features/households` creates households and adds starter products to existing ones, both for command line scripts. Adding skips `changeHousehold`: the insert ignores names that exist, so it needs no lock, and a separate process cannot reach the event bus.
 - `db/insert-household.ts` creates a household with its starter products, for the command line script and the development seed. `db/insert-starter-products.ts` holds the insert it shares with the command for existing households.
 - `db/insert-member.ts` adds a member for both features, so a taken email is refused in one place.
+- `db/assert-own-store.ts` checks that a chosen store belongs to the household, for products and extras.
 - Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.
 - `features/products` reads the recipe tables to refuse deleting a product in use, without importing `features/recipes`. A change to a product is announced as `recipes` too, because recipes show product names.
 - Deleting a product or a recipe only sets `deleted_at`, so that menus can keep showing it. Queries take the household's rows through `db/not-deleted.ts`. A recipe's own ingredients are read without that filter, because they belong to it whatever happened to the product.
 - `features/menus` owns menus and their dishes. It reads the recipes table to copy the portions and show the names, without importing `features/recipes`. A changed recipe is announced as `menus` too.
-- `features/list` owns the shopping list lines. It reads menus, dishes, recipes, products and stores without importing their features. Whatever changes what a menu needs calls it inside the same change, and each changed menu is announced as `list`.
+- `features/list` owns the shopping list lines. It reads menus, dishes, recipes, products and stores without importing their features. Whatever changes what a menu needs calls it inside the same change, and each changed menu is announced as `list`. It also owns extras and what a member changes on a line; recalculation leaves extras alone.
 - All tables stay in `db/schema.ts`, because they reference each other across features.
 
 ## Tests

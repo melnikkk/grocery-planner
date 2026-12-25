@@ -1,18 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import {
-  demoUser,
-  listLineSchema,
-  menuDishSchema,
-  menuSchema,
-  recipeSchema,
-  storeSchema,
-  type ListLine,
-  type Product,
-  type Recipe,
-  type Store,
-} from '@grocery-planner/shared';
+import { demoUser, type MenuLine, type Product } from '@grocery-planner/shared';
 import { listItems } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
@@ -29,6 +18,15 @@ import {
 } from '../support/household-session';
 import { addedProduct, productInput, removeStarterProducts } from '../support/products';
 import { createTestApp } from '../support/test-app';
+import {
+  addedDishId,
+  addedMenuId,
+  addedRecipe,
+  addedStore,
+  asMenuLine,
+  editRecipe,
+  linesOf,
+} from '../support/menus';
 
 const events = createEventBus();
 const { app, database, close } = createTestApp({
@@ -38,62 +36,8 @@ const { app, database, close } = createTestApp({
 
 let ana: Agent;
 
-type Ingredient = [product: Product, amount?: number, unit?: string];
-
-const ingredientsInput = (ingredients: ReadonlyArray<Ingredient>) =>
-  ingredients.map(([product, amount, unit]) => ({
-    productId: product.id,
-    quantity: amount === undefined ? null : { amount, unit },
-  }));
-
-const recipeInput = (name: string, portions: number, ingredients: ReadonlyArray<Ingredient>) => ({
-  name,
-  portions,
-  sourceUrl: null,
-  note: null,
-  ingredients: ingredientsInput(ingredients),
-});
-
-const addedRecipe = async (
-  name: string,
-  portions: number,
-  ingredients: ReadonlyArray<Ingredient>,
-): Promise<Recipe> => {
-  const response = await ana.post('/api/recipes').send(recipeInput(name, portions, ingredients));
-  return recipeSchema.parse(response.body);
-};
-
-const editRecipe = (
-  recipe: Recipe,
-  portions: number,
-  ingredients: ReadonlyArray<Ingredient>,
-): Promise<unknown> =>
-  ana
-    .put(`/api/recipes/${recipe.id}`)
-    .send(recipeInput(recipe.name, portions, ingredients))
-    .expect(200);
-
-const addedStore = async (name: string): Promise<Store> =>
-  storeSchema.parse((await ana.post('/api/stores').send({ name })).body);
-
-const addedMenuId = async (): Promise<string> => {
-  const response = await ana
-    .post('/api/menus')
-    .send({ startDate: '2026-12-24', endDate: '2026-12-31' });
-  return menuSchema.parse(response.body).id;
-};
-
-const addedDishId = async (menuId: string, recipe: Recipe, portions?: number): Promise<string> => {
-  const response = await ana.post(`/api/menus/${menuId}/dishes`).send({ recipeId: recipe.id });
-  const { id } = menuDishSchema.parse(response.body);
-  if (portions !== undefined) {
-    await ana.patch(`/api/menus/${menuId}/dishes/${id}`).send({ portions }).expect(200);
-  }
-  return id;
-};
-
-const listOf = async (menuId: string, agent: Agent = ana): Promise<Array<ListLine>> =>
-  listLineSchema.array().parse((await agent.get(`/api/menus/${menuId}/list`)).body);
+const listOf = async (menuId: string, agent: Agent = ana): Promise<Array<MenuLine>> =>
+  (await linesOf(agent, menuId)).map(asMenuLine);
 
 const linesByName = async (menuId: string) =>
   Object.fromEntries((await listOf(menuId)).map((line) => [line.name, line]));
@@ -101,7 +45,7 @@ const linesByName = async (menuId: string) =>
 const idsOf = async (menuId: string) =>
   Object.fromEntries((await listOf(menuId)).map(({ name, id }) => [name, id]));
 
-const need = (amounts: Partial<ListLine['need']>): ListLine['need'] => ({
+const need = (amounts: Partial<MenuLine['need']>): MenuLine['need'] => ({
   g: null,
   ml: null,
   pcs: null,
@@ -133,7 +77,7 @@ afterAll(async () => {
 });
 
 const addExampleProducts = async () => {
-  const storeA = await addedStore('Store A');
+  const storeA = await addedStore(ana, 'Store A');
   const inStoreA = { storeId: storeA.id };
   const pack = { pack: { amount: 1, unit: 'kg' } };
   return {
@@ -150,27 +94,27 @@ const addExampleProducts = async () => {
 const addExample = async () => {
   const products = await addExampleProducts();
   const { pizzaFlour, regularFlour, milk, eggs, tomatoes, salt } = products;
-  const pizza = await addedRecipe('Pizza', 4, [
+  const pizza = await addedRecipe(ana, 'Pizza', 4, [
     [pizzaFlour, 500, 'g'],
     [tomatoes, 400, 'g'],
     [salt],
   ]);
-  const pancakes = await addedRecipe('Pancakes', 4, [
+  const pancakes = await addedRecipe(ana, 'Pancakes', 4, [
     [regularFlour, 300, 'g'],
     [milk, 500, 'ml'],
     [eggs, 2, 'pcs'],
   ]);
-  const salad = await addedRecipe('Salad', 2, [[tomatoes, 300, 'g']]);
-  const menuId = await addedMenuId();
-  const pizzaDishId = await addedDishId(menuId, pizza, 6);
-  const pancakesDishId = await addedDishId(menuId, pancakes, 6);
-  const saladDishId = await addedDishId(menuId, salad, 4);
+  const salad = await addedRecipe(ana, 'Salad', 2, [[tomatoes, 300, 'g']]);
+  const menuId = await addedMenuId(ana);
+  const pizzaDishId = await addedDishId(ana, menuId, pizza, 6);
+  const pancakesDishId = await addedDishId(ana, menuId, pancakes, 6);
+  const saladDishId = await addedDishId(ana, menuId, salad, 4);
   return { ...products, pizza, salad, menuId, pizzaDishId, pancakesDishId, saladDishId };
 };
 
 describe('GET /api/menus/:id/list', () => {
   it('is empty for a menu without dishes', async () => {
-    const response = await ana.get(`/api/menus/${await addedMenuId()}/list`);
+    const response = await ana.get(`/api/menus/${await addedMenuId(ana)}/list`);
 
     expect([response.status, response.body]).toEqual([200, []]);
   });
@@ -182,7 +126,13 @@ describe('GET /api/menus/:id/list', () => {
 
     const lines = await listOf(menuId);
 
-    expect(lines.map(({ id: _id, ...line }) => line)).toEqual([
+    const unchanged = { kind: 'menu', customQuantity: null, status: 'open' };
+    expect(
+      lines.map(({ id: _id, kind, customQuantity, status, ...line }) => {
+        expect({ kind, customQuantity, status }).toEqual(unchanged);
+        return line;
+      }),
+    ).toEqual([
       { name: 'Eggs', brandNote: null, pack: null, need: need({ pcs: 3 }), group: inStoreA },
       { name: 'Milk', brandNote: null, pack: null, need: need({ ml: 750 }), group: inStoreA },
       {
@@ -206,12 +156,12 @@ describe('GET /api/menus/:id/list', () => {
 
   it('adds up one product across units and repeated dishes on one line', async () => {
     const flour = await addedProduct(ana);
-    const bread = await addedRecipe('Bread', 2, [[flour, 1, 'kg']]);
-    const cake = await addedRecipe('Cake', 1, [[flour, 2, 'pcs']]);
-    const menuId = await addedMenuId();
-    await addedDishId(menuId, bread);
-    await addedDishId(menuId, bread, 1);
-    await addedDishId(menuId, cake);
+    const bread = await addedRecipe(ana, 'Bread', 2, [[flour, 1, 'kg']]);
+    const cake = await addedRecipe(ana, 'Cake', 1, [[flour, 2, 'pcs']]);
+    const menuId = await addedMenuId(ana);
+    await addedDishId(ana, menuId, bread);
+    await addedDishId(ana, menuId, bread, 1);
+    await addedDishId(ana, menuId, cake);
 
     const lines = await listOf(menuId);
 
@@ -220,11 +170,11 @@ describe('GET /api/menus/:id/list', () => {
 
   it('saves a recipe and a list with a huge amount', async () => {
     const flour = await addedProduct(ana);
-    const huge = await addedRecipe('Feast', 1, [[flour, 1, 'g']]);
-    const menuId = await addedMenuId();
-    await addedDishId(menuId, huge, 1000);
+    const huge = await addedRecipe(ana, 'Feast', 1, [[flour, 1, 'g']]);
+    const menuId = await addedMenuId(ana);
+    await addedDishId(ana, menuId, huge, 1000);
 
-    await editRecipe(huge, 1, [[flour, 999_999, 'kg']]);
+    await editRecipe(ana, huge, 1, [[flour, 999_999, 'kg']]);
 
     expect((await listOf(menuId))[0]?.need).toEqual(need({ g: 999_999_000_000 }));
   });
@@ -261,7 +211,7 @@ describe('a change to the dishes', () => {
     const { frames } = await watchEvents(app, events, demoUser.email);
     const other = await watchEvents(app, events, cleoEmail);
 
-    await addedDishId(menuId, salad);
+    await addedDishId(ana, menuId, salad);
     expect((await linesByName(menuId)).Tomatoes?.need).toEqual(need({ g: 1500 }));
     await ana.patch(`/api/menus/${menuId}/dishes/${pizzaDishId}`).send({ portions: 4 });
     expect((await linesByName(menuId))['Pizza flour']?.need).toEqual(need({ g: 500 }));
@@ -298,8 +248,8 @@ describe('a change to the dishes', () => {
 
   it('empties the list with the last dish', async () => {
     const flour = await addedProduct(ana);
-    const menuId = await addedMenuId();
-    const dishId = await addedDishId(menuId, await addedRecipe('Bread', 1, [[flour]]));
+    const menuId = await addedMenuId(ana);
+    const dishId = await addedDishId(ana, menuId, await addedRecipe(ana, 'Bread', 1, [[flour]]));
 
     await deleteThrough(ana, `/api/menus/${menuId}/dishes/${dishId}`).expect(204);
 
@@ -318,13 +268,13 @@ describe('a change to the dishes', () => {
 describe('an edited recipe', () => {
   it('updates every menu that contains it and announces each one', async () => {
     const { menuId, salad, tomatoes, eggs } = await addExample();
-    const secondMenuId = await addedMenuId();
-    await addedDishId(secondMenuId, salad);
-    const untouchedMenuId = await addedMenuId();
+    const secondMenuId = await addedMenuId(ana);
+    await addedDishId(ana, secondMenuId, salad);
+    const untouchedMenuId = await addedMenuId(ana);
     const before = await idsOf(menuId);
     const { frames } = await watchEvents(app, events, demoUser.email);
 
-    await editRecipe(salad, 4, [
+    await editRecipe(ana, salad, 4, [
       [tomatoes, 300, 'g'],
       [eggs, 1, 'pcs'],
     ]);
@@ -431,7 +381,7 @@ describe('deleting and adding', () => {
     await deleteThrough(ana, `/api/recipes/${pizza.id}`).expect(204);
     await deleteThrough(ana, `/api/products/${salt.id}`).expect(204);
     await addedProduct(ana, { name: 'Sugar' });
-    await addedRecipe('Toast', 1, [[await addedProduct(ana, { name: 'Bread' })]]);
+    await addedRecipe(ana, 'Toast', 1, [[await addedProduct(ana, { name: 'Bread' })]]);
 
     expect(await listOf(menuId)).toEqual(before);
     expect(listFrames(frames)).toEqual([]);
@@ -455,21 +405,25 @@ const storedLines = () =>
 describe('the migration that adds the list', () => {
   it('fills the lists of existing menus as the app calculates them', async () => {
     const { menuId, salad, pizza, pizzaFlour, milk, salt, eggs } = await addExample();
-    const mixed = await addedRecipe('Mixed', 3, [
+    const mixed = await addedRecipe(ana, 'Mixed', 3, [
       [pizzaFlour, 2, 'pcs'],
       [milk, 1, 'tbsp'],
       [salt, 0.001, 'kg'],
       [eggs],
     ]);
-    const thinned = await addedRecipe('Thinned', 1000, [[milk, 0.001, 'ml']]);
-    const otherRecipe = await addedRecipe('Other', 2, [[milk, 1.5, 'l'], [salt, 1, 'tsp'], [eggs]]);
-    const secondMenuId = await addedMenuId();
+    const thinned = await addedRecipe(ana, 'Thinned', 1000, [[milk, 0.001, 'ml']]);
+    const otherRecipe = await addedRecipe(ana, 'Other', 2, [
+      [milk, 1.5, 'l'],
+      [salt, 1, 'tsp'],
+      [eggs],
+    ]);
+    const secondMenuId = await addedMenuId(ana);
     await inSequence([mixed, mixed, otherRecipe, salad], async (recipe) => {
-      await addedDishId(menuId, recipe);
+      await addedDishId(ana, menuId, recipe);
     });
-    await addedDishId(secondMenuId, thinned, 1);
-    await addedDishId(secondMenuId, await addedRecipe('Taste', 1, [[salt]]));
-    await addedMenuId();
+    await addedDishId(ana, secondMenuId, thinned, 1);
+    await addedDishId(ana, secondMenuId, await addedRecipe(ana, 'Taste', 1, [[salt]]));
+    await addedMenuId(ana);
     await deleteThrough(ana, `/api/recipes/${pizza.id}`).expect(204);
     const expected = await storedLines();
     await database.delete(listItems);

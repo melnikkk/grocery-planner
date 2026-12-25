@@ -19,11 +19,25 @@ export {
   type Store,
   type StoreInput,
 } from './schemas/stores';
-export { units, type Unit } from './domain/units';
+export { units, type Quantity, type Unit } from './domain/units';
 export { needOf, type IngredientUse } from './domain/need';
-export { amountText } from './domain/amount-text';
+export { countedNeed, quantityNeed } from './domain/counted-need';
+export { suggestedQuantity } from './domain/suggested-quantity';
+export { lineStatuses } from './domain/line-status';
+export { amountText, needText } from './domain/amount-text';
 export { listGroups, listPlacementOf } from './domain/list-placement';
-export { listLineSchema, type ListLine } from './schemas/list';
+export {
+  extraInputSchema,
+  lineChangeSchema,
+  listLineSchema,
+  menuLineStatusSchema,
+  type ExtraInput,
+  type ExtraLine,
+  type LineChange,
+  type ListLine,
+  type MenuLine,
+  type MenuLineStatus,
+} from './schemas/list';
 export {
   bulkProductChangeSchema,
   productInputSchema,
@@ -42,6 +56,7 @@ export {
   type RecipeInput,
   type RecipeSummary,
 } from './schemas/recipes';
+export { quantitySchema } from './schemas/quantity';
 export { portionsSchema } from './schemas/portions';
 export {
   dishChangeSchema,

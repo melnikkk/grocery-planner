@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { cn } from './utils';
 
 export interface DialogProps {
   title: string;
   role?: 'dialog' | 'alertdialog';
+  placement?: keyof typeof placements;
   describedBy?: string;
   busy: boolean;
   fallbackFocusRef: RefObject<HTMLElement | null>;
@@ -10,12 +12,20 @@ export interface DialogProps {
   children: ReactNode;
 }
 
+// "bottom" is a sheet at the bottom of a phone screen and a centred dialog on a wider one.
+const placements = {
+  center: 'm-auto w-[calc(100%-2rem)] max-w-md rounded-lg',
+  bottom:
+    'mx-auto mt-auto mb-0 w-full max-w-full rounded-t-lg sm:mb-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-lg',
+};
+
 // Native <dialog>, because shadcn/ui's dialogs inject a <style> element that the
 // content security policy blocks. Without overflow, the backdrop ignores
 // overscroll-behavior and the page behind scrolls.
 export const Dialog = ({
   title,
   role = 'dialog',
+  placement = 'center',
   describedBy,
   busy,
   fallbackFocusRef,
@@ -51,7 +61,10 @@ export const Dialog = ({
       role={role}
       aria-labelledby={titleId}
       aria-describedby={describedBy}
-      className="m-auto w-[calc(100%-2rem)] max-w-md space-y-4 overscroll-contain rounded-lg border bg-background p-6 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/50"
+      className={cn(
+        'space-y-4 overscroll-contain border bg-background p-6 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/50',
+        placements[placement],
+      )}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) {

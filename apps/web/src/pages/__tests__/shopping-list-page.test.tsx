@@ -1,63 +1,31 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createMemoryRouter } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ListLine, Menu } from '@grocery-planner/shared';
-import { createQueryClient } from '@/app/query-client';
+import type { Menu, MenuLine } from '@grocery-planner/shared';
 import { invalidationKey } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
-import { MenuPage } from '../menu-page';
-import { ShoppingListPage } from '../shopping-list-page';
-
-const menu: Menu = {
-  id: '55555555-5555-4555-8555-555555555555',
-  startDate: '2026-12-24',
-  endDate: '2026-12-31',
-  dishes: [],
-};
-
-const storeA: ListLine['group'] = {
-  kind: 'store',
-  store: { id: '11111111-1111-4111-8111-111111111111', name: 'Store A' },
-};
-
-const line = (
-  number: number,
-  name: string,
-  need: Partial<ListLine['need']>,
-  overrides: Partial<ListLine> = {},
-): ListLine => ({
-  id: `22222222-2222-4222-8222-22222222222${number}`,
-  name,
-  brandNote: null,
-  pack: null,
-  need: { g: null, ml: null, pcs: null, ...need },
-  group: storeA,
-  ...overrides,
-});
+import { menu, menuLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
 
 const kilogramPack = { amount: 1, unit: 'kg' } as const;
 
 // The worked example of US-08, in the alphabetical order of the server.
-const example: Array<ListLine> = [
-  line(1, 'Eggs', { pcs: 3 }),
-  line(2, 'Milk', { ml: 750 }),
-  line(3, 'Pizza flour', { g: 750 }, { pack: kilogramPack, brandNote: 'Caputo, blue pack' }),
-  line(4, 'Regular flour', { g: 450 }, { pack: kilogramPack }),
-  line(5, 'Salt', {}, { group: { kind: 'any' } }),
-  line(6, 'Tomatoes', { g: 1200 }, { group: { kind: 'fresh' } }),
+const example: Array<MenuLine> = [
+  menuLine(1, 'Eggs', { pcs: 3 }),
+  menuLine(2, 'Milk', { ml: 750 }),
+  menuLine(3, 'Pizza flour', { g: 750 }, { pack: kilogramPack, brandNote: 'Caputo, blue pack' }),
+  menuLine(4, 'Regular flour', { g: 450 }, { pack: kilogramPack }),
+  menuLine(5, 'Salt', {}, { group: { kind: 'any' } }),
+  menuLine(6, 'Tomatoes', { g: 1200 }, { group: { kind: 'fresh' } }),
 ];
 
 let menus: Array<Menu> = [];
-let lines: Array<ListLine> = [];
-let client: ReturnType<typeof createQueryClient>;
+let lines: Array<MenuLine> = [];
+let client: Awaited<ReturnType<typeof openShoppingList>>['client'];
 
 beforeEach(() => {
   menus = [menu];
   lines = example;
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path === '/api/recipes') {
+    if (path === '/api/recipes' || path === '/api/stores') {
       return json(200, []);
     }
     const found = menus.find(({ id }) => path.startsWith(`/api/menus/${id}`));
@@ -69,31 +37,10 @@ beforeEach(() => {
 });
 
 const openList = async () => {
-  const router = createMemoryRouter(
-    [
-      { path: '/menus/:id', element: <MenuPage /> },
-      { path: '/menus/:id/list', element: <ShoppingListPage /> },
-    ],
-    { initialEntries: [`/menus/${menu.id}/list`] },
-  );
-  client = createQueryClient();
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  await screen.findByRole('heading', { level: 1 });
-  await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
-  return router;
+  const opened = await openShoppingList();
+  client = opened.client;
+  return opened.router;
 };
-
-const shownGroups = () =>
-  screen.getAllByRole('region').map((region) => [
-    within(region).getByRole('heading', { level: 2 }).textContent,
-    within(region)
-      .getAllByRole('listitem')
-      .map((item) => Array.from(item.children, (child) => child.textContent)),
-  ]);
 
 const currentView = () =>
   within(screen.getByRole('navigation', { name: 'Menu views' }))
@@ -121,7 +68,7 @@ describe('the shopping list of a menu', () => {
   });
 
   it('shows separate amounts of incompatible units, and packs only for the fitting one', async () => {
-    lines = [line(1, 'Flour', { g: 200, pcs: 2 }, { pack: kilogramPack })];
+    lines = [menuLine(1, 'Flour', { g: 200, pcs: 2 }, { pack: kilogramPack })];
 
     await openList();
 
@@ -129,7 +76,7 @@ describe('the shopping list of a menu', () => {
   });
 
   it('shows no packs when no amount fits the pack', async () => {
-    lines = [line(1, 'Flour', { pcs: 2 }, { pack: kilogramPack })];
+    lines = [menuLine(1, 'Flour', { pcs: 2 }, { pack: kilogramPack })];
 
     await openList();
 
@@ -162,7 +109,7 @@ describe('the shopping list of a menu', () => {
 
   it('refetches on a live update of this list', async () => {
     await openList();
-    lines = [line(1, 'Buckwheat', { g: 100 })];
+    lines = [menuLine(1, 'Buckwheat', { g: 100 })];
 
     await act(() =>
       client.invalidateQueries({ queryKey: invalidationKey({ topic: 'list', menuId: menu.id }) }),

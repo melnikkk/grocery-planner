@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { BulkProductChange, Product, ProductInput } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
+import { assertOwnStore } from '../../db/assert-own-store';
 import {
   changeHousehold,
   type AfterCommit,
@@ -8,7 +9,7 @@ import {
 } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
-import { products, recipeIngredients, recipes, stores } from '../../db/schema';
+import { products, recipeIngredients, recipes } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
 import { recalculateListsWithProducts } from '../list/service';
@@ -41,23 +42,6 @@ const refuseTakenName = (error: unknown): never => {
   throw isUniqueViolation(error, 'products_household_name_unique')
     ? new DomainError('conflict', 'PRODUCT_NAME_TAKEN', 'Another product already has this name')
     : error;
-};
-
-const assertOwnStore = async (
-  transaction: Transaction,
-  householdId: string,
-  storeId: string | null,
-): Promise<void> => {
-  if (storeId === null) {
-    return;
-  }
-  const [store] = await transaction
-    .select({ id: stores.id })
-    .from(stores)
-    .where(and(eq(stores.id, storeId), eq(stores.householdId, householdId)));
-  if (store === undefined) {
-    throw new DomainError('conflict', 'STORE_NOT_FOUND', 'This store does not exist');
-  }
 };
 
 const assertNotInRecipes = async (

@@ -101,7 +101,7 @@ export const createApp = (
   api.use(productRoutes({ database, events }));
   api.use(recipeRoutes({ database, events }));
   api.use(menuRoutes({ database, events }));
-  api.use(listRoutes(database));
+  api.use(listRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);
