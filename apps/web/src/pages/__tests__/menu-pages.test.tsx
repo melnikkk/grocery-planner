@@ -3,12 +3,13 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Menu, MenuDish, RecipeSummary } from '@grocery-planner/shared';
+import type { ListLine, Menu, MenuDish, RecipeSummary } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
 import { session } from '@/test-support/session';
+import { extraLine, menuLine } from '@/test-support/shopping-list';
 import { EditMenuPage } from '../edit-menu-page';
 import { MenuPage } from '../menu-page';
 import { MenusPage } from '../menus-page';
@@ -50,6 +51,7 @@ const range = '24 Dec 2026 – 3 Jan 2027';
 
 let menus: Array<Menu> = [];
 let recipes: Array<RecipeSummary> = [];
+let answerList: () => Response | Promise<Response>;
 let writes: Array<{ request: string; body: unknown }> = [];
 let answerWrite: (path: string) => Response | Promise<Response>;
 let client: ReturnType<typeof createQueryClient>;
@@ -58,6 +60,7 @@ beforeEach(() => {
   menus = [];
   recipes = [pizza, soup];
   writes = [];
+  answerList = () => json(200, []);
   answerWrite = () => apiError(500, 'INTERNAL_ERROR');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     if (init.method !== 'GET') {
@@ -75,6 +78,9 @@ beforeEach(() => {
         200,
         menus.map(({ dishes: _dishes, ...summary }) => summary),
       );
+    }
+    if (path.endsWith('/list')) {
+      return answerList();
     }
     const found = menus.find((menu) => path === `/api/menus/${menu.id}`);
     return found === undefined ? apiError(404, 'NOT_FOUND') : json(200, found);
@@ -257,6 +263,47 @@ describe('a menu', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('This menu does not exist.');
     expect(screen.getByRole('heading', { name: 'Menu not found' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Delete menu' })).toBeNull();
+  });
+});
+
+const listRow = () => screen.getByRole('link', { name: /^Shopping list/ });
+
+describe('the link to the shopping list', () => {
+  const lines: Array<ListLine> = [
+    menuLine(1, 'Eggs', { pcs: 3 }),
+    menuLine(2, 'Milk', { ml: 750 }, { status: 'taken' }),
+    menuLine(3, 'Salt', {}, { status: 'at_home' }),
+    extraLine(4, 'Napkins'),
+  ];
+
+  it('leads to the list and counts the lines still to buy', async () => {
+    answerList = () => json(200, lines);
+
+    await openMenu();
+
+    await waitFor(() => expect(listRow().textContent).toBe('Shopping list: 2 to buy'));
+    expect(listRow().getAttribute('href')).toBe(`/shopping/${christmas.id}`);
+  });
+
+  it('says that there is nothing to buy', async () => {
+    answerList = () => json(200, lines.slice(1, 3));
+
+    await openMenu();
+
+    await waitFor(() => expect(listRow().textContent).toBe('Shopping list: nothing to buy'));
+  });
+
+  it.each([
+    ['is loading', () => new Promise<Response>(() => undefined)],
+    ['cannot be loaded', () => apiError(500, 'INTERNAL_ERROR')],
+  ])('gives no number while the list %s', async (_name, answer) => {
+    answerList = answer;
+    menus = [christmas];
+
+    await renderAt(`/menus/${christmas.id}`).catch(() => undefined);
+
+    expect(listRow().textContent).toBe('Shopping list');
+    expect(listRow().getAttribute('href')).toBe(`/shopping/${christmas.id}`);
   });
 });
 

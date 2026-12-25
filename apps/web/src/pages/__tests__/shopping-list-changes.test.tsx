@@ -389,7 +389,7 @@ describe('already at home', () => {
     expect(await screen.findByText('Milk was not saved')).toBeTruthy();
     expect(linesIn('Store A')).toEqual(['Flour', 'Milk']);
     await act(() => router.navigate(`/menus/${menu.id}`));
-    await act(() => router.navigate(`/menus/${menu.id}/list`));
+    await act(() => router.navigate(`/shopping/${menu.id}`));
     expect(await screen.findByText('Milk was not saved')).toBeTruthy();
 
     listServer.answerWrite = saveStatus;
@@ -404,6 +404,20 @@ describe('already at home', () => {
     ]);
   });
 
+  it('counts a pending change on the page of the menu', async () => {
+    holdWrites();
+    const { router } = await openShoppingList();
+    atHome('Milk');
+    await settle();
+
+    await act(() => router.navigate(`/menus/${menu.id}`));
+    await settle();
+
+    expect(screen.getByRole('link', { name: /^Shopping list/ }).textContent).toBe(
+      'Shopping list: 1 to buy',
+    );
+  });
+
   it('keeps a pending change when the view is left and opened again', async () => {
     holdWrites();
     const { router } = await openShoppingList();
@@ -411,7 +425,7 @@ describe('already at home', () => {
     await settle();
 
     await act(() => router.navigate(`/menus/${menu.id}`));
-    await act(() => router.navigate(`/menus/${menu.id}/list`));
+    await act(() => router.navigate(`/shopping/${menu.id}`));
     await settle();
 
     expect(linesIn('Already at home')).toEqual(['Milk']);

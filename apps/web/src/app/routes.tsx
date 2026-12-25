@@ -10,6 +10,7 @@ import { ProductsPage } from '@/pages/products-page';
 import { RecipePage } from '@/pages/recipe-page';
 import { RecipesPage } from '@/pages/recipes-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
+import { ShoppingPage } from '@/pages/shopping-page';
 import { StartPage } from '@/pages/start-page';
 import { StoresPage } from '@/pages/stores-page';
 import { ErrorFallback } from './error-fallback';
@@ -25,8 +26,9 @@ export const routes: Array<RouteObject> = [
       { path: '/menus', element: <MenusPage /> },
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },
-      { path: '/menus/:id/list', element: <ShoppingListPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
+      { path: '/shopping', element: <ShoppingPage /> },
+      { path: '/shopping/:id', element: <ShoppingListPage /> },
       { path: '/recipes', element: <RecipesPage /> },
       { path: '/recipes/new', element: <NewRecipePage /> },
       { path: '/recipes/:id', element: <RecipePage /> },

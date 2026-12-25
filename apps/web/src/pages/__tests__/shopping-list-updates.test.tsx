@@ -129,7 +129,7 @@ describe('a list that follows its menu', () => {
     await act(() => router.navigate(`/menus/${menu.id}/edit`));
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
     await settle();
-    await act(() => router.navigate(`/menus/${menu.id}/list`));
+    await act(() => router.navigate(`/shopping/${menu.id}`));
     await settle();
 
     expect(

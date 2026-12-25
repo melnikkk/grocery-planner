@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Menu, MenuLine } from '@grocery-planner/shared';
 import { invalidationKey } from '@/shared/api/query-keys';
@@ -37,16 +37,8 @@ beforeEach(() => {
 });
 
 const openList = async () => {
-  const opened = await openShoppingList();
-  client = opened.client;
-  return opened.router;
+  ({ client } = await openShoppingList());
 };
-
-const currentView = () =>
-  within(screen.getByRole('navigation', { name: 'Menu views' }))
-    .getAllByRole('link')
-    .filter((link) => link.getAttribute('aria-current') === 'page')
-    .map((link) => link.textContent);
 
 describe('the shopping list of a menu', () => {
   it('shows the worked example of US-08 by group', async () => {
@@ -95,18 +87,6 @@ describe('the shopping list of a menu', () => {
     expect(screen.queryByRole('region')).toBeNull();
   });
 
-  it('shares the title and back link with the dishes, and marks the open view', async () => {
-    await openList();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('24 Dec 2026 – 31 Dec 2026');
-    expect(screen.getByRole('link', { name: 'Back to menus' })).toBeTruthy();
-    expect(currentView()).toEqual(['Shopping list']);
-
-    fireEvent.click(screen.getByRole('link', { name: 'Dishes' }));
-
-    expect(await screen.findByRole('button', { name: 'Add dish' })).toBeTruthy();
-    expect(currentView()).toEqual(['Dishes']);
-  });
-
   it('refetches on a live update of this list', async () => {
     await openList();
     lines = [menuLine(1, 'Buckwheat', { g: 100 })];
@@ -117,15 +97,5 @@ describe('the shopping list of a menu', () => {
 
     expect(await screen.findByText('Buckwheat')).toBeTruthy();
     expect(screen.queryByText('Eggs')).toBeNull();
-  });
-
-  it('says when the menu does not exist', async () => {
-    menus = [];
-
-    await openList();
-
-    expect((await screen.findByRole('alert')).textContent).toBe('This menu does not exist.');
-    expect(screen.getByRole('heading', { name: 'Menu not found' })).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Menu views' })).toBeNull();
   });
 });

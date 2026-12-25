@@ -402,8 +402,8 @@ Warnings are calculated when read and never stored, so they are always current.
 
 ## 9. UI approach
 
-- Three bottom tabs: **Menus**, **Recipes** and **Products** (with the stores). The household's members and sign-out are on a page that opens from the household's circle at the top right of each tab.
-- A menu has two views: **Dishes** and **Shopping list**. The app opens on the dishes of the current menu if there is one, otherwise on Menus. A menu is current from its start date to its end date in the household's time zone; if menus overlap, the one with the latest start date opens.
+- Four bottom tabs: **Menus**, **Shopping**, **Recipes** and **Products** (with the stores). The household's members and sign-out are on a page that opens from the household's circle at the top right of each tab.
+- A menu's page shows its dishes and links to its shopping list with the number of lines left to buy. The list is on the Shopping tab, headed by the menu's dates, which open a sheet to choose another menu. Shopping opens the list used last on the device until that menu ends, then the menu not yet ended that starts first, or the newest menu if all have ended. The app opens on the dishes of the current menu if there is one, otherwise on Menus. A menu is current from its start date to its end date in the household's time zone; if menus overlap, the one with the latest start date opens.
 - The whole list row toggles the tick. Less common actions (move, at home, edit amount) open in a bottom sheet.
 - The store filter is a row of chips kept in the URL, so it is personal and survives a refresh.
 - Frozen lists show "This menu has ended, so its list no longer updates".

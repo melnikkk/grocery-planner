@@ -299,7 +299,7 @@ const chips = () =>
 describe('moving a line with a filter on', () => {
   it('takes it out of view, keeps the focus and updates the chips', async () => {
     const { router } = await openShoppingList();
-    await act(() => router.navigate(`/menus/${menu.id}/list?group=any`));
+    await act(() => router.navigate(`/shopping/${menu.id}?group=any`));
 
     await move('Soap (extra)', 'Store B');
 
