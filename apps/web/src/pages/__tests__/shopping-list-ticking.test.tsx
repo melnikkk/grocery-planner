@@ -194,7 +194,7 @@ const choose = async (chip: string): Promise<void> => {
 };
 
 describe('the filter', () => {
-  it('shows one group, also of the lines at home, and keeps the choice in the URL', async () => {
+  it('adds any store to a store, also for the lines at home, and keeps the choice in the URL', async () => {
     const { router } = await openShoppingList();
     expect(chips()).toEqual([
       ['Everything', true],
@@ -209,7 +209,12 @@ describe('the filter', () => {
 
     await choose('Store A');
     expect(router.state.location.search).toBe(`?group=${market.id}`);
-    expect(shown()).toEqual([['Store A', ['Eggs', 'Milk']], atHome]);
+    expect(shown()).toEqual([
+      ['Store A', ['Eggs', 'Milk']],
+      ['You can also get here', ['Soap']],
+      atHome,
+    ]);
+    expect(progressOf('You can also get here')).toBe('0 of 1 taken');
     expect(chips()[1]).toEqual(['Store A', true]);
 
     await choose('Everything');
@@ -225,6 +230,18 @@ describe('the filter', () => {
 
     expect(shown()).toEqual([['Any store', ['Soap']]]);
     expect(chips()[2]).toEqual(['Any store', true]);
+  });
+
+  it('says that the chosen store has nothing of its own, and still shows any store', async () => {
+    const { client } = await openShoppingList();
+    await choose('Store A');
+
+    listServer.lines = [soap, { ...rice, group: { kind: 'any' } }];
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.list(menu.id) }));
+    await settle();
+
+    expect(screen.getByText('This store has no lines of its own.')).toBeTruthy();
+    expect(shown()).toEqual([['You can also get here', ['Soap']], atHome]);
   });
 
   it('says that its group has no lines any more, until everything is chosen', async () => {

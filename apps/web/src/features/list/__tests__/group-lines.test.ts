@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListLine, MenuLine } from '@grocery-planner/shared';
-import { groupLines, linesInGroup } from '../group-lines';
+import { groupLines, linesShownBy, missingLinesNote, titleUnder } from '../group-lines';
 
 const line = (name: string, group: MenuLine['group']): ListLine => ({
   kind: 'menu',
@@ -54,19 +54,43 @@ describe('groupLines', () => {
     ]);
   });
 
-  it('keeps the lines of one group, or all of them without a filter', () => {
-    const lines = [
-      line('Apples', store('aldi')),
-      line('Bread', { kind: 'fresh' }),
-      line('Cherries', { kind: 'any' }),
-    ];
-    const namesIn = (key: string | null) => linesInGroup(lines, key).map(({ name }) => name);
+  const oneOfEach = [
+    line('Apples', store('aldi')),
+    line('Bread', { kind: 'fresh' }),
+    line('Cherries', { kind: 'any' }),
+    line('Dill', store('Zoo')),
+  ];
 
-    expect(namesIn(null)).toEqual(['Apples', 'Bread', 'Cherries']);
-    expect(namesIn('aldi')).toEqual(['Apples']);
-    expect(namesIn('fresh')).toEqual(['Bread']);
-    expect(namesIn('any')).toEqual(['Cherries']);
-    expect(namesIn('gone')).toEqual([]);
+  it.each([
+    [null, ['Apples', 'Bread', 'Cherries', 'Dill']],
+    ['aldi', ['Apples', 'Cherries']],
+    ['fresh', ['Bread']],
+    ['any', ['Cherries']],
+    ['gone', ['Cherries']],
+  ])('shows with the filter %j the lines %j', (chosen, names) => {
+    expect(linesShownBy(oneOfEach, chosen).map(({ name }) => name)).toEqual(names);
+  });
+
+  it.each([
+    [null, ['aldi', 'Zoo', 'Buy fresh', 'Any store']],
+    ['any', ['aldi', 'Zoo', 'Buy fresh', 'Any store']],
+    ['fresh', ['aldi', 'Zoo', 'Buy fresh', 'Any store']],
+    ['aldi', ['aldi', 'Zoo', 'Buy fresh', 'You can also get here']],
+  ])('titles the groups under the filter %j %j', (chosen, titles) => {
+    expect(groupLines(oneOfEach).map((group) => titleUnder(group, chosen))).toEqual(titles);
+  });
+
+  it.each([
+    [null, null],
+    ['aldi', null],
+    ['any', null],
+    ['gone', 'This store has no lines of its own.'],
+  ])('notes with the filter %j %j', (chosen, note) => {
+    expect(missingLinesNote(linesShownBy(oneOfEach, chosen), chosen)).toBe(note);
+  });
+
+  it('notes that nothing is shown', () => {
+    expect(missingLinesNote([], 'fresh')).toBe('This group has no lines.');
   });
 
   it('has no empty groups', () => {
