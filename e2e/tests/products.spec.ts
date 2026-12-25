@@ -60,9 +60,20 @@ test('a member describes a product, and deleting its store warns first', async (
     await expect(warning).toBeHidden();
     await expect(benRow).toContainText('g · Pack 1.5 kg');
 
-    await activate(benPage.getByRole('button', { name: `Delete ${product}` }));
-    await benPage.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    const benProduct = benPage.getByRole('button', { name: new RegExp(`^${product}`) });
+    const deleteProduct = benPage.getByRole('button', { name: 'Delete product' });
+    const confirmation = benPage.getByRole('alertdialog');
+    await activate(benProduct);
+    await expect(benPage.getByRole('dialog').getByLabel('Name')).toBeFocused();
+    await expectNoAccessibilityViolations(benPage);
+    await activate(deleteProduct);
+    await activate(confirmation.getByRole('button', { name: 'Cancel' }));
+    await expect(benProduct).toBeFocused();
+    await activate(benProduct);
+    await activate(deleteProduct);
+    await activate(confirmation.getByRole('button', { name: 'Delete' }));
     await expect(benRow).toBeHidden();
+    await expect(benPage.getByRole('heading', { name: 'Products' })).toBeFocused();
   } finally {
     await benContext.close();
   }

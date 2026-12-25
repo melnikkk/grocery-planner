@@ -16,6 +16,7 @@ export const useDishChanges = (
   menuId: string,
   dish: MenuDish,
   days: ReadonlyArray<string>,
+  onRemoved: (dish: MenuDish) => void,
 ): DishChanges => {
   const changePortions = useChangeDishPortions(menuId, dish.id);
   const changeDay = useChangeDishDay(menuId, dish.id);
@@ -25,6 +26,7 @@ export const useDishChanges = (
   // A day that has left the menu is not shown, and sending it again cannot work.
   const dayInMenu = day.shown === null || days.includes(day.shown);
   const dayProblem = dayInMenu ? 'retry' : 'leftMenu';
+  const shownDay = dayInMenu ? day.shown : dish.day;
 
   return {
     portions: {
@@ -33,7 +35,7 @@ export const useDishChanges = (
       save: changePortions.mutate,
     },
     day: {
-      shown: dayInMenu ? day.shown : dish.day,
+      shown: shownDay,
       problem: day.failed ? dayProblem : null,
       save: changeDay.mutate,
     },
@@ -41,7 +43,12 @@ export const useDishChanges = (
       isPending: removal.isPending,
       failed: removal.isError,
       remove: () => {
-        removal.mutate();
+        // The row goes before the save has finished, which would drop a callback passed to
+        // mutate. A failure is shown on the row.
+        void removal.mutateAsync().then(
+          () => onRemoved({ ...dish, portions: portions.shown, day: shownDay }),
+          () => undefined,
+        );
       },
     },
   };

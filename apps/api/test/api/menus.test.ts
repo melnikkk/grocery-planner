@@ -74,6 +74,9 @@ const removeMenu = (agent: Agent, id: string) => deleteThrough(agent, `/api/menu
 const addDish = (agent: Agent, menuId: string, recipeId: string) =>
   agent.post(`/api/menus/${menuId}/dishes`).send({ recipeId });
 
+const addDishWith = (menuId: string, fields: object) =>
+  ana.post(`/api/menus/${menuId}/dishes`).send({ recipeId: pizza.id, ...fields });
+
 const addedDish = async (agent: Agent, menuId: string, recipeId: string): Promise<MenuDish> =>
   menuDishSchema.parse((await addDish(agent, menuId, recipeId)).body);
 
@@ -211,6 +214,45 @@ describe('POST /api/menus/:id/dishes', () => {
     });
     expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
   });
+
+  it.each([
+    { portions: 9, day: '2098-12-25' },
+    { portions: 1, day: null },
+  ])('takes the given portions and day, %j', async (fields) => {
+    const menu = await addedMenu(ana);
+
+    const response = await addDishWith(menu.id, fields);
+
+    expect(response.status).toBe(201);
+    const dish = menuDishSchema.parse(response.body);
+    expect(dish).toEqual({
+      id: dish.id,
+      recipe: { id: pizza.id, name: 'Pizza', deleted: false },
+      ...fields,
+    });
+    expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
+  });
+
+  it.each(['2098-12-23', '2099-01-01'])('refuses %s, a day outside the menu', async (day) => {
+    const menu = await addedMenu(ana);
+
+    const response = await addDishWith(menu.id, { day });
+
+    expect(answerOf(response)).toEqual([409, 'DAY_OUTSIDE_MENU']);
+    expect((await menuOf(ana, menu.id)).dishes).toEqual([]);
+  });
+
+  it.each([{ portions: 0 }, { portions: 1.5 }, { portions: 1001 }, { portions: null }])(
+    'refuses %j',
+    async (fields) => {
+      const menu = await addedMenu(ana);
+
+      const response = await addDishWith(menu.id, fields);
+
+      expect(answerOf(response)).toEqual([400, 'VALIDATION_ERROR']);
+      expect((await menuOf(ana, menu.id)).dishes).toEqual([]);
+    },
+  );
 
   it('adds the same recipe more than once and keeps the order of adding', async () => {
     const bread = await addedRecipe(ana, flour, { name: 'Bread', portions: 2 });

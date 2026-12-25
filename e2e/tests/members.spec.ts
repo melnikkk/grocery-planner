@@ -14,8 +14,16 @@ const addPerson = async (page: Page, email: string): Promise<void> => {
 const memberRow = (page: Page, text: string): Locator =>
   page.getByRole('listitem').filter({ hasText: text });
 
+const memberButton = (page: Page, name: string): Locator =>
+  page.getByRole('button', { name: new RegExp(`^${name}`) });
+
+const openRemoval = async (page: Page, name: string): Promise<void> => {
+  await activate(memberButton(page, name));
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Remove from household' }));
+};
+
 const confirmRemoval = async (page: Page, name: string): Promise<void> => {
-  await activate(page.getByRole('button', { name: `Remove ${name}` }));
+  await openRemoval(page, name);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
 };
 
@@ -48,9 +56,12 @@ test('a member adds and removes a person while another member watches', async ({
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Add a person' })).toBeFocused();
 
-    const removeButton = page.getByRole('button', { name: `Remove ${email}` });
-    await expect(removeButton).toHaveCSS('cursor', 'pointer');
-    await removeButton.click();
+    const person = memberButton(page, email);
+    await expect(person).toHaveCSS('cursor', 'pointer');
+    await activate(person);
+    await expect(page.getByRole('dialog', { name: email })).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+    await activate(page.getByRole('dialog').getByRole('button', { name: 'Remove from household' }));
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await page.keyboard.press('Escape');
@@ -74,22 +85,30 @@ test('keyboard focus stays visible and returns when the dialog closes', async ({
   await addPerson(page, email);
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add a person' })).toBeFocused();
-  const removeButton = page.getByRole('button', { name: `Remove ${email}` });
+  const person = memberButton(page, email);
+  const sheet = page.getByRole('dialog');
+  const remove = sheet.getByRole('button', { name: 'Remove from household' });
 
-  await removeButton.focus();
+  await person.focus();
+  await page.keyboard.press('Enter');
+  await expect(remove).toBeFocused();
+  await activate(sheet.getByRole('button', { name: 'Cancel' }));
+  await expect(person).toBeFocused();
+  await expect(person).toHaveCSS('outline-style', 'solid');
+  await expect(person).toHaveCSS('outline-width', '2px');
+
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(removeButton).toBeFocused();
-  await expect(removeButton).toHaveCSS('outline-style', 'solid');
-  await expect(removeButton).toHaveCSS('outline-width', '2px');
+  await expect(person).toBeFocused();
 
-  await removeButton.click();
+  await person.click();
   await page.keyboard.press('Escape');
-  await expect(removeButton).toBeFocused();
+  await expect(person).toBeFocused();
 
   await confirmRemoval(page, email);
-  await expect(removeButton).toBeHidden();
+  await expect(person).toBeHidden();
   await expect(page.getByRole('heading', { name: 'People' })).toBeFocused();
 });
 
@@ -100,7 +119,7 @@ test('the page does not scroll behind the dialog', async ({ page }, testInfo) =>
   );
   await page.setViewportSize({ width: 360, height: 500 });
   await openHousehold(page);
-  await page.getByRole('button', { name: 'Remove Ben Alder' }).click();
+  await openRemoval(page, 'Ben Alder');
   await expect(page.getByRole('alertdialog')).toBeVisible();
   const before = await page.evaluate(() => window.scrollY);
 

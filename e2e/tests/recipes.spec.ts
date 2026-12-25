@@ -56,7 +56,8 @@ test('a member saves a recipe, creating a missing product on the way', async ({
 
   await openProducts(page);
   await page.getByLabel('Search products').fill(product);
-  await activate(page.getByRole('button', { name: `Delete ${product}` }));
+  await activate(page.getByRole('button', { name: new RegExp(`^${product}`) }));
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Delete product' }));
   const warning = page.getByRole('alertdialog');
   await warning.getByRole('button', { name: 'Delete' }).click();
   await expect(warning.getByRole('alert')).toContainText(recipe);

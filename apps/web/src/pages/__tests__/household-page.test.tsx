@@ -87,8 +87,14 @@ const submitEmail = (email: string): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 };
 
+const openMember = (name: string): HTMLElement => {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
+  return screen.getByRole('dialog');
+};
+
 const openRemoval = (name: string): HTMLElement => {
-  fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+  const sheet = openMember(name);
+  fireEvent.click(within(sheet).getByRole('button', { name: /^(Remove from|Leave) household$/ }));
   return screen.getByRole('alertdialog');
 };
 
@@ -119,11 +125,12 @@ describe('members', () => {
     ]);
   });
 
-  it('does not offer to remove the last member', async () => {
+  it('shows the last member as text, which cannot be removed', async () => {
     members = [ana];
     await renderPage();
 
-    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(screen.getByRole('listitem').textContent).toBe('Ana Alder (you)ana@example.com');
+    expect(within(screen.getByRole('list')).queryByRole('button')).toBeNull();
     expect(screen.getByText('The last member cannot be removed.')).toBeTruthy();
   });
 
@@ -213,6 +220,21 @@ describe('adding a person', () => {
 });
 
 describe('removing a person', () => {
+  it.each([
+    [ben.displayName, ben.displayName, 'Remove from household'],
+    [ana.displayName, 'Ana Alderana@example.com', 'Leave household'],
+  ])('opens a sheet for %s first', async (name, text, action) => {
+    await renderPage();
+
+    const sheet = openMember(name);
+
+    expect(screen.getByRole('dialog', { name })).toBe(sheet);
+    expect(sheet.textContent).toBe(`${text}${action}Cancel`);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
   it('asks first and does nothing when cancelled', async () => {
     await renderPage();
 
@@ -266,12 +288,21 @@ describe('removing a person', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('warns that removing yourself ends your access', async () => {
+  it('asks about leaving when you pick yourself', async () => {
     await renderPage();
 
     const dialog = openRemoval(ana.displayName);
 
-    expect(dialog.textContent).toContain('Remove yourself?');
-    expect(dialog.textContent).toContain('lose access');
+    expect(within(dialog).getByRole('heading').textContent).toBe('Leave Alder household?');
+    expect(dialog.textContent).toContain(
+      'You will be signed out and no longer see its menus, recipes or lists. Another member can add you again later.',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'You have not left. Check your connection and try again.',
+    );
+    expect(writes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `DELETE /api/members/${ana.id}`,
+    ]);
   });
 });

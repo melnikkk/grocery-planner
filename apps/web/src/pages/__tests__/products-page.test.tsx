@@ -70,9 +70,16 @@ const renderPage = async (path = '/products'): Promise<void> => {
   await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
 };
 
-const openDialog = (button: string) => {
+const openDialog = (button: string | RegExp) => {
   fireEvent.click(screen.getByRole('button', { name: button }));
-  return within(screen.getByRole(button.startsWith('Delete') ? 'alertdialog' : 'dialog'));
+  return within(screen.getByRole('dialog'));
+};
+
+const openProduct = (name: string) => openDialog(new RegExp(`^${name}`));
+
+const openDeletion = (name: string) => {
+  fireEvent.click(openProduct(name).getByRole('button', { name: 'Delete product' }));
+  return within(screen.getByRole('alertdialog'));
 };
 
 type OpenedDialog = ReturnType<typeof openDialog>;
@@ -348,11 +355,27 @@ describe('adding a product', () => {
 });
 
 describe('editing a product', () => {
+  it('opens a sheet from the row, with deleting at its end', async () => {
+    await renderPage();
+
+    const sheet = openProduct('Pizza flour');
+
+    expect(screen.getByRole('dialog', { name: 'Pizza flour' })).toBeTruthy();
+    expect(sheet.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Cancel',
+      'Save',
+      'Delete product',
+    ]);
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
   it('starts with the saved values and sends them back unchanged', async () => {
     answerWrite = () => json(200, flour);
     await renderPage();
 
-    save(openDialog('Edit Pizza flour'));
+    save(openProduct('Pizza flour'));
 
     expect(await screen.findByText('Pizza flour was saved')).toBeTruthy();
     const { id, ...fields } = flour;
@@ -362,7 +385,7 @@ describe('editing a product', () => {
   it('clears the pack size when it is emptied', async () => {
     answerWrite = () => json(200, flour);
     await renderPage();
-    const dialog = openDialog('Edit Pizza flour');
+    const dialog = openProduct('Pizza flour');
 
     fill(dialog, 'Pack size (optional)', '');
     save(dialog);
@@ -376,7 +399,7 @@ describe('editing a product', () => {
     answerWrite = () => json(200, flour);
     await renderPage();
 
-    save(openDialog('Edit Pizza flour'));
+    save(openProduct('Pizza flour'));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.body).toMatchObject({ storeId: null });
@@ -388,7 +411,7 @@ describe('editing a product', () => {
       return apiError(404, 'NOT_FOUND');
     };
     await renderPage();
-    const dialog = openDialog('Edit Pizza flour');
+    const dialog = openProduct('Pizza flour');
 
     fill(dialog, 'Name', 'Bread flour');
     save(dialog);
@@ -396,6 +419,10 @@ describe('editing a product', () => {
     expect((await dialog.findByRole('alert')).textContent).toContain('This product was deleted');
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(dialog.getByLabelText<HTMLInputElement>('Name').value).toBe('Bread flour');
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete product' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Pizza flour was already deleted')).toBeTruthy();
   });
 });
 
@@ -406,7 +433,7 @@ describe('deleting a product', () => {
       return new Response(null, { status: 204 });
     };
     await renderPage();
-    const dialog = openDialog('Delete Pizza flour');
+    const dialog = openDeletion('Pizza flour');
     expect(writes).toEqual([]);
 
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
@@ -426,7 +453,7 @@ describe('deleting a product', () => {
         },
       });
     await renderPage();
-    const dialog = openDialog('Delete Pizza flour');
+    const dialog = openDeletion('Pizza flour');
 
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
 
@@ -443,7 +470,7 @@ describe('deleting a product', () => {
     };
     await renderPage();
 
-    fireEvent.click(openDialog('Delete Pizza flour').getByRole('button', { name: 'Delete' }));
+    fireEvent.click(openDeletion('Pizza flour').getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });

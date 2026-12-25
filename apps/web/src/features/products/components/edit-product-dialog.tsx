@@ -1,5 +1,6 @@
 import type { Product } from '@grocery-planner/shared';
 import { Dialog } from '@/shared/ui/dialog';
+import { SheetDangerAction } from '@/shared/ui/sheet-danger-action';
 import { toFormValues } from '../product-form-values';
 import { useUpdateProduct } from '../queries';
 import type { ProductFormDialogProps } from './product-dialog-props';
@@ -11,11 +12,13 @@ export const EditProductDialog = ({
   fallbackFocusRef,
   onDone,
   onCancel,
-}: ProductFormDialogProps & { product: Product }) => {
+  onDelete,
+}: ProductFormDialogProps & { product: Product; onDelete: () => void }) => {
   const { mutateAsync, isPending } = useUpdateProduct();
   return (
     <Dialog
-      title={`Edit ${product.name}`}
+      title={product.name}
+      placement="bottom"
       busy={isPending}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onCancel}
@@ -29,6 +32,9 @@ export const EditProductDialog = ({
         }}
         onCancel={onCancel}
       />
+      <SheetDangerAction disabled={isPending} onClick={onDelete}>
+        Delete product
+      </SheetDangerAction>
     </Dialog>
   );
 };
