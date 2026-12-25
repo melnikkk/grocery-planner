@@ -8,8 +8,11 @@ import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { groupLines } from '../group-lines';
 import { useListWithChanges } from '../queries';
 import { isAtHome } from '../status-changes';
+import { useGroupFilter } from '../use-group-filter';
 import { AddExtraDialog } from './add-extra-dialog';
 import { ExtraDialog } from './extra-dialog';
+import { GroupFilter } from './group-filter';
+import { GroupProgress } from './group-progress';
 import { LineRow } from './line-row';
 import { ListSection } from './list-section';
 import { MenuLineDialog } from './menu-line-dialog';
@@ -27,7 +30,8 @@ export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) 
   // The line as it was opened, so that a live update does not close its dialog.
   const [opened, setOpened] = useState<ListLine>();
   const { announce, liveRegion } = useAnnouncer();
-  const atHome = shown.filter(isAtHome);
+  const { chosen, chips, visible } = useGroupFilter(shown);
+  const atHome = visible.filter(isAtHome);
   const dialogProps = {
     menuId,
     fallbackFocusRef: listRef,
@@ -73,8 +77,16 @@ export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) 
           </Link>
         )}
       </div>
-      {groupLines(shown.filter((line) => !isAtHome(line))).map((group) => (
-        <ListSection key={group.key} title={group.title}>
+      {shown.length > 0 && <GroupFilter groups={chips} chosen={chosen} />}
+      {shown.length > 0 && visible.length === 0 && (
+        <p className="text-muted-foreground">This group has no lines.</p>
+      )}
+      {groupLines(visible.filter((line) => !isAtHome(line))).map((group) => (
+        <ListSection
+          key={group.key}
+          title={group.title}
+          progress={<GroupProgress taken={group.taken} total={group.lines.length} />}
+        >
           {group.lines.map(toRow)}
         </ListSection>
       ))}

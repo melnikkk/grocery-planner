@@ -5,7 +5,7 @@ import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
 import { validate } from '../../platform/http/errors';
-import { addExtra, changeMenuLine, deleteExtra, updateExtra } from './item-service';
+import { addExtra, changeLine, deleteExtra, updateExtra } from './item-service';
 import { findList } from './service';
 
 const idParamsSchema = z.object({ id: z.uuid() });
@@ -33,12 +33,12 @@ const updateExtraHandler =
     res.json(await updateExtra(dependencies, accessOf(res).householdId, id, input));
   };
 
-const changeMenuLineHandler =
+const changeLineHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
     const change = validate(lineChangeSchema, req.body);
-    res.json(await changeMenuLine(dependencies, accessOf(res).householdId, id, change));
+    res.json(await changeLine(dependencies, accessOf(res).householdId, id, change));
   };
 
 const deleteExtraHandler =
@@ -54,7 +54,7 @@ export const listRoutes = (dependencies: ChangeDependencies): Router => {
   router.get('/menus/:id/list', findListHandler(dependencies.database));
   router.post('/menus/:id/list/items', addExtraHandler(dependencies));
   router.put('/list-items/:id', updateExtraHandler(dependencies));
-  router.patch('/list-items/:id', changeMenuLineHandler(dependencies));
+  router.patch('/list-items/:id', changeLineHandler(dependencies));
   router.delete('/list-items/:id', deleteExtraHandler(dependencies));
   return router;
 };

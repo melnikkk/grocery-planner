@@ -2,7 +2,7 @@ import {
   listLineSchema,
   type ExtraInput,
   type ListLine,
-  type MenuLineStatus,
+  type LineStatus,
   type Quantity,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
@@ -34,7 +34,7 @@ export const deleteExtra = (id: string): Promise<void> =>
 export const changeLineAmount = (id: string, quantity: Quantity | null): Promise<ListLine> =>
   apiRequest({ path: linePath(id), method: 'PATCH', body: { quantity }, schema: listLineSchema });
 
-export const changeLineStatus = (id: string, status: MenuLineStatus): Promise<ListLine> =>
+export const changeLineStatus = (id: string, status: LineStatus): Promise<ListLine> =>
   apiRequest({
     path: linePath(id),
     method: 'PATCH',

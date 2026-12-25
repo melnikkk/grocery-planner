@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lineStatuses } from '../domain/line-status';
 import { units } from '../domain/units';
 import { quantitySchema } from './quantity';
 import { storeSchema } from './stores';
@@ -14,9 +15,9 @@ const lineFields = {
   name: z.string().min(1),
 };
 
-export const menuLineStatusSchema = z.enum(['open', 'at_home']);
+export const lineStatusSchema = z.enum(lineStatuses);
 
-export type MenuLineStatus = z.infer<typeof menuLineStatusSchema>;
+export type LineStatus = z.infer<typeof lineStatusSchema>;
 
 const menuLineSchema = z.object({
   kind: z.literal('menu'),
@@ -25,7 +26,7 @@ const menuLineSchema = z.object({
   pack: z.object({ amount: z.number().positive(), unit: z.enum(units) }).nullable(),
   need: z.object({ g: neededAmountSchema, ml: neededAmountSchema, pcs: neededAmountSchema }),
   customQuantity: quantitySchema.nullable(),
-  status: menuLineStatusSchema,
+  status: lineStatusSchema,
   group: z.discriminatedUnion('kind', [storeGroupSchema, freshGroupSchema, anyGroupSchema]),
 });
 
@@ -33,6 +34,7 @@ const extraLineSchema = z.object({
   kind: z.literal('extra'),
   ...lineFields,
   quantity: quantitySchema.nullable(),
+  status: lineStatusSchema.exclude(['at_home']),
   group: z.discriminatedUnion('kind', [storeGroupSchema, anyGroupSchema]),
 });
 
@@ -51,7 +53,7 @@ export const extraInputSchema = z.object({
 export type ExtraInput = z.output<typeof extraInputSchema>;
 
 export const lineChangeSchema = z.union([
-  z.strictObject({ status: menuLineStatusSchema }),
+  z.strictObject({ status: lineStatusSchema }),
   z.strictObject({ quantity: quantitySchema.nullable() }),
 ]);
 

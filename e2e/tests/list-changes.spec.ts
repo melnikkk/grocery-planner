@@ -98,7 +98,7 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   await page.route('**/api/list-items/*', (route) => route.abort());
   await activate(moreFlour);
   await activate(dialog.getByRole('button', { name: 'Already at home' }));
-  await expect(flourLine).toContainText('Not saved');
+  await expect(flourLine).toContainText(`${flour} was not saved`);
   await expect(group).toContainText(flour);
   await expectAccessibleAndNarrow();
   await page.unroute('**/api/list-items/*');

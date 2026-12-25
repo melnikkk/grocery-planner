@@ -19,6 +19,7 @@ const extra: ExtraLine = {
   id: 'napkins',
   name: 'Napkins',
   quantity: null,
+  status: 'open',
   group: { kind: 'any' },
 };
 
@@ -67,14 +68,19 @@ describe('withStatusChanges', () => {
     expect(shownOf(saved, change('at_home', 'failed'))).toEqual({ shown: [saved], unsaved: [] });
   });
 
-  it('leaves extras and other lines alone', () => {
+  it('leaves other lines alone', () => {
     const other: MenuLine = { ...line, id: 'eggs' };
 
-    const { lines } = withStatusChanges(
-      [other, extra],
-      [change('at_home', 'pending'), { lineId: extra.id, status: 'at_home', outcome: 'pending' }],
-    );
+    const { lines } = withStatusChanges([other, extra], [change('at_home', 'pending')]);
 
     expect(lines).toEqual([other, extra]);
+  });
+
+  it('ticks an extra, which is never put at home', () => {
+    const shownExtra = (status: SentStatusChange['status']) =>
+      withStatusChanges([extra], [{ lineId: extra.id, status, outcome: 'pending' }]).lines;
+
+    expect(shownExtra('taken')).toEqual([{ ...extra, status: 'taken' }]);
+    expect(shownExtra('at_home')).toEqual([extra]);
   });
 });

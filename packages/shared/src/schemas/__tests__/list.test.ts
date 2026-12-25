@@ -14,7 +14,7 @@ describe('extraInputSchema', () => {
 });
 
 describe('lineChangeSchema', () => {
-  it.each([{ status: 'at_home' }, { status: 'open' }, { quantity: null }])(
+  it.each([{ status: 'at_home' }, { status: 'open' }, { status: 'taken' }, { quantity: null }])(
     'accepts %o',
     (change) => {
       expect(lineChangeSchema.safeParse(change).success).toBe(true);
@@ -23,7 +23,7 @@ describe('lineChangeSchema', () => {
 
   it.each([
     {},
-    { status: 'taken' },
+    { status: 'gone' },
     { quantity: { amount: 0, unit: 'g' } },
     { status: 'open', quantity: null },
     { status: 'open', name: 'Flour' },

@@ -30,13 +30,13 @@ export {
   extraInputSchema,
   lineChangeSchema,
   listLineSchema,
-  menuLineStatusSchema,
+  lineStatusSchema,
   type ExtraInput,
   type ExtraLine,
   type LineChange,
   type ListLine,
   type MenuLine,
-  type MenuLineStatus,
+  type LineStatus,
 } from './schemas/list';
 export {
   bulkProductChangeSchema,

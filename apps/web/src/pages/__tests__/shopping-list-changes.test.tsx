@@ -1,9 +1,20 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExtraLine, ListLine, ListedStore, MenuLine } from '@grocery-planner/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ExtraLine } from '@grocery-planner/shared';
 import { queryKeys } from '@/shared/api/query-keys';
-import { apiError, json } from '@/test-support/api-responses';
+import { apiError } from '@/test-support/api-responses';
+import {
+  controlStatusTimeout,
+  holdWrites,
+  listPath,
+  listServer,
+  market,
+  save,
+  saveStatus,
+  serveList,
+  settle,
+} from '@/test-support/list-server';
 import {
   extraLine,
   menu,
@@ -13,61 +24,11 @@ import {
   storeA,
 } from '@/test-support/shopping-list';
 
-const market: ListedStore = {
-  id: '11111111-1111-4111-8111-111111111111',
-  name: 'Store A',
-  productCount: 0,
-};
-
-const listPath = `/api/menus/${menu.id}/list`;
 const milk = menuLine(1, 'Milk', { ml: 750 });
 const flour = menuLine(2, 'Flour', { g: 1200 }, { pack: { amount: 1, unit: 'kg' } });
 
-interface Write {
-  request: string;
-  body: unknown;
-}
-
-let lines: Array<ListLine> = [];
-let writes: Array<Write> = [];
-let answerWrite: (write: Write, signal: AbortSignal) => Response | Promise<Response>;
-
-const save = (line: ListLine): Response => {
-  lines = lines.some(({ id }) => id === line.id)
-    ? lines.map((other) => (other.id === line.id ? line : other))
-    : [...lines, line];
-  return json(200, line);
-};
-
-const lineOf = ({ request }: Write): MenuLine => {
-  const found = lines.find(({ id }) => request.endsWith(id));
-  if (found?.kind !== 'menu') {
-    throw new Error(`No menu line for ${request}`);
-  }
-  return found;
-};
-
 beforeEach(() => {
-  lines = [flour, milk];
-  writes = [];
-  answerWrite = () => apiError(500, 'INTERNAL_ERROR');
-  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
-    if (init.method !== 'GET') {
-      const write = {
-        request: `${init.method} ${path}`,
-        body: init.body ? JSON.parse(await new Response(init.body).text()) : undefined,
-      };
-      writes.push(write);
-      return answerWrite(write, init.signal ?? new AbortController().signal);
-    }
-    if (path === '/api/stores') {
-      return json(200, [market]);
-    }
-    if (path === listPath) {
-      return json(200, lines);
-    }
-    return path === `/api/menus/${menu.id}` ? json(200, menu) : json(200, []);
-  });
+  serveList([flour, milk]);
 });
 
 const click = (name: string): void => {
@@ -93,9 +54,6 @@ const atHome = (name: string): void => {
   click('Already at home');
 };
 
-// React Query tells the components in a later task.
-const settle = (): Promise<void> => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
-
 const titles = () => shownGroups().map(([title]) => title);
 
 const linesIn = (title: string): Array<string> => {
@@ -104,30 +62,15 @@ const linesIn = (title: string): Array<string> => {
     ? []
     : within(region)
         .getAllByRole('listitem')
-        .map((item) => item.querySelector('span')?.textContent ?? '');
-};
-
-const holdWrites = () => {
-  const held: Array<{ write: Write; answer: (response: Response) => void }> = [];
-  answerWrite = (write) =>
-    new Promise<Response>((answer) => {
-      held.push({ write, answer });
-    });
-  return held;
+        .map((item) => item.querySelector('span span')?.textContent ?? '');
 };
 
 const statusChanges = (client: QueryClient) =>
   client.getMutationCache().findAll({ mutationKey: ['line-status', menu.id] });
 
-const saveStatus = (write: Write): Response => {
-  const line = lineOf(write);
-  const { status }: { status: MenuLine['status'] } = Object(write.body);
-  return save({ ...line, status });
-};
-
 describe('adding an extra', () => {
   it('sends the name alone, shows it as an extra in any store and announces it', async () => {
-    answerWrite = () => save(extraLine(3, 'Napkins'));
+    listServer.answerWrite = () => save(extraLine(3, 'Napkins'));
     await openShoppingList();
 
     await open('Add extra');
@@ -135,7 +78,7 @@ describe('adding an extra', () => {
     click('Save');
     await closed();
 
-    expect(writes).toEqual([
+    expect(listServer.writes).toEqual([
       {
         request: `POST ${listPath}/items`,
         body: { name: 'Napkins', quantity: null, storeId: null },
@@ -146,7 +89,7 @@ describe('adding an extra', () => {
   });
 
   it('sends the amount and the chosen store', async () => {
-    answerWrite = () =>
+    listServer.answerWrite = () =>
       save(extraLine(3, 'Rice', { quantity: { amount: 1.5, unit: 'kg' }, group: storeExtra }));
     await openShoppingList();
 
@@ -158,7 +101,7 @@ describe('adding an extra', () => {
     click('Save');
     await closed();
 
-    expect(writes[0]?.body).toEqual({
+    expect(listServer.writes[0]?.body).toEqual({
       name: 'Rice',
       quantity: { amount: 1.5, unit: 'kg' },
       storeId: market.id,
@@ -167,7 +110,7 @@ describe('adding an extra', () => {
   });
 
   it('is offered by an empty list, and requires a name', async () => {
-    lines = [];
+    listServer.lines = [];
     await openShoppingList();
     expect(screen.getByText(/fills from the menu’s dishes/)).toBeTruthy();
 
@@ -175,7 +118,7 @@ describe('adding an extra', () => {
     click('Save');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Enter a name');
-    expect(writes).toEqual([]);
+    expect(listServer.writes).toEqual([]);
   });
 
   it('keeps what was typed and says so when saving fails', async () => {
@@ -191,7 +134,7 @@ describe('adding an extra', () => {
   });
 
   it('keeps a line apart from a menu line of the same name', async () => {
-    lines = [milk, extraLine(3, 'Milk', { group: storeExtra })];
+    listServer.lines = [milk, extraLine(3, 'Milk', { group: storeExtra })];
 
     await openShoppingList();
 
@@ -210,11 +153,11 @@ describe('an extra', () => {
   const rice = extraLine(3, 'Rice', { quantity: { amount: 2, unit: 'pcs' }, group: storeExtra });
 
   beforeEach(() => {
-    lines = [rice];
+    listServer.lines = [rice];
   });
 
   it('can be edited', async () => {
-    answerWrite = () => save({ ...rice, name: 'Brown rice', group: { kind: 'any' } });
+    listServer.answerWrite = () => save({ ...rice, name: 'Brown rice', group: { kind: 'any' } });
     await openShoppingList();
 
     await open('More actions for Rice (extra)');
@@ -230,7 +173,7 @@ describe('an extra', () => {
     click('Save');
     await closed();
 
-    expect(writes).toEqual([
+    expect(listServer.writes).toEqual([
       {
         request: `PUT /api/list-items/${rice.id}`,
         body: { name: 'Brown rice', quantity: rice.quantity, storeId: null },
@@ -240,8 +183,8 @@ describe('an extra', () => {
   });
 
   it('is deleted without a confirmation', async () => {
-    answerWrite = () => {
-      lines = [];
+    listServer.answerWrite = () => {
+      listServer.lines = [];
       return new Response(null, { status: 204 });
     };
     await openShoppingList();
@@ -250,7 +193,9 @@ describe('an extra', () => {
     click('Delete');
     await closed();
 
-    expect(writes.map(({ request }) => request)).toEqual([`DELETE /api/list-items/${rice.id}`]);
+    expect(listServer.writes.map(({ request }) => request)).toEqual([
+      `DELETE /api/list-items/${rice.id}`,
+    ]);
     expect(screen.getByText(/list is empty/)).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Rice was deleted');
   });
@@ -266,8 +211,8 @@ describe('an extra', () => {
   });
 
   it('says that it was already deleted by someone else', async () => {
-    answerWrite = () => {
-      lines = [];
+    listServer.answerWrite = () => {
+      listServer.lines = [];
       return apiError(404, 'NOT_FOUND');
     };
     await openShoppingList();
@@ -296,7 +241,7 @@ describe('changing the amount of a menu line', () => {
     ['nothing for to taste', menuLine(2, 'Flour', {}), '', 'g'],
     ['nothing for two dimensions', menuLine(2, 'Flour', { g: 200, pcs: 2 }), '', 'g'],
   ])('starts from %s', async (_case, line, amount, unit) => {
-    lines = [line];
+    listServer.lines = [line];
     await openShoppingList();
 
     await openAmount('Flour');
@@ -306,7 +251,7 @@ describe('changing the amount of a menu line', () => {
 
   it('shows that it was edited, with the need and new packs', async () => {
     const customQuantity = { amount: 2500, unit: 'g' } as const;
-    answerWrite = () => save({ ...flour, customQuantity });
+    listServer.answerWrite = () => save({ ...flour, customQuantity });
     await openShoppingList();
 
     await openAmount('Flour');
@@ -316,7 +261,7 @@ describe('changing the amount of a menu line', () => {
     click('Save');
     await closed();
 
-    expect(writes).toEqual([
+    expect(listServer.writes).toEqual([
       { request: `PATCH /api/list-items/${flour.id}`, body: { quantity: customQuantity } },
     ]);
     expect(shownGroups()[0]?.[1]).toContainEqual([
@@ -327,7 +272,7 @@ describe('changing the amount of a menu line', () => {
   });
 
   it('says only that a to taste line was edited', async () => {
-    lines = [menuLine(2, 'Salt', {}, { customQuantity: { amount: 1, unit: 'pcs' } })];
+    listServer.lines = [menuLine(2, 'Salt', {}, { customQuantity: { amount: 1, unit: 'pcs' } })];
 
     await openShoppingList();
 
@@ -335,15 +280,15 @@ describe('changing the amount of a menu line', () => {
   });
 
   it('restores the calculated amount', async () => {
-    lines = [{ ...flour, customQuantity: { amount: 3, unit: 'kg' } }];
-    answerWrite = () => save(flour);
+    listServer.lines = [{ ...flour, customQuantity: { amount: 3, unit: 'kg' } }];
+    listServer.answerWrite = () => save(flour);
     await openShoppingList();
 
     await openAmount('Flour');
     click('Use calculated amount');
     await closed();
 
-    expect(writes[0]?.body).toEqual({ quantity: null });
+    expect(listServer.writes[0]?.body).toEqual({ quantity: null });
     expect(shownGroups()).toEqual([['Store A', [['Flour', '1.2 kg (2 × 1 kg)']]]]);
   });
 
@@ -364,8 +309,8 @@ describe('changing the amount of a menu line', () => {
 
 describe('already at home', () => {
   it('moves a line to its own section below all groups, and puts it back', async () => {
-    lines = [milk, menuLine(2, 'Tomatoes', { g: 400 }, { group: { kind: 'fresh' } })];
-    answerWrite = saveStatus;
+    listServer.lines = [milk, menuLine(2, 'Tomatoes', { g: 400 }, { group: { kind: 'fresh' } })];
+    listServer.answerWrite = saveStatus;
     await openShoppingList();
 
     atHome('Milk');
@@ -373,7 +318,7 @@ describe('already at home', () => {
     await waitFor(() => expect(titles()).toEqual(['Buy fresh', 'Already at home']));
     expect(linesIn('Already at home')).toEqual(['Milk']);
     expect(screen.queryByRole('button', { name: 'More actions for Milk' })).toBeNull();
-    expect(writes).toEqual([
+    expect(listServer.writes).toEqual([
       { request: `PATCH /api/list-items/${milk.id}`, body: { status: 'at_home' } },
     ]);
 
@@ -386,7 +331,7 @@ describe('already at home', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Add extra' }).closest('[tabindex]'),
     );
-    expect(writes[1]?.body).toEqual({ status: 'open' });
+    expect(listServer.writes[1]?.body).toEqual({ status: 'open' });
   });
 
   it('shows fast changes of two lines at once and never lets a line flicker back', async () => {
@@ -414,11 +359,11 @@ describe('already at home', () => {
     await answer(0);
     await settle();
     expect(linesIn('Already at home').toSorted()).toEqual(['Flour', 'Milk']);
-    expect(screen.queryByText('Not saved')).toBeNull();
+    expect(screen.queryByText(/was not saved/)).toBeNull();
   });
 
   it('does not show the previous status again while the saved one arrives', async () => {
-    answerWrite = saveStatus;
+    listServer.answerWrite = saveStatus;
     await openShoppingList();
     const shown: Array<boolean> = [];
     const observer = new MutationObserver(() => {
@@ -441,19 +386,22 @@ describe('already at home', () => {
 
     atHome('Milk');
 
-    expect(await screen.findByText('Not saved')).toBeTruthy();
+    expect(await screen.findByText('Milk was not saved')).toBeTruthy();
     expect(linesIn('Store A')).toEqual(['Flour', 'Milk']);
     await act(() => router.navigate(`/menus/${menu.id}`));
     await act(() => router.navigate(`/menus/${menu.id}/list`));
-    expect(await screen.findByText('Not saved')).toBeTruthy();
+    expect(await screen.findByText('Milk was not saved')).toBeTruthy();
 
-    answerWrite = saveStatus;
+    listServer.answerWrite = saveStatus;
     click('Try again to save Milk');
     await settle();
 
     expect(linesIn('Already at home')).toEqual(['Milk']);
-    expect(screen.queryByText('Not saved')).toBeNull();
-    expect(writes.map(({ body }) => body)).toEqual([{ status: 'at_home' }, { status: 'at_home' }]);
+    expect(screen.queryByText(/was not saved/)).toBeNull();
+    expect(listServer.writes.map(({ body }) => body)).toEqual([
+      { status: 'at_home' },
+      { status: 'at_home' },
+    ]);
   });
 
   it('keeps a pending change when the view is left and opened again', async () => {
@@ -470,31 +418,21 @@ describe('already at home', () => {
   });
 
   it('gives up after 5 seconds', async () => {
-    const timeout = new AbortController();
-    const timeoutOf = AbortSignal.timeout.bind(AbortSignal);
-    const requested = vi
-      .spyOn(AbortSignal, 'timeout')
-      .mockImplementation((ms) => (ms === 5_000 ? timeout.signal : timeoutOf(ms)));
-    answerWrite = (_write, signal) =>
-      new Promise<Response>((_answer, reject) => {
-        signal.addEventListener('abort', () => reject(new Error('aborted')));
-      });
+    const timeout = controlStatusTimeout();
     await openShoppingList();
     atHome('Milk');
     await settle();
     expect(linesIn('Already at home')).toEqual(['Milk']);
 
-    await act(async () => {
-      timeout.abort();
-    });
+    await timeout.expire();
 
-    expect(await screen.findByText('Not saved')).toBeTruthy();
+    expect(await screen.findByText('Milk was not saved')).toBeTruthy();
     expect(linesIn('Store A')).toEqual(['Flour', 'Milk']);
-    requested.mockRestore();
+    timeout.restore();
   });
 
   it('does not report a failed change that the server turns out to have', async () => {
-    answerWrite = (write) => {
+    listServer.answerWrite = (write) => {
       saveStatus(write);
       return apiError(500, 'INTERNAL_ERROR');
     };
@@ -504,11 +442,11 @@ describe('already at home', () => {
     await settle();
 
     expect(linesIn('Already at home')).toEqual(['Milk']);
-    expect(screen.queryByText('Not saved')).toBeNull();
+    expect(screen.queryByText(/was not saved/)).toBeNull();
   });
 
   it('keeps only the latest finished change of a line', async () => {
-    answerWrite = saveStatus;
+    listServer.answerWrite = saveStatus;
     const { client } = await openShoppingList();
 
     atHome('Milk');
@@ -526,20 +464,20 @@ describe('already at home', () => {
   it('replaces the message with a later change of the line', async () => {
     const { client } = await openShoppingList();
     atHome('Milk');
-    expect(await screen.findByText('Not saved')).toBeTruthy();
+    expect(await screen.findByText('Milk was not saved')).toBeTruthy();
     holdWrites();
 
     atHome('Milk');
     await settle();
 
-    expect(screen.queryByText('Not saved')).toBeNull();
+    expect(screen.queryByText(/was not saved/)).toBeNull();
     expect(linesIn('Already at home')).toEqual(['Milk']);
     expect(statusChanges(client)).toHaveLength(1);
   });
 
   it('asks for no retry when the line is gone', async () => {
-    answerWrite = () => {
-      lines = [flour];
+    listServer.answerWrite = () => {
+      listServer.lines = [flour];
       return apiError(404, 'NOT_FOUND');
     };
     await openShoppingList();

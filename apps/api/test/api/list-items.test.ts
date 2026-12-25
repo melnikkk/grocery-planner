@@ -8,8 +8,10 @@ import {
 } from '@grocery-planner/shared';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
+import { inSequence } from '../../src/platform/in-sequence';
 import { resetAuthTables } from '../support/auth-flow';
 import {
+  benEmail,
   cleoEmail,
   codeOf,
   deleteThrough,
@@ -121,6 +123,7 @@ describe('POST /api/menus/:id/list/items', () => {
       id: line.id,
       name: 'Napkins',
       quantity: null,
+      status: 'open',
       group: { kind: 'any' },
     });
     expect(await linesOf(ana, menuId)).toContainEqual(line);
@@ -206,6 +209,7 @@ describe('PUT /api/list-items/:id', () => {
       id,
       name: 'Candles',
       quantity: null,
+      status: 'open',
       group: { kind: 'store', store },
     });
     expect(await linesOf(ana, menuId)).toContainEqual(response.body);
@@ -335,14 +339,114 @@ describe('PATCH /api/list-items/:id', () => {
 
     const onExtra = await change(extra.id, { status: 'at_home' });
     const empty = await change(id, {});
-    const taken = await change(id, { status: 'taken' });
+    const gone = await change(id, { status: 'gone' });
     const other = await change(id, { status: 'at_home' }, cleo);
     const unknown = await change(unknownId, { status: 'at_home' });
 
     expect([onExtra.status, codeOf(onExtra)]).toEqual([409, 'NOT_A_MENU_LINE']);
-    expect([empty.status, taken.status, other.status, unknown.status]).toEqual([
-      400, 400, 404, 404,
+    expect([empty.status, gone.status, other.status, unknown.status]).toEqual([400, 400, 404, 404]);
+    expect(await linesOf(ana, menuId)).toEqual(before);
+  });
+});
+
+const lineById = async (id: string) => (await linesOf(ana, menuId)).find((line) => line.id === id);
+
+describe('ticking a line', () => {
+  it.each([
+    ['a menu line', async () => (await flourLine()).id],
+    ['an extra', async () => (await addedExtra()).id],
+  ])('takes %s and undoes it, however often it is sent', async (_case, idOf) => {
+    const id = await idOf();
+    const before = await lineById(id);
+    const { frames } = await watchEvents(app, events, demoUser.email);
+
+    await change(id, { status: 'taken' }).expect(200);
+    const again = await change(id, { status: 'taken' }).expect(200);
+
+    expect(again.body).toEqual({ ...before, status: 'taken' });
+    expect(await lineById(id)).toEqual(again.body);
+    await change(id, { status: 'open' }).expect(200);
+    expect(await lineById(id)).toEqual(before);
+    expect(listFrames(frames)).toHaveLength(3);
+  });
+
+  it('allows any status to follow any other', async () => {
+    const { id } = await flourLine();
+
+    await inSequence(['taken', 'at_home', 'taken', 'open', 'at_home', 'open'], async (status) => {
+      await change(id, { status }).expect(200);
+      expect(await flourLine()).toMatchObject({ status });
+    });
+  });
+
+  it('refuses a changed amount on a taken menu line, and at home or an amount on an extra', async () => {
+    const extra = await addedExtra();
+    const { id } = await flourLine();
+    await change(id, { status: 'taken' }).expect(200);
+    await change(extra.id, { status: 'taken' }).expect(200);
+    const before = await linesOf(ana, menuId);
+
+    const answers = [
+      await change(id, { quantity: { amount: 1, unit: 'kg' } }),
+      await change(id, { quantity: null }),
+      await change(extra.id, { status: 'at_home' }),
+      await change(extra.id, { quantity: null }),
+    ];
+
+    expect(answers.map((response) => [response.status, codeOf(response)])).toEqual([
+      [409, 'LINE_NOT_OPEN'],
+      [409, 'LINE_NOT_OPEN'],
+      [409, 'NOT_A_MENU_LINE'],
+      [409, 'NOT_A_MENU_LINE'],
     ]);
+    expect(await linesOf(ana, menuId)).toEqual(before);
+  });
+
+  it('keeps the status of an extra that is edited, and lets it be deleted', async () => {
+    const { id } = await addedExtra();
+    await change(id, { status: 'taken' }).expect(200);
+
+    const edited = await putExtra(id, { name: 'Candles' }).expect(200);
+
+    expect(edited.body).toMatchObject({ name: 'Candles', status: 'taken' });
+    await deleteThrough(ana, `/api/list-items/${id}`).expect(204);
+  });
+
+  it('keeps a taken line through every recalculation', async () => {
+    const { id } = await flourLine();
+    await change(id, { status: 'taken' }).expect(200);
+
+    await recalculateEveryWay();
+
+    expect(await flourLine()).toMatchObject({ id, status: 'taken', need: { g: 800 } });
+  });
+
+  it('gives two members the same result, which is the last change', async () => {
+    const ben = await signInAs(app, benEmail);
+    const { id } = await flourLine();
+    const { frames } = await watchEvents(app, events, demoUser.email);
+
+    await change(id, { status: 'taken' }).expect(200);
+    await change(id, { status: 'at_home' }, ben).expect(200);
+    await Promise.all([
+      change(id, { status: 'taken' }).expect(200),
+      change(id, { status: 'open' }, ben).expect(200),
+    ]);
+
+    expect(await linesOf(ben, menuId)).toEqual(await linesOf(ana, menuId));
+    expect(listFrames(frames)).toHaveLength(4);
+  });
+
+  it('is not possible for another household', async () => {
+    const extra = await addedExtra();
+    const { id } = await flourLine();
+    const before = await linesOf(ana, menuId);
+
+    const answers = await Promise.all(
+      [id, extra.id].map((lineId) => change(lineId, { status: 'taken' }, cleo)),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([404, 404]);
     expect(await linesOf(ana, menuId)).toEqual(before);
   });
 });

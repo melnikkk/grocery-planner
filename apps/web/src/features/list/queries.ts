@@ -1,4 +1,4 @@
-import type { ExtraInput, ListLine, MenuLineStatus, Quantity } from '@grocery-planner/shared';
+import type { ExtraInput, ListLine, LineStatus, Quantity } from '@grocery-planner/shared';
 import {
   useMutation,
   useMutationState,
@@ -90,7 +90,7 @@ export const useChangeLineStatus = (menuId: string, lineId: string) => {
       void queryClient.invalidateQueries({ queryKey });
     },
   });
-  return (status: MenuLineStatus): void => {
+  return (status: LineStatus): void => {
     mutate({ lineId, status });
   };
 };
