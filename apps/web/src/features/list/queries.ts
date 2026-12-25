@@ -19,6 +19,7 @@ import {
   hasEdit,
   sentEditSchema,
   withLineChanges,
+  withSavedLine,
   type LineEdit,
   type SentEdit,
   type TrackedEdit,
@@ -91,11 +92,12 @@ export const useChangeLine = (menuId: string, lineId: string) => {
     // A failure stays shown however long the list is left.
     gcTime: Infinity,
     onMutate: removeReplaced,
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, sent) => {
       // An older answer on its way would bring the previous line back.
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<Array<ListLine>>(queryKey, (lines) =>
-        lines?.map((line) => (line.id === saved.id ? saved : line)),
+      queryClient.setQueryData<Array<ListLine>>(
+        queryKey,
+        (lines) => lines && withSavedLine(lines, sent, saved),
       );
       void queryClient.invalidateQueries({ queryKey });
     },

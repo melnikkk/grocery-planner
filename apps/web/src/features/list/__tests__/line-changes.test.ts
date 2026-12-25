@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { ExtraLine, MenuLine } from '@grocery-planner/shared';
-import { changeRequestOf, withLineChanges, type LineEdit, type TrackedEdit } from '../line-changes';
+import type { ExtraLine, ListLine, MenuLine } from '@grocery-planner/shared';
+import {
+  changeRequestOf,
+  withLineChanges,
+  type LineEdit,
+  type TrackedEdit,
+  withSavedLine,
+  type SentEdit,
+} from '../line-changes';
 
 const line: MenuLine = {
   kind: 'menu',
   id: 'milk',
+  productId: 'milk',
   name: 'Milk',
+  isNeeded: true,
   brandNote: null,
   pack: null,
   need: { g: null, ml: 750, pcs: null },
@@ -151,5 +160,33 @@ describe('changeRequestOf', () => {
       { group: { kind: 'fresh' } },
     ]);
     expect(changeRequestOf({ status: 'taken' })).toEqual({ status: 'taken' });
+  });
+});
+
+describe('withSavedLine', () => {
+  const taken: ListLine = { ...line, id: 'taken', status: 'taken' };
+  const reopening: SentEdit = { lineId: 'taken', edit: { status: 'open' } };
+  const other: ListLine = { ...line, id: 'butter', productId: 'butter' };
+  const lines = [line, taken, other, extra];
+
+  it('replaces the line with the saved one', () => {
+    const saved: ListLine = { ...line, status: 'taken' };
+
+    expect(withSavedLine(lines, { lineId: line.id, edit: { status: 'taken' } }, saved)).toEqual([
+      saved,
+      taken,
+      other,
+      extra,
+    ]);
+  });
+
+  it('drops the open line that was merged into a reopened one', () => {
+    const saved: ListLine = { ...taken, status: 'open' };
+
+    expect(withSavedLine(lines, reopening, saved)).toEqual([saved, other, extra]);
+  });
+
+  it('drops a reopened line that is gone', () => {
+    expect(withSavedLine(lines, reopening, null)).toEqual([other, extra]);
   });
 });

@@ -36,6 +36,8 @@ export const menuSummarySchema = z.object({
   id: z.uuid(),
   startDate: z.iso.date(),
   endDate: z.iso.date(),
+  // The end date is past, so the shopping list no longer follows the menu.
+  ended: z.boolean(),
 });
 
 export type MenuSummary = z.infer<typeof menuSummarySchema>;

@@ -290,6 +290,10 @@ export const listItems = pgTable(
     customAmount: numeric('custom_amount', { precision: 12, scale: 3, mode: 'number' }),
     customUnit: unit('custom_unit'),
     status: lineStatus('status').default('open').notNull(),
+    coveredG: neededAmount('covered_g'),
+    coveredMl: neededAmount('covered_ml'),
+    coveredPcs: neededAmount('covered_pcs'),
+    isNeeded: boolean('is_needed').default(true).notNull(),
     group: listGroup('group').notNull(),
     storeId: uuid('store_id').references(() => stores.id),
     movedGroup: listGroup('moved_group'),
@@ -311,12 +315,19 @@ export const listItems = pgTable(
       'list_items_custom_quantity_complete',
       sql`(${table.customAmount} is null) = (${table.customUnit} is null)`,
     ),
+    check(
+      'list_items_open_uncovered',
+      sql`${table.status} <> 'open' or num_nonnulls(${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}) = 0`,
+    ),
     // An extra has no product, so nothing calculated or copied from one.
     check(
       'list_items_extra_fields',
-      sql`${table.productId} is not null or (${table.status} <> 'at_home' and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
+      sql`${table.productId} is not null or (${table.status} <> 'at_home' and ${table.isNeeded} and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
     ),
-    uniqueIndex('list_items_menu_product_unique').on(table.menuId, table.productId),
+    uniqueIndex('list_items_menu_product_open_unique')
+      .on(table.menuId, table.productId)
+      .where(sql`${table.status} = 'open'`),
+    index('list_items_menu_id_idx').on(table.menuId),
     index('list_items_product_id_idx').on(table.productId),
     index('list_items_store_id_idx').on(table.storeId),
     index('list_items_moved_store_id_idx').on(table.movedStoreId),

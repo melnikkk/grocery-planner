@@ -248,7 +248,7 @@ Stored when the line leaves the open state and cleared when it is reopened:
 - **Taken:** the largest of the amount needed, the manual amount, and the packs bought × pack size. Pieces are rounded up.
 - **At home:** the larger of the amount needed and the manual amount. Packs do not count.
 
-The largest amount is chosen separately for each dimension.
+The largest amount is chosen separately for each dimension. A line that switches directly between taken and "at home", for example from a phone with an old list, never covers less than before, and the list is recalculated.
 
 **Reopening a line:** if the product has another open line, add its need to the reopened line and delete it. Then recalculate, unless the list is frozen.
 

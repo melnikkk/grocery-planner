@@ -33,7 +33,9 @@ export const useMenuToEdit = (id: string) => useQueryToEdit(menuQuery(id));
 
 export const useAddMenu = () => useChange(addMenu, menusQueryKey);
 
-export const useUpdateMenu = () => useChange(updateMenu, menusQueryKey);
+// New dates can bring the list up to date.
+export const useUpdateMenu = (id: string) =>
+  useChange(updateMenu, menusQueryKey, queryKeys.list(id));
 
 export const useDeleteMenu = () => useChange(deleteMenu, menusQueryKey);
 

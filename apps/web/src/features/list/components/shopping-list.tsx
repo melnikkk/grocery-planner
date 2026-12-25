@@ -19,11 +19,13 @@ import { MenuLineDialog } from './menu-line-dialog';
 
 interface ShoppingListProps {
   menuId: string;
+  // The menu is over, so its list no longer follows it.
+  ended: boolean;
   stores: UseQueryResult<ReadonlyArray<Store>>;
   dishesPath: string;
 }
 
-export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) => {
+export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
   const listRef = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
@@ -60,6 +62,7 @@ export const ShoppingList = ({ menuId, stores, dishesPath }: ShoppingListProps) 
 
   return (
     <div ref={listRef} tabIndex={-1} className="space-y-4">
+      {ended && <p>This menu has ended, so its list no longer updates</p>}
       {shown.length === 0 && (
         <p className="text-muted-foreground">
           The list is empty. It fills from the menu’s dishes, and you can add extras.

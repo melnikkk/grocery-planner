@@ -1,6 +1,6 @@
 import type { ListLine } from '@grocery-planner/shared';
 import { Ellipsis } from 'lucide-react';
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, type RefObject } from 'react';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { SaveRetry } from '@/shared/ui/save-retry';
@@ -31,6 +31,8 @@ export const LineRow = ({
   const changeLine = useChangeLine(menuId, line.id);
   const dismissMove = useDismissMove(menuId, line.id);
   const rowRef = useRef<HTMLLIElement>(null);
+  // Two lines of one product have the same name, so their buttons are described by the amount.
+  const detailsId = useId();
   const label = line.kind === 'extra' ? `${line.name} (extra)` : line.name;
   // A taken menu line has nothing to offer.
   const hasActions = line.kind === 'extra' || !isTaken(line);
@@ -39,6 +41,7 @@ export const LineRow = ({
       variant="ghost"
       size="icon"
       aria-label={`More actions for ${label}`}
+      aria-describedby={detailsId}
       onClick={onMore}
     >
       <Ellipsis aria-hidden className="size-5" />
@@ -61,11 +64,12 @@ export const LineRow = ({
       <div className="flex min-h-14 items-center gap-2">
         {isAtHome(line) ? (
           <>
-            <LineDetails line={line} />
+            <LineDetails id={detailsId} line={line} />
             <Button
               type="button"
               variant="outline"
               aria-label={`Put back ${label}`}
+              aria-describedby={detailsId}
               onClick={() => {
                 changeLine({ status: 'open' });
                 announce(`${line.name} is back on the list`);
@@ -76,6 +80,7 @@ export const LineRow = ({
           </>
         ) : (
           <TickControl
+            detailsId={detailsId}
             line={line}
             onTick={(taken) => {
               changeLine({ status: taken ? 'taken' : 'open' });

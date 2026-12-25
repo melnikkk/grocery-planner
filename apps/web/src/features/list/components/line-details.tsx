@@ -1,21 +1,26 @@
 import {
   amountText,
   countedNeed,
-  needText,
   quantityNeed,
   type ListLine,
   type MenuLine,
 } from '@grocery-planner/shared';
 import { cn } from '@/shared/ui/utils';
+import { calculatedText } from '../calculated-text';
 import { groupTitle } from '../group-lines';
 import { isTaken } from '../line-changes';
 
-const editedText = ({ need }: MenuLine): string => {
-  const calculated = needText(need);
+const editedText = (line: MenuLine): string => {
+  const calculated = calculatedText(line);
   return calculated === null ? 'Edited' : `Edited · the menu needs ${calculated}`;
 };
 
-export const LineDetails = ({ line }: { line: ListLine }) => {
+interface LineDetailsProps {
+  id: string;
+  line: ListLine;
+}
+
+export const LineDetails = ({ id, line }: LineDetailsProps) => {
   const amount = amountText(
     line.kind === 'menu'
       ? { need: countedNeed(line), pack: line.pack }
@@ -24,6 +29,7 @@ export const LineDetails = ({ line }: { line: ListLine }) => {
 
   return (
     <span
+      id={id}
       className={cn(
         'flex min-w-0 flex-1 flex-col justify-center break-words',
         isTaken(line) && 'text-muted-foreground line-through',
@@ -36,6 +42,9 @@ export const LineDetails = ({ line }: { line: ListLine }) => {
       )}
       {line.kind === 'menu' && line.customQuantity !== null && (
         <span className="text-sm text-muted-foreground">{editedText(line)}</span>
+      )}
+      {line.kind === 'menu' && !line.isNeeded && (
+        <span className="text-sm text-muted-foreground">No longer needed</span>
       )}
       {line.kind === 'extra' && <span className="text-sm text-muted-foreground">Extra</span>}
       {line.movedFrom !== null && (

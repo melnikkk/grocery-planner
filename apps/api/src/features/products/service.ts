@@ -12,7 +12,7 @@ import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
-import { recalculateListsWithProducts } from '../list/service';
+import { recalculateListsWithProducts } from '../list/recalculation';
 
 type ProductRow = typeof products.$inferSelect;
 

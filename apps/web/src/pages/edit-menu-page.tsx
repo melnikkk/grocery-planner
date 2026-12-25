@@ -9,7 +9,7 @@ export const EditMenuPage = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const menu = useMenuToEdit(id);
-  const { mutateAsync } = useUpdateMenu();
+  const { mutateAsync } = useUpdateMenu(id);
   // Once loaded, the form stays, so that typed changes survive when someone else deletes it.
   const missing = menu.data === undefined && isMissingRecord(menu.error);
   const title = missing ? 'Menu not found' : 'Change dates';

@@ -5,7 +5,9 @@ import { groupLines, linesInGroup } from '../group-lines';
 const line = (name: string, group: MenuLine['group']): ListLine => ({
   kind: 'menu',
   id: name,
+  productId: name,
   name,
+  isNeeded: true,
   brandNote: null,
   pack: null,
   need: { g: null, ml: null, pcs: null },

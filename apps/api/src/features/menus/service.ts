@@ -2,12 +2,18 @@ import { and, desc, eq, gt, inArray, lt, or, type SQL } from 'drizzle-orm';
 import type { DishChange, Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
+import { menuEnded } from '../../db/menu-ended';
 import { currentRecipesOf } from '../../db/not-deleted';
 import { menuDishes, menus, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
-import { recalculateLists } from '../list/service';
+import { recalculateLists } from '../list/recalculation';
 
-const summaryColumns = { id: menus.id, startDate: menus.startDate, endDate: menus.endDate };
+const summaryColumns = {
+  id: menus.id,
+  startDate: menus.startDate,
+  endDate: menus.endDate,
+  ended: menuEnded,
+};
 
 const ownMenu = (householdId: string, menuId: string) =>
   and(eq(menus.id, menuId), eq(menus.householdId, householdId));
@@ -120,6 +126,8 @@ export const changeMenuDates = (
       throw notFound();
     }
     await unassignDaysOutside(transaction, menu);
+    // A menu whose end date is today or later again catches up with its dishes.
+    await recalculateLists(transaction, afterCommit, householdId, [menuId]);
     afterCommit.publish({ topic: 'menus' });
     return withDishes(transaction, menu);
   });

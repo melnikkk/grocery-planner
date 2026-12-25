@@ -15,9 +15,11 @@ export const ShoppingListPage = () => {
 
   return (
     <MenuView menuId={id} menu={menu} missing={isMissingRecord(menu.error)}>
-      {() => (
+      {({ ended }) => (
         <QueryContent query={list} name="shopping list">
-          {() => <ShoppingList menuId={id} stores={stores} dishesPath={`/menus/${id}`} />}
+          {() => (
+            <ShoppingList menuId={id} ended={ended} stores={stores} dishesPath={`/menus/${id}`} />
+          )}
         </QueryContent>
       )}
     </MenuView>

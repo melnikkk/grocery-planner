@@ -35,11 +35,12 @@ export const changeLineAmount = (id: string, quantity: Quantity | null): Promise
   apiRequest({ path: linePath(id), method: 'PATCH', body: { quantity }, schema: listLineSchema });
 
 // For the changes shown before they are saved, which must not stay unconfirmed for long.
-export const changeLine = (id: string, change: LineChange): Promise<ListLine> =>
+// Null means that the line is gone: it was reopened and nothing needs it.
+export const changeLine = (id: string, change: LineChange): Promise<ListLine | null> =>
   apiRequest({
     path: linePath(id),
     method: 'PATCH',
     body: change,
-    schema: listLineSchema,
+    schema: listLineSchema.nullable(),
     timeoutMs: lineChangeTimeoutMs,
   });
