@@ -14,8 +14,9 @@ test('a member describes a product, and deleting its store warns first', async (
   try {
     const benPage = await benContext.newPage();
     await Promise.all([openStores(page), openProducts(benPage)]);
-    await page.getByLabel('Add a store').fill(store);
-    await activate(page.getByRole('button', { name: 'Add store' }));
+    await activate(page.getByRole('button', { name: 'Add a store' }));
+    await page.getByRole('dialog').getByLabel('Name').fill(store);
+    await activate(page.getByRole('dialog').getByRole('button', { name: 'Save' }));
     await expect(page.getByRole('listitem').filter({ hasText: store })).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to products' }).click();
@@ -51,7 +52,8 @@ test('a member describes a product, and deleting its store warns first', async (
     await activate(page.getByRole('link', { name: 'Edit stores' }));
     await expect(page).toHaveTitle('Stores | Grocery Planner');
     await expectNoAccessibilityViolations(page);
-    await activate(page.getByRole('button', { name: `Delete ${store}` }));
+    await activate(page.getByRole('button', { name: store, exact: true }));
+    await activate(page.getByRole('dialog').getByRole('button', { name: 'Delete store' }));
     const warning = page.getByRole('alertdialog');
     await expect(warning).toContainText('1 product uses this store');
     await warning.getByRole('button', { name: 'Delete' }).click();

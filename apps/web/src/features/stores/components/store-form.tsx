@@ -7,26 +7,16 @@ import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
 interface StoreFormProps {
-  label: string;
-  submitLabel: string;
   initialName?: string;
   save: (input: StoreInput) => Promise<Store>;
   onSaved: (store: Store) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
-export const StoreForm = ({
-  label,
-  submitLabel,
-  initialName = '',
-  save,
-  onSaved,
-  onCancel,
-}: StoreFormProps) => {
+export const StoreForm = ({ initialName = '', save, onSaved, onCancel }: StoreFormProps) => {
   const {
     register,
     handleSubmit,
-    reset,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<StoreInput>({
@@ -36,9 +26,7 @@ export const StoreForm = ({
 
   const submit = handleSubmit(async (input) => {
     try {
-      const store = await save(input);
-      reset();
-      onSaved(store);
+      onSaved(await save(input));
     } catch (error) {
       const message = saveFailureMessage(error, {
         STORE_NAME_TAKEN: 'Another store already has this name.',
@@ -50,7 +38,7 @@ export const StoreForm = ({
 
   return (
     <form noValidate className="space-y-3" onSubmit={(event) => void submit(event)}>
-      <Field label={label} error={errors.name?.message}>
+      <Field label="Name" error={errors.name?.message}>
         {(control) => (
           <Input
             autoComplete="off"
@@ -61,15 +49,13 @@ export const StoreForm = ({
           />
         )}
       </Field>
-      <div className="flex gap-3">
-        <Button type="submit" disabled={isSubmitting}>
-          {submitLabel}
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          Cancel
         </Button>
-        {onCancel !== undefined && (
-          <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button type="submit" disabled={isSubmitting}>
+          Save
+        </Button>
       </div>
     </form>
   );

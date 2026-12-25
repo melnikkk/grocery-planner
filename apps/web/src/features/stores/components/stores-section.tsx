@@ -1,15 +1,19 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
+import { AddRow } from '@/shared/ui/add-row';
 import { QueryContent } from '@/shared/ui/query-content';
-import { useAddStore, useStores } from '../queries';
-import { StoreForm } from './store-form';
+import { useStores } from '../queries';
+import { AddStoreDialog } from './add-store-dialog';
 import { StoreList } from './store-list';
 
 export const StoresSection = () => {
   const stores = useStores();
-  const { mutateAsync: addStore } = useAddStore();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [adding, setAdding] = useState(false);
   const { announce, liveRegion } = useAnnouncer();
+  const close = (): void => {
+    setAdding(false);
+  };
 
   return (
     <section className="space-y-4">
@@ -19,14 +23,22 @@ export const StoresSection = () => {
       <QueryContent query={stores} name="stores">
         {(loaded) => <StoreList stores={loaded} headingRef={headingRef} announce={announce} />}
       </QueryContent>
-      <StoreForm
+      <AddRow
         label="Add a store"
-        submitLabel="Add store"
-        save={addStore}
-        onSaved={(store) => {
-          announce(`${store.name} was added`);
+        onOpen={() => {
+          setAdding(true);
         }}
       />
+      {adding && (
+        <AddStoreDialog
+          fallbackFocusRef={headingRef}
+          onAdded={(store) => {
+            close();
+            announce(`${store.name} was added`);
+          }}
+          onCancel={close}
+        />
+      )}
       {liveRegion}
     </section>
   );

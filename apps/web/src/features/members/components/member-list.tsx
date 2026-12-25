@@ -1,16 +1,16 @@
 import type { MeResponse, Member } from '@grocery-planner/shared';
 import { X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { RemoveMemberDialog } from './remove-member-dialog';
 
 interface MemberListProps {
   me: MeResponse;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   onRemoved: (member: Member) => void;
 }
 
-export const MemberList = ({ me, onRemoved }: MemberListProps) => {
-  const headingRef = useRef<HTMLHeadingElement>(null);
+export const MemberList = ({ me, headingRef, onRemoved }: MemberListProps) => {
   const [selectedId, setSelectedId] = useState<string | undefined>();
 
   const selected = me.members.find((member) => member.id === selectedId);

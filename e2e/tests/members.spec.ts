@@ -5,8 +5,10 @@ import { activate, openHousehold } from '../support/pages';
 import { signInThroughApi } from '../support/sign-in';
 
 const addPerson = async (page: Page, email: string): Promise<void> => {
-  await page.getByLabel('Add a person by email').fill(email);
-  await activate(page.getByRole('button', { name: 'Add person' }));
+  await activate(page.getByRole('button', { name: 'Add a person' }));
+  await expect(page.getByRole('dialog').getByLabel('Email')).toBeFocused();
+  await page.getByRole('dialog').getByLabel('Email').fill(email);
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Save' }));
 };
 
 const memberRow = (page: Page, text: string): Locator =>
@@ -41,8 +43,10 @@ test('a member adds and removes a person while another member watches', async ({
 
     await addPerson(page, email);
     await expect(page.getByRole('alert')).toContainText('already belongs to a member');
-    await expect(page.getByLabel('Add a person by email')).toHaveValue(email);
+    await expect(page.getByRole('dialog').getByLabel('Email')).toHaveValue(email);
     await expectNoAccessibilityViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Add a person' })).toBeFocused();
 
     const removeButton = page.getByRole('button', { name: `Remove ${email}` });
     await expect(removeButton).toHaveCSS('cursor', 'pointer');
@@ -68,6 +72,8 @@ test('keyboard focus stays visible and returns when the dialog closes', async ({
   const email = `keyboard-${testInfo.project.name}@example.com`;
   await openHousehold(page);
   await addPerson(page, email);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add a person' })).toBeFocused();
   const removeButton = page.getByRole('button', { name: `Remove ${email}` });
 
   await removeButton.focus();

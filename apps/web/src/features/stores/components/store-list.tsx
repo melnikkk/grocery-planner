@@ -1,8 +1,10 @@
 import type { ListedStore, Store } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
-import { ListRow } from '@/shared/ui/list-row';
+import { OpenRow } from '@/shared/ui/open-row';
 import { DeleteStoreDialog } from './delete-store-dialog';
-import { RenameStoreDialog } from './rename-store-dialog';
+import { EditStoreDialog } from './edit-store-dialog';
+
+type OpenDialog = { kind: 'edit' | 'delete'; store: Store };
 
 interface StoreListProps {
   stores: ReadonlyArray<ListedStore>;
@@ -11,14 +13,13 @@ interface StoreListProps {
 }
 
 export const StoreList = ({ stores, headingRef, announce }: StoreListProps) => {
-  // The renamed store is kept as it was, so that the typed name survives when someone
+  // The edited store is kept as it was, so that the typed name survives when someone
   // else deletes the store.
-  const [renaming, setRenaming] = useState<Store | undefined>();
-  const [deletingId, setDeletingId] = useState<string | undefined>();
-  const deleting = stores.find((store) => store.id === deletingId);
-  const closeDialogs = (): void => {
-    setRenaming(undefined);
-    setDeletingId(undefined);
+  const [open, setOpen] = useState<OpenDialog | undefined>();
+  const deleting =
+    open?.kind === 'delete' ? stores.find((store) => store.id === open.store.id) : undefined;
+  const close = (): void => {
+    setOpen(undefined);
   };
 
   return (
@@ -31,31 +32,34 @@ export const StoreList = ({ stores, headingRef, announce }: StoreListProps) => {
       ) : (
         <ul className="divide-y border-y">
           {stores.map((store) => (
-            <ListRow
+            <OpenRow
               key={store.id}
-              editLabel={`Rename ${store.name}`}
-              onEdit={() => {
-                setRenaming(store);
-              }}
-              deleteLabel={`Delete ${store.name}`}
-              onDelete={() => {
-                setDeletingId(store.id);
+              onOpen={() => {
+                setOpen({ kind: 'edit', store });
               }}
             >
-              <p className="font-medium">{store.name}</p>
-            </ListRow>
+              <span className="font-medium">{store.name}</span>
+            </OpenRow>
           ))}
         </ul>
       )}
-      {renaming !== undefined && (
-        <RenameStoreDialog
-          store={renaming}
+      {open?.kind === 'edit' && (
+        <EditStoreDialog
+          store={open.store}
           fallbackFocusRef={headingRef}
           onRenamed={(store) => {
-            closeDialogs();
-            announce(`${renaming.name} was renamed to ${store.name}`);
+            close();
+            announce(`${open.store.name} was renamed to ${store.name}`);
           }}
-          onCancel={closeDialogs}
+          onDelete={() => {
+            if (stores.some((store) => store.id === open.store.id)) {
+              setOpen({ kind: 'delete', store: open.store });
+            } else {
+              close();
+              announce(`${open.store.name} was already deleted`);
+            }
+          }}
+          onCancel={close}
         />
       )}
       {deleting !== undefined && (
@@ -64,10 +68,10 @@ export const StoreList = ({ stores, headingRef, announce }: StoreListProps) => {
           store={deleting}
           fallbackFocusRef={headingRef}
           onDeleted={() => {
-            closeDialogs();
+            close();
             announce(`${deleting.name} was deleted`);
           }}
-          onCancel={closeDialogs}
+          onCancel={close}
         />
       )}
     </>

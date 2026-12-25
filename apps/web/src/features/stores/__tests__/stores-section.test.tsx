@@ -22,7 +22,7 @@ const lidl: ListedStore = {
 let stores: Array<ListedStore> = [];
 let writes: Array<string> = [];
 let answerRead: () => Response;
-let answerWrite: () => Response;
+let answerWrite: () => Response | Promise<Response>;
 
 beforeEach(() => {
   stores = [aldi, lidl];
@@ -52,21 +52,36 @@ const renderLoaded = async (): Promise<void> => {
   await screen.findByText(aldi.name);
 };
 
-const nameInput = () => screen.getByLabelText<HTMLInputElement>('Add a store');
+const nameInput = () => screen.getByLabelText<HTMLInputElement>('Name');
+
+const openAdding = (): HTMLElement => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add a store' }));
+  return screen.getByRole('dialog', { name: 'Add a store' });
+};
+
+const save = (name: string): void => {
+  fireEvent.change(nameInput(), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+};
 
 const submitNew = (name: string): void => {
-  fireEvent.change(nameInput(), { target: { value: name } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add store' }));
+  openAdding();
+  save(name);
 };
 
-const open = (action: 'Rename' | 'Delete', store: ListedStore) => {
-  fireEvent.click(screen.getByRole('button', { name: `${action} ${store.name}` }));
-  return within(screen.getByRole(action === 'Delete' ? 'alertdialog' : 'dialog'));
+const openStore = (store: ListedStore) => {
+  fireEvent.click(screen.getByRole('button', { name: store.name }));
+  return within(screen.getByRole('dialog', { name: store.name }));
 };
 
-const submitRename = (dialog: ReturnType<typeof open>, name: string): void => {
+const submitRename = (dialog: ReturnType<typeof openStore>, name: string): void => {
   fireEvent.change(dialog.getByLabelText('Name'), { target: { value: name } });
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+};
+
+const openDeletion = (store: ListedStore) => {
+  fireEvent.click(openStore(store).getByRole('button', { name: 'Delete store' }));
+  return within(screen.getByRole('alertdialog'));
 };
 
 describe('stores', () => {
@@ -75,7 +90,7 @@ describe('stores', () => {
     renderSection();
 
     expect(await screen.findByText(/No stores yet/)).toBeTruthy();
-    expect(nameInput()).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a store' })).toBeTruthy();
   });
 
   it('says when the stores cannot be loaded and tries again', async () => {
@@ -88,6 +103,7 @@ describe('stores', () => {
       vi.useRealTimers();
     }
     expect(screen.getByRole('alert').textContent).toContain('Could not load the stores');
+    expect(screen.getByRole('button', { name: 'Add a store' })).toBeTruthy();
 
     answerRead = () => json(200, stores);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -109,7 +125,41 @@ describe('stores', () => {
 });
 
 describe('adding a store', () => {
-  it('lists the store and empties the field', async () => {
+  it('shows no field until the add row is tapped', async () => {
+    await renderLoaded();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    openAdding();
+
+    expect(nameInput()).toBeTruthy();
+  });
+
+  it('closes on Cancel without saving', async () => {
+    await renderLoaded();
+
+    fireEvent.click(within(openAdding()).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it('cannot be dismissed while saving', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    answerWrite = () => promise;
+    await renderLoaded();
+    const dialog = openAdding();
+
+    save('Netto');
+    await waitFor(() => expect(writes).toHaveLength(1));
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(screen.getByRole('button', { name: 'Cancel' }).hasAttribute('disabled')).toBe(true);
+    resolve(json(201, { ...lidl, name: 'Netto' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('lists the store and closes the sheet', async () => {
     stores = [aldi];
     answerWrite = () => {
       stores = [aldi, lidl];
@@ -120,7 +170,7 @@ describe('adding a store', () => {
     submitNew(' Lidl ');
 
     expect(await screen.findByText('Lidl')).toBeTruthy();
-    await waitFor(() => expect(nameInput().value).toBe(''));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('Lidl was added')).toBeTruthy();
     expect(writes).toEqual(['POST /api/stores {"name":"Lidl"}']);
   });
@@ -144,6 +194,7 @@ describe('adding a store', () => {
     submitNew('Aldi');
 
     expect((await screen.findByRole('alert')).textContent).toContain(text);
+    expect(screen.getByRole('dialog', { name: 'Add a store' })).toBeTruthy();
     expect(nameInput().value).toBe('Aldi');
   });
 });
@@ -155,7 +206,7 @@ describe('renaming a store', () => {
       return json(200, stores[0]);
     };
     await renderLoaded();
-    const dialog = open('Rename', aldi);
+    const dialog = openStore(aldi);
     expect(dialog.getByLabelText<HTMLInputElement>('Name').value).toBe('Aldi');
 
     submitRename(dialog, 'Aldi Nord');
@@ -171,13 +222,17 @@ describe('renaming a store', () => {
       return apiError(404, 'NOT_FOUND');
     };
     await renderLoaded();
-    const dialog = open('Rename', aldi);
+    const dialog = openStore(aldi);
 
     submitRename(dialog, 'Aldi Nord');
 
     expect((await dialog.findByRole('alert')).textContent).toContain('This store was deleted');
-    await waitFor(() => expect(screen.queryByText('Aldi')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: aldi.name })).toBeNull());
     expect(dialog.getByLabelText<HTMLInputElement>('Name').value).toBe('Aldi Nord');
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete store' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Aldi was already deleted')).toBeTruthy();
   });
 });
 
@@ -185,9 +240,10 @@ describe('deleting a store', () => {
   it('asks first and does nothing when cancelled', async () => {
     await renderLoaded();
 
-    fireEvent.click(open('Delete', aldi).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(openDeletion(aldi).getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(writes).toEqual([]);
   });
 
@@ -199,7 +255,7 @@ describe('deleting a store', () => {
     stores = [{ ...aldi, productCount }];
     await renderLoaded();
 
-    expect(open('Delete', aldi).getByText(warning)).toBeTruthy();
+    expect(openDeletion(aldi).getByText(warning)).toBeTruthy();
   });
 
   it('deletes the store after confirmation', async () => {
@@ -209,7 +265,7 @@ describe('deleting a store', () => {
     };
     await renderLoaded();
 
-    fireEvent.click(open('Delete', aldi).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(openDeletion(aldi).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Aldi was deleted')).toBeTruthy();
     expect(screen.queryByText('Aldi')).toBeNull();
@@ -218,7 +274,7 @@ describe('deleting a store', () => {
 
   it('keeps the dialog open and says so when deleting fails', async () => {
     await renderLoaded();
-    const dialog = open('Delete', aldi);
+    const dialog = openDeletion(aldi);
 
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
 

@@ -1,25 +1,44 @@
+import { useRef, useState } from 'react';
 import { useSession } from '@/auth/session-context';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
-import { AddMemberForm } from './add-member-form';
+import { AddRow } from '@/shared/ui/add-row';
+import { AddMemberDialog } from './add-member-dialog';
 import { MemberList } from './member-list';
 
 export const MembersSection = () => {
   const { me } = useSession();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [adding, setAdding] = useState(false);
   const { announce, liveRegion } = useAnnouncer();
+  const close = (): void => {
+    setAdding(false);
+  };
 
   return (
     <section className="space-y-4">
       <MemberList
         me={me}
+        headingRef={headingRef}
         onRemoved={(member) => {
           announce(`${member.displayName} was removed`);
         }}
       />
-      <AddMemberForm
-        onAdded={(member) => {
-          announce(`${member.displayName} was added`);
+      <AddRow
+        label="Add a person"
+        onOpen={() => {
+          setAdding(true);
         }}
       />
+      {adding && (
+        <AddMemberDialog
+          fallbackFocusRef={headingRef}
+          onAdded={(member) => {
+            close();
+            announce(`${member.displayName} was added`);
+          }}
+          onCancel={close}
+        />
+      )}
       {liveRegion}
     </section>
   );

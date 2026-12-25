@@ -1,39 +1,44 @@
 import type { Store } from '@grocery-planner/shared';
 import type { RefObject } from 'react';
 import { Dialog } from '@/shared/ui/dialog';
+import { SheetDangerAction } from '@/shared/ui/sheet-danger-action';
 import { useUpdateStore } from '../queries';
 import { StoreForm } from './store-form';
 
-interface RenameStoreDialogProps {
+interface EditStoreDialogProps {
   store: Store;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onRenamed: (store: Store) => void;
+  onDelete: () => void;
   onCancel: () => void;
 }
 
-export const RenameStoreDialog = ({
+export const EditStoreDialog = ({
   store,
   fallbackFocusRef,
   onRenamed,
+  onDelete,
   onCancel,
-}: RenameStoreDialogProps) => {
+}: EditStoreDialogProps) => {
   const { mutateAsync, isPending } = useUpdateStore();
 
   return (
     <Dialog
-      title={`Rename ${store.name}`}
+      title={store.name}
+      placement="bottom"
       busy={isPending}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onCancel}
     >
       <StoreForm
-        label="Name"
-        submitLabel="Save"
         initialName={store.name}
         save={({ name }) => mutateAsync({ id: store.id, name })}
         onSaved={onRenamed}
         onCancel={onCancel}
       />
+      <SheetDangerAction disabled={isPending} onClick={onDelete}>
+        Delete store
+      </SheetDangerAction>
     </Dialog>
   );
 };
