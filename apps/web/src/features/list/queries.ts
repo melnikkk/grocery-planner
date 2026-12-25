@@ -32,13 +32,27 @@ export const useList = (menuId: string) =>
     retry: retryUnlessMissing,
   });
 
-// A refused store means that the stores shown are out of date.
-const extraKeys = (menuId: string) => [queryKeys.list(menuId), queryKeys.topic('stores')] as const;
+// A refused store means that the stores shown are out of date. A success does not wait for
+// the stores, so that saving works while they cannot be loaded.
+const useSaveExtra = <Input, Result>(
+  mutationFn: (input: Input) => Promise<Result>,
+  menuId: string,
+) => {
+  const queryClient = useQueryClient();
+  const options = useChangeOptions(mutationFn, queryKeys.list(menuId));
+  return useMutation({
+    ...options,
+    onError: () => {
+      options.onError();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.topic('stores') });
+    },
+  });
+};
 
 export const useAddExtra = (menuId: string) =>
-  useChange((input: ExtraInput) => addExtra(menuId, input), ...extraKeys(menuId));
+  useSaveExtra((input: ExtraInput) => addExtra(menuId, input), menuId);
 
-export const useUpdateExtra = (menuId: string) => useChange(updateExtra, ...extraKeys(menuId));
+export const useUpdateExtra = (menuId: string) => useSaveExtra(updateExtra, menuId);
 
 export const useDeleteExtra = (menuId: string) => useChange(deleteExtra, queryKeys.list(menuId));
 

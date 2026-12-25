@@ -51,14 +51,6 @@ export type ListLine = z.infer<typeof listLineSchema>;
 export type MenuLine = z.infer<typeof menuLineSchema>;
 export type ExtraLine = z.infer<typeof extraLineSchema>;
 
-export const extraInputSchema = z.object({
-  name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
-  quantity: quantitySchema.nullable(),
-  storeId: z.uuid().nullable(),
-});
-
-export type ExtraInput = z.output<typeof extraInputSchema>;
-
 const groupTargetSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('store'), storeId: z.uuid() }),
   z.strictObject({ kind: z.literal('fresh') }),
@@ -66,6 +58,14 @@ const groupTargetSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type GroupTarget = z.infer<typeof groupTargetSchema>;
+
+export const extraInputSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
+  quantity: quantitySchema.nullable(),
+  group: groupTargetSchema,
+});
+
+export type ExtraInput = z.output<typeof extraInputSchema>;
 
 export const lineChangeSchema = z.union([
   z.strictObject({ status: lineStatusSchema }),

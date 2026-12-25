@@ -225,9 +225,9 @@ As a household member, I want to add other things and skip what we already have,
 
 **Acceptance criteria**
 
-1. A member can add an extra by typing a name. Amount, unit and store are optional.
+1. A member can add an extra by typing a name. Amount and unit are optional and can be set later. The store is preset to the group being viewed.
 2. An extra does not need to exist as a product, and adding one does not create a product.
-3. An extra appears in its store's group, or in "Any store" if none was chosen.
+3. An extra appears in its store's group, in "Buy fresh" or in "Any store", as chosen.
 4. An extra stays a separate line, even if the menu needs something with the same name.
 5. Extras can be edited and deleted.
 6. A line from the menu can be marked "Already at home". It leaves the lines to buy, stays visible in a separate "Already at home" section, and can be put back.

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtraLine } from '@grocery-planner/shared';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError } from '@/test-support/api-responses';
@@ -68,69 +68,180 @@ const linesIn = (title: string): Array<string> => {
 const statusChanges = (client: QueryClient) =>
   client.getMutationCache().findAll({ mutationKey: ['line-changes', menu.id] });
 
-describe('adding an extra', () => {
-  it('sends the name alone, shows it as an extra in any store and announces it', async () => {
+const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Add to the list' });
+
+const type = (value: string): void => {
+  fireEvent.change(field(), { target: { value } });
+};
+
+// What Enter in the field does.
+const enter = () => act(async () => void fireEvent.submit(field()));
+
+const choices = () =>
+  within(screen.getByRole('group', { name: 'Buy at' })).getAllByRole<HTMLInputElement>('radio');
+
+const chosenChoice = () => choices().find(({ checked }) => checked)?.labels?.[0]?.textContent;
+
+const choose = (name: string): void => {
+  fireEvent.click(screen.getByRole('radio', { name }));
+};
+
+describe('adding to the list', () => {
+  it('sends the name alone on Enter, announces it and is ready for the next one', async () => {
     listServer.answerWrite = () => save(extraLine(3, 'Napkins'));
     await openShoppingList();
+    expect(screen.queryByRole('group', { name: 'Buy at' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    field().focus();
 
-    await open('Add extra');
-    fill('Name', ' Napkins ');
-    click('Save');
-    await closed();
+    type(' Napkins ');
+    await enter();
+    await settle();
 
     expect(listServer.writes).toEqual([
       {
         request: `POST ${listPath}/items`,
-        body: { name: 'Napkins', quantity: null, storeId: null },
+        body: { name: 'Napkins', quantity: null, group: { kind: 'any' } },
       },
     ]);
     expect(shownGroups()).toContainEqual(['Any store', [['Napkins', 'Extra']]]);
-    expect(screen.getByRole('status').textContent).toBe('Napkins was added');
+    expect(screen.getByRole('status').textContent).toBe('Napkins was added to Any store');
+    expect(field().value).toBe('');
+    expect(document.activeElement).toBe(field());
   });
 
-  it('sends the amount and the chosen store', async () => {
-    listServer.answerWrite = () =>
-      save(extraLine(3, 'Rice', { quantity: { amount: 1.5, unit: 'kg' }, group: storeExtra }));
+  it('adds with the button, to the chosen store, and keeps the choice', async () => {
+    listServer.answerWrite = () => save(extraLine(3, 'Rice', { group: storeExtra }));
     await openShoppingList();
+    type('Rice');
+    expect(choices().map(({ labels }) => labels?.[0]?.textContent)).toEqual([
+      'Any store',
+      'Store A',
+      'Store B',
+      'Buy fresh',
+    ]);
 
-    await open('Add extra');
-    fill('Name', 'Rice');
-    fill('Amount', '1,5');
-    fill('Unit', 'kg');
-    fill('Store', market.id);
-    click('Save');
-    await closed();
+    choose('Store A');
+    click('Add');
+    await settle();
 
     expect(listServer.writes[0]?.body).toEqual({
       name: 'Rice',
-      quantity: { amount: 1.5, unit: 'kg' },
-      storeId: market.id,
+      quantity: null,
+      group: { kind: 'store', storeId: market.id },
     });
-    expect(screen.getByText('1.5 kg')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Rice was added to Store A');
+    expect(document.activeElement).toBe(field());
+    type('Salt');
+    expect(chosenChoice()).toBe('Store A');
   });
 
-  it('is offered by an empty list, and requires a name', async () => {
-    listServer.lines = [];
+  it.each([
+    ['', 'Any store'],
+    [`?group=${market.id}`, 'Store A'],
+    ['?group=fresh', 'Buy fresh'],
+    ['?group=any', 'Any store'],
+    ['?group=unknown', 'Any store'],
+  ])('presets the group of the filter %j', async (search, preset) => {
+    const { router } = await openShoppingList();
+    await act(() => router.navigate(`/shopping/${menu.id}${search}`));
+
+    type('Rice');
+
+    expect(chosenChoice()).toBe(preset);
+  });
+
+  it('resets the choice when the filter changes', async () => {
+    const { router } = await openShoppingList();
+    const show = (search: string) => act(() => router.navigate(`/shopping/${menu.id}${search}`));
+    type('Rice');
+    choose('Buy fresh');
+
+    await show(`?group=${market.id}`);
+    expect(chosenChoice()).toBe('Store A');
+    await show('');
+
+    expect(chosenChoice()).toBe('Any store');
+    expect(field().value).toBe('Rice');
+  });
+
+  it('does nothing with only spaces', async () => {
     await openShoppingList();
-    expect(screen.getByText(/fills from the menu’s dishes/)).toBeTruthy();
 
-    await open('Add extra');
-    click('Save');
+    type('   ');
+    await enter();
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Enter a name');
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(listServer.writes).toEqual([]);
   });
 
-  it('keeps what was typed and says so when saving fails', async () => {
+  it('says why a name is refused', async () => {
     await openShoppingList();
-    await open('Add extra');
-    fill('Name', 'Napkins');
 
-    click('Save');
+    type('a'.repeat(101));
+    await enter();
 
-    expect((await screen.findByRole('alert')).textContent).toContain('Not saved');
-    expect(valueOf('Name')).toBe('Napkins');
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('This name is too long');
+    expect(listServer.writes).toEqual([]);
+  });
+
+  it('keeps the name and the choice, and says so, when saving fails', async () => {
+    await openShoppingList();
+    type('Napkins');
+    choose('Buy fresh');
+
+    await enter();
+    await settle();
+
+    expect(screen.getByRole('alert').textContent).toContain('Not saved');
+    expect(field().value).toBe('Napkins');
+    expect(chosenChoice()).toBe('Buy fresh');
+  });
+
+  it('cannot be sent twice, and stays focusable while saving', async () => {
+    const held = holdWrites();
+    await openShoppingList();
+    type('Napkins');
+
+    await enter();
+    await enter();
+
+    expect(held).toHaveLength(1);
+    expect([field().readOnly, field().disabled]).toEqual([true, false]);
+    await act(async () => held[0]?.answer(save(extraLine(3, 'Napkins'))));
+    await settle();
+    expect([field().readOnly, field().value]).toEqual([false, '']);
+  });
+
+  it.each([
+    ['loading', () => new Promise<Response>(() => {})],
+    ['not available', async () => apiError(500, 'INTERNAL_ERROR')],
+  ])('still adds to buy fresh while the stores are %s', async (_case, answer) => {
+    const serve = globalThis.fetch;
+    vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
+      path === '/api/stores' ? answer() : serve(path, init),
+    );
+    listServer.answerWrite = () => save(extraLine(3, 'Basil', { group: { kind: 'fresh' } }));
+    await openShoppingList();
+    type('Basil');
+    expect(choices()).toHaveLength(2);
+
+    choose('Buy fresh');
+    await enter();
+    await settle();
+
+    expect(listServer.writes[0]?.body).toMatchObject({ group: { kind: 'fresh' } });
+    expect(screen.getByRole('status').textContent).toBe('Basil was added to Buy fresh');
+  });
+
+  it('is there for an empty list of an ended menu', async () => {
+    listServer.lines = [];
+    listServer.menu = { ...menu, ended: true };
+
+    await openShoppingList();
+
+    expect(screen.getByText(/fills from the menu’s dishes/)).toBeTruthy();
+    expect(field()).toBeTruthy();
   });
 
   it('keeps a line apart from a menu line of the same name', async () => {
@@ -169,17 +280,48 @@ describe('an extra', () => {
       market.id,
     ]);
     fill('Name', 'Brown rice');
-    fill('Store', '');
+    fill('Store', 'any');
     click('Save');
     await closed();
 
     expect(listServer.writes).toEqual([
       {
         request: `PUT /api/list-items/${rice.id}`,
-        body: { name: 'Brown rice', quantity: rice.quantity, storeId: null },
+        body: { name: 'Brown rice', quantity: rice.quantity, group: { kind: 'any' } },
       },
     ]);
     expect(titles()).toEqual(['Any store']);
+  });
+
+  it('can be given an amount and put in buy fresh', async () => {
+    listServer.answerWrite = () => save({ ...rice, group: { kind: 'fresh' } });
+    await openShoppingList();
+
+    await open('More actions for Rice (extra)');
+    click('Edit');
+    fill('Amount', '1,5');
+    fill('Unit', 'kg');
+    fill('Store', 'fresh');
+    click('Save');
+    await closed();
+
+    expect(listServer.writes[0]?.body).toEqual({
+      name: 'Rice',
+      quantity: { amount: 1.5, unit: 'kg' },
+      group: { kind: 'fresh' },
+    });
+  });
+
+  it('requires a name', async () => {
+    await openShoppingList();
+
+    await open('More actions for Rice (extra)');
+    click('Edit');
+    fill('Name', '');
+    click('Save');
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter a name');
+    expect(listServer.writes).toEqual([]);
   });
 
   it('is deleted without a confirmation', async () => {
@@ -329,7 +471,7 @@ describe('already at home', () => {
 
     expect(titles()).toEqual([storeA.kind === 'store' ? storeA.store.name : '', 'Buy fresh']);
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Add extra' }).closest('[tabindex]'),
+      screen.getByRole('textbox', { name: 'Add to the list' }).closest('[tabindex]'),
     );
     expect(listServer.writes[1]?.body).toEqual({ status: 'open' });
   });

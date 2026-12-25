@@ -9,7 +9,7 @@ const tabs = [
 ] as const;
 
 export const Layout = () => (
-  <div className="min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))]">
+  <div className="min-h-dvh pb-(--tab-bar-height)">
     <Outlet />
     <nav
       aria-label="Main"

@@ -29,7 +29,11 @@ const plannedMenu = async (page: Page, baseURL: string | undefined, month: strin
   const day = `${year}-${month}-01`;
   const menuId = await create('/menus', { startDate: day, endDate: day });
   const addExtra = (extra: string, storeId: string | null = null) =>
-    create(`/menus/${menuId}/list/items`, { name: extra, quantity: null, storeId });
+    create(`/menus/${menuId}/list/items`, {
+      name: extra,
+      quantity: null,
+      group: storeId === null ? { kind: 'any' } : { kind: 'store', storeId },
+    });
   return { create, menuId, addExtra, suffix: name };
 };
 

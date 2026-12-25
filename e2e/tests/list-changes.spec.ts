@@ -56,12 +56,14 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   const atHome = page.getByRole('region', { name: 'Already at home' });
   const flourLine = page.getByRole('listitem').filter({ hasText: flour });
 
-  await activate(page.getByRole('button', { name: 'Add extra' }));
-  await dialog.getByLabel('Name').fill(`Napkins ${suffix}`);
-  await dialog.getByLabel('Store').selectOption({ label: store });
+  const field = page.getByRole('textbox', { name: 'Add to the list' });
+  await field.fill(`Napkins ${suffix}`);
+  await page.getByRole('group', { name: 'Buy at' }).getByText(store).click();
+  await expect(page.getByRole('radio', { name: store })).toBeChecked();
   await expectAccessibleAndNarrow();
-  await activate(dialog.getByRole('button', { name: 'Save' }));
-  await expect(dialog).toBeHidden();
+  await activate(page.getByRole('button', { name: 'Add', exact: true }));
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
   await expect(group.getByRole('listitem').filter({ hasText: 'Napkins' })).toContainText('Extra');
 
   await activate(page.getByRole('button', { name: `More actions for Napkins ${suffix} (extra)` }));
