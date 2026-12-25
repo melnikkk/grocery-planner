@@ -298,7 +298,7 @@ describe('moving a line', () => {
 const chips = () =>
   within(screen.getByRole('navigation', { name: 'Show' }))
     .getAllByRole('link')
-    .map((chip) => chip.textContent);
+    .map((chip) => chip.querySelector('[aria-hidden]:not(svg)')?.textContent);
 
 describe('moving a line with a filter on', () => {
   it('takes it out of view, keeps the focus and updates the chips', async () => {
@@ -308,7 +308,7 @@ describe('moving a line with a filter on', () => {
     await move('Soap (extra)', 'Store B');
 
     expect(screen.getByText('This group has no lines.')).toBeTruthy();
-    expect(chips()).toEqual(['Everything', 'Store A', 'Store B']);
+    expect(chips()).toEqual(['All 3', 'Store A 2', 'Store B 1']);
     expect(document.activeElement).toBe(
       screen.getByRole('textbox', { name: 'Add to the list' }).closest('[tabindex]'),
     );

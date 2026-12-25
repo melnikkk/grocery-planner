@@ -6,6 +6,12 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+const yearlessFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
 const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
 
 const millisecondsPerDay = 86_400_000;
@@ -23,8 +29,14 @@ const formatDay = (day: string): string => dayFormat.format(toUtcDate(day));
 export const formatWeekday = (day: string): string =>
   `${weekdayFormat.format(toUtcDate(day))} ${formatDay(day)}`;
 
-export const formatDateRange = ({ startDate, endDate }: DateRange): string =>
-  startDate === endDate ? formatDay(startDate) : `${formatDay(startDate)} – ${formatDay(endDate)}`;
+const formatRange = ({ startDate, endDate }: DateRange, format: (day: string) => string): string =>
+  startDate === endDate ? format(startDate) : `${format(startDate)} – ${format(endDate)}`;
+
+export const formatDateRange = (range: DateRange): string => formatRange(range, formatDay);
+
+// For where the year would not fit and the menu is already known.
+export const formatShortDateRange = (range: DateRange): string =>
+  formatRange(range, (day) => yearlessFormat.format(toUtcDate(day)));
 
 export const daysOfRange = ({ startDate, endDate }: DateRange): Array<string> => {
   const first = toUtcDate(startDate).getTime();

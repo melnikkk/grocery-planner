@@ -9,9 +9,9 @@ const tabs = [
 ] as const;
 
 // Both browsers share a household, so each one plans its own day.
-const days: Record<string, { day: string; title: RegExp }> = {
-  'chromium-pixel': { day: '2041-09-09', title: /^9 Sept? 2041$/ },
-  'webkit-iphone': { day: '2042-10-10', title: /^10 Oct 2042$/ },
+const days: Record<string, { day: string; heading: RegExp; title: RegExp }> = {
+  'chromium-pixel': { day: '2041-09-09', heading: /^9 Sept?$/, title: /^9 Sept? 2041$/ },
+  'webkit-iphone': { day: '2042-10-10', heading: /^10 Oct$/, title: /^10 Oct 2042$/ },
 };
 
 test('the Shopping tab returns to the list used last', async ({ baseURL, page }, testInfo) => {
@@ -43,7 +43,9 @@ test('the Shopping tab returns to the list used last', async ({ baseURL, page },
     await tab('Shopping').click();
     await expect(page).toHaveURL(list);
 
-    const dates = page.getByRole('heading', { level: 1 }).getByRole('button', { name: own.title });
+    const dates = page
+      .getByRole('heading', { level: 1 })
+      .getByRole('button', { name: own.heading });
     expect((await dates.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await activate(dates);
     const sheet = page.getByRole('dialog', { name: 'Choose a menu' });

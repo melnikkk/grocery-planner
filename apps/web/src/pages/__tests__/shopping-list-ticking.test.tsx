@@ -186,10 +186,13 @@ describe('ticking a line', () => {
 const chips = () =>
   within(screen.getByRole('navigation', { name: 'Show' }))
     .getAllByRole('link')
-    .map((chip) => [chip.textContent, chip.getAttribute('aria-current') === 'true']);
+    .map((chip) => [
+      chip.querySelector('[aria-hidden]:not(svg)')?.textContent,
+      chip.getAttribute('aria-current') === 'true',
+    ]);
 
 const choose = async (chip: string): Promise<void> => {
-  fireEvent.click(screen.getByRole('link', { name: chip }));
+  fireEvent.click(screen.getByRole('link', { name: new RegExp(`^${chip},`) }));
   await settle();
 };
 
@@ -197,9 +200,9 @@ describe('the filter', () => {
   it('adds any store to a store, also for the lines at home, and keeps the choice in the URL', async () => {
     const { router } = await openShoppingList();
     expect(chips()).toEqual([
-      ['Everything', true],
-      ['Store A', false],
-      ['Any store', false],
+      ['All 3', true],
+      ['Store A 2', false],
+      ['Any store 1', false],
     ]);
 
     await choose('Any store');
@@ -215,9 +218,9 @@ describe('the filter', () => {
       atHome,
     ]);
     expect(progressOf('You can also get here')).toBe('0 of 1 taken');
-    expect(chips()[1]).toEqual(['Store A', true]);
+    expect(chips()[1]).toEqual(['Store A 2', true]);
 
-    await choose('Everything');
+    await choose('All');
     expect(router.state.location.search).toBe('');
     expect(shown()).toEqual(untouched);
     expect(listServer.writes).toEqual([]);
@@ -229,7 +232,7 @@ describe('the filter', () => {
     await act(() => router.navigate(`/shopping/${menu.id}?group=any`));
 
     expect(shown()).toEqual([['Any store', ['Soap']]]);
-    expect(chips()[2]).toEqual(['Any store', true]);
+    expect(chips()[2]).toEqual(['Any store 1', true]);
   });
 
   it('says that the chosen store has nothing of its own, and still shows any store', async () => {
@@ -244,7 +247,7 @@ describe('the filter', () => {
     expect(shown()).toEqual([['You can also get here', ['Soap']], atHome]);
   });
 
-  it('says that its group has no lines any more, until everything is chosen', async () => {
+  it('says that its group has no lines any more, until all is chosen', async () => {
     const { client, router } = await openShoppingList();
     await choose('Any store');
 
@@ -253,10 +256,118 @@ describe('the filter', () => {
     await settle();
     expect(screen.getByText('This group has no lines.')).toBeTruthy();
     expect(shown()).toEqual([]);
-    await choose('Everything');
+    await choose('All');
 
     expect(router.state.location.search).toBe('');
     expect(shown()).toEqual([['Store A', ['Eggs']]]);
     expect(screen.queryByText('This group has no lines.')).toBeNull();
+  });
+});
+
+const open = () => chips().map(([text]) => text);
+
+describe('the number of lines left', () => {
+  it('changes with a tick, and stays on the chip at 0', async () => {
+    await openShoppingList();
+    expect(screen.getByRole('link', { name: 'Store A, 2 left' })).toBeTruthy();
+
+    await tick('Eggs');
+    expect(open()).toEqual(['All 2', 'Store A 1', 'Any store 1']);
+    await tick('Soap');
+
+    expect(open()).toEqual(['All 1', 'Store A 1', 'Any store 0']);
+  });
+
+  it('leaves out a line that turns out to be at home', async () => {
+    await openShoppingList();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Milk' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Already at home' }));
+    await settle();
+
+    expect(open()).toEqual(['All 2', 'Store A 1', 'Any store 1']);
+  });
+});
+
+it('ticks a line with a tap on its text', async () => {
+  await openShoppingList();
+
+  fireEvent.click(screen.getByText('750 ml'));
+  await settle();
+
+  expect(box('Milk').checked).toBe(true);
+});
+
+const storeOrder = () => shown().map(([title]) => title);
+
+// The live region of the note, which screen readers hear the changes of.
+const noteRegion = (): Element => {
+  const region = document.querySelector('[aria-live="polite"]');
+  if (region === null) {
+    throw new Error('No live region');
+  }
+  return region;
+};
+
+const sentences = () => Array.from(noteRegion().children, (child) => child.textContent);
+
+const taken = 'Everything from Store A is taken.';
+
+const openStore = async () => {
+  await openShoppingList();
+  await choose('Store A');
+  await tick('Eggs');
+};
+
+describe('a finished store', () => {
+  it('is said in the region that was there, puts any store first and keeps the focus', async () => {
+    await openStore();
+    const region = noteRegion();
+    expect(sentences()).toEqual([]);
+    expect(storeOrder()).toEqual(['Store A', 'You can also get here', 'Already at home']);
+    box('Milk').focus();
+
+    await tick('Milk');
+
+    expect(noteRegion()).toBe(region);
+    expect(sentences()).toEqual([taken, '1 more you can get anywhere.']);
+    expect(shown()).toEqual([
+      ['You can also get here', ['Soap']],
+      ['Store A', ['Eggs ✓', 'Milk ✓']],
+      atHome,
+    ]);
+    expect(document.activeElement).toBe(box('Milk'));
+  });
+
+  it('keeps its first sentence while any store is ticked', async () => {
+    await openStore();
+    await tick('Milk');
+    const first = noteRegion().firstElementChild;
+
+    await tick('Soap');
+
+    expect(sentences()).toEqual([taken]);
+    expect(noteRegion().firstElementChild).toBe(first);
+  });
+
+  it('is brought back by an untick', async () => {
+    await openStore();
+    await tick('Milk');
+
+    await tick('Milk');
+
+    expect(sentences()).toEqual([]);
+    expect(storeOrder()).toEqual(['Store A', 'You can also get here', 'Already at home']);
+  });
+
+  it('is said again when it is chosen again', async () => {
+    await openStore();
+    await tick('Milk');
+    await choose('All');
+    expect(sentences()).toEqual([]);
+
+    await choose('Store A');
+
+    expect(sentences()).toEqual([taken, '1 more you can get anywhere.']);
   });
 });

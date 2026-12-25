@@ -403,11 +403,11 @@ Warnings are calculated when read and never stored, so they are always current.
 ## 9. UI approach
 
 - Four bottom tabs: **Menus**, **Shopping**, **Recipes** and **Products** (with the stores). The household's members and sign-out are on a page that opens from the household's circle at the top right of each tab.
-- A menu's page shows its dishes and links to its shopping list with the number of lines left to buy. The list is on the Shopping tab, headed by the menu's dates, which open a sheet to choose another menu. Shopping opens the list used last on the device until that menu ends, then the menu not yet ended that starts first, or the newest menu if all have ended. The app opens on the dishes of the current menu if there is one, otherwise on Menus. A menu is current from its start date to its end date in the household's time zone; if menus overlap, the one with the latest start date opens.
+- A menu's page shows its dishes and links to its shopping list with the number of lines left to buy. The list is on the Shopping tab, headed by the menu's dates without the year, to fit one line, which open a sheet to choose another menu. Shopping opens the list used last on the device until that menu ends, then the menu not yet ended that starts first, or the newest menu if all have ended. The app opens on the dishes of the current menu if there is one, otherwise on Menus. A menu is current from its start date to its end date in the household's time zone; if menus overlap, the one with the latest start date opens.
 - The whole list row toggles the tick. Less common actions (move, at home, edit amount) open in a bottom sheet.
 - Checking what is at home before a trip has its own page, opened from the list until the first tick, where one tap marks a line. Its rows never change order.
 - Items are added to a list with a field above the tabs that is always there. Typing shows where the item will go.
-- The store filter is a row of chips kept in the URL, so it is personal and survives a refresh. A chosen store also shows the "Any store" lines.
+- The store filter is one row of chips, each with the number of lines left, that scrolls sideways and stays at the top while the list scrolls. The choice is kept in the URL, so it is personal and survives a refresh. A chosen store also shows the "Any store" lines, first once the store itself is finished.
 - Frozen lists show "This menu has ended, so its list no longer updates".
 - Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
 - Dialogs use the native `<dialog>` element, as in `shared/ui/confirm-dialog.tsx`, because shadcn/ui's dialogs inject a `<style>` element that our content security policy blocks.

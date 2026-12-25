@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysOfRange, formatWeekday } from '../calendar-days';
+import {
+  daysOfRange,
+  formatDateRange,
+  formatShortDateRange,
+  formatWeekday,
+} from '../calendar-days';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -33,5 +38,15 @@ describe('formatWeekday', () => {
     vi.stubEnv('TZ', 'America/Los_Angeles');
 
     expect(formatWeekday('2026-12-24')).toBe('Thu 24 Dec 2026');
+  });
+});
+
+describe('a date range', () => {
+  it.each([
+    ['one day', '2026-12-25', '2026-12-25', '25 Dec 2026', '25 Dec'],
+    ['two years', '2026-12-25', '2027-01-01', '25 Dec 2026 – 1 Jan 2027', '25 Dec – 1 Jan'],
+  ])('of %s can be written without the year', (_name, startDate, endDate, full, short) => {
+    expect(formatDateRange({ startDate, endDate })).toBe(full);
+    expect(formatShortDateRange({ startDate, endDate })).toBe(short);
   });
 });

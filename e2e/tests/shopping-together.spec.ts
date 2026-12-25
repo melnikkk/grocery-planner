@@ -122,7 +122,7 @@ test('two members shop one list at the same time', async ({ baseURL, browser, pa
     await expect(box(page, long)).toBeVisible();
     await expect(box(page, napkins)).toBeVisible();
 
-    await activate(other.page.getByRole('link', { name: 'Everything' }));
+    await activate(other.page.getByRole('link', { name: /^All,/ }));
     const flour = `Shared flour ${suffix}`;
     await activate(other.page.getByRole('button', { name: `More actions for ${flour}` }));
     const answers = Promise.all([saved(page), saved(other.page)]);
