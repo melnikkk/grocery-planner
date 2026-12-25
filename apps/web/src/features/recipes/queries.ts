@@ -30,4 +30,6 @@ export const useAddRecipe = () => useChange(addRecipe, ...savedKeys);
 export const useUpdateRecipe = () =>
   useChange(updateRecipe, ...savedKeys, queryKeys.topic('menus'), queryKeys.lists);
 
-export const useDeleteRecipe = () => useChange(deleteRecipe, recipesQueryKey);
+// Menus say which of their recipes were deleted.
+export const useDeleteRecipe = () =>
+  useChange(deleteRecipe, recipesQueryKey, queryKeys.topic('menus'));

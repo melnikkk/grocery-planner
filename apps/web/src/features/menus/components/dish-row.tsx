@@ -1,49 +1,58 @@
 import type { MenuDish } from '@grocery-planner/shared';
-import { X } from 'lucide-react';
-import { useId } from 'react';
-import { Button } from '@/shared/ui/button';
-import { useRemoveDish } from '../queries';
-import { DayField } from './day-field';
-import { PortionsField } from './portions-field';
+import { useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
+import { OpenButton } from '@/shared/ui/open-button';
+import { useDishChanges } from '../use-dish-changes';
+import { DishFailures } from './dish-failures';
+import { DishSheet } from './dish-sheet';
 
 interface DishRowProps {
   menuId: string;
   dish: MenuDish;
   days: ReadonlyArray<string>;
-  onRemove: () => void;
+  fallbackFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
-export const DishRow = ({ menuId, dish, days, onRemove }: DishRowProps) => {
-  const nameId = useId();
-  const { mutate, isPending, isError } = useRemoveDish(menuId, dish.id);
+export const DishRow = ({ menuId, dish, days, fallbackFocusRef }: DishRowProps) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
+  // The changes are saved from here, so that one that fails after the sheet was closed is
+  // still shown.
+  const changes = useDishChanges(menuId, dish, days);
+
+  // The row goes when the dish is removed.
+  useFocusFallback(containerRef, fallbackFocusRef);
 
   return (
-    <div className="py-3">
-      <fieldset aria-labelledby={nameId} className="min-w-0 space-y-3">
-        <div className="flex items-center gap-2">
-          <p id={nameId} className="min-w-0 flex-1 font-medium break-words">
-            {dish.recipe.name}
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Remove ${dish.recipe.name}`}
-            disabled={isPending}
-            onClick={() => {
-              onRemove();
-              mutate();
+    <div ref={containerRef}>
+      <OpenButton
+        ref={rowRef}
+        onOpen={() => {
+          setOpen(true);
+        }}
+      >
+        <span className="block font-medium">{dish.recipe.name}</span>
+        <span className="block text-sm text-muted-foreground">
+          {changes.portions.shown === 1 ? '1 portion' : `${changes.portions.shown} portions`}
+        </span>
+      </OpenButton>
+      {!open && <DishFailures dishName={dish.recipe.name} changes={changes} focusRef={rowRef} />}
+      {/* Outside the row, because moving a row would take its open dialog off the top layer. */}
+      {open &&
+        createPortal(
+          <DishSheet
+            dish={dish}
+            days={days}
+            changes={changes}
+            fallbackFocusRef={fallbackFocusRef}
+            onClose={() => {
+              setOpen(false);
             }}
-          >
-            <X aria-hidden className="size-5" />
-          </Button>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-3">
-          <PortionsField menuId={menuId} dish={dish} />
-          <DayField menuId={menuId} dish={dish} days={days} />
-        </div>
-        {isError && <p role="alert">Not removed. Check your connection and try again.</p>}
-      </fieldset>
+          />,
+          document.body,
+        )}
     </div>
   );
 };

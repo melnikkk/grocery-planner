@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  dayFormatAmong,
   daysOfRange,
   formatDateRange,
   formatShortDateRange,
@@ -38,6 +39,23 @@ describe('formatWeekday', () => {
     vi.stubEnv('TZ', 'America/Los_Angeles');
 
     expect(formatWeekday('2026-12-24')).toBe('Thu 24 Dec 2026');
+  });
+});
+
+describe('a day among the days of a menu', () => {
+  it('has no month in a menu of up to four weeks', () => {
+    const days = daysOfRange({ startDate: '2026-02-05', endDate: '2026-03-04' });
+
+    expect(days).toHaveLength(28);
+    expect(days.map(dayFormatAmong(days))[0]).toBe('Thu 5');
+    expect(new Set(days.map(dayFormatAmong(days))).size).toBe(28);
+  });
+
+  it('has its month in a longer menu, where two days would look the same', () => {
+    const days = daysOfRange({ startDate: '2026-02-05', endDate: '2026-03-05' });
+    const labels = days.map(dayFormatAmong(days));
+
+    expect([labels[0], labels.at(-1)]).toEqual(['Thu 5 Feb', 'Thu 5 Mar']);
   });
 });
 

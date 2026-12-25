@@ -4,7 +4,7 @@ import { groupDishesByDay } from '../group-dishes-by-day';
 
 const dish = (id: string, day: string | null): MenuDish => ({
   id,
-  recipe: { id, name: id },
+  recipe: { deleted: false, id, name: id },
   portions: 1,
   day,
 });

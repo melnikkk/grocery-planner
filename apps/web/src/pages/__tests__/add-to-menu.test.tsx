@@ -84,7 +84,7 @@ describe('adding a recipe to a menu', () => {
     answerWrite = () =>
       json(201, {
         id: '55555555-5555-4555-8555-555555555555',
-        recipe: { id: pizza.id, name: pizza.name },
+        recipe: { id: pizza.id, name: pizza.name, deleted: false },
         portions: 4,
         day: null,
       });

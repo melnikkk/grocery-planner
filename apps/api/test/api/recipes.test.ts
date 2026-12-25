@@ -409,11 +409,12 @@ describe('live updates', () => {
     await updateRecipe(ana, recipe.id);
     await removeRecipe(ana, recipe.id);
 
-    // Menus show recipe names, so a changed recipe changes them too.
+    // Menus show recipe names and which recipes were deleted, so both changes reach them too.
     expect(ben.frames).toEqual([
       changedFrame('recipes'),
       changedFrame('menus'),
       changedFrame('recipes'),
+      changedFrame('menus'),
     ]);
     expect(cleo.frames).toEqual([]);
   });
