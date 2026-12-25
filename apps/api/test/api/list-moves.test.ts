@@ -229,6 +229,15 @@ describe('a moved line after a change to the plan', () => {
     expect(await lineNamed('Flour')).toMatchObject({ group: inStore(storeB), movedFrom: fresh });
   });
 
+  it('is no longer moved when its product gets that store in a bulk change', async () => {
+    await ana
+      .patch('/api/products/bulk')
+      .send({ productIds: [flour.id], storeId: storeB.id, buyFresh: false })
+      .expect(204);
+
+    expect(await lineNamed('Flour')).toMatchObject({ group: inStore(storeB), movedFrom: null });
+  });
+
   it('is no longer marked when its normal group becomes the one it was moved to', async () => {
     await changeFlour({ storeId: storeB.id });
     expect(await lineNamed('Flour')).toMatchObject({ group: inStore(storeB), movedFrom: null });

@@ -166,6 +166,15 @@ describe('filtering by store', () => {
     expect(screen.queryByText('No products here.')).toBeNull();
   });
 
+  it('shows the products without a store', async () => {
+    await renderPage();
+
+    chooseChip('No store');
+
+    expect(chip('No store').getAttribute('aria-current')).toBe('true');
+    expect(rows()).toEqual(['Tomatoesg · Buy fresh']);
+  });
+
   it('finds nothing for a store that does not exist', async () => {
     await renderPage('/products?store=nowhere');
 
@@ -240,6 +249,7 @@ describe('adding a product', () => {
   it.each([
     ['the chosen store', aldi.id, aldi.id, aldi.id],
     ['no store when the chosen one does not exist', 'nowhere', '', null],
+    ['no store under the filter for none', 'none', '', null],
   ])('starts with %s', async (_name, chosen, selected, sent) => {
     answerWrite = () => json(201, flour);
     await renderPage(`/products?store=${chosen}`);
@@ -477,6 +487,28 @@ describe('changing several products', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.body).toEqual({ productIds: [salt.id], ...change });
+  });
+
+  it('gives the products without a store one in a batch, and they leave that view', async () => {
+    answerWrite = () => {
+      products = [flour, { ...salt, storeId: aldi.id }, { ...tomatoes, storeId: aldi.id }];
+      return new Response(null, { status: 204 });
+    };
+    products = [flour, salt, tomatoes];
+    await renderPage('/products?store=none');
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(screen.getByText('2 selected')).toBeTruthy();
+
+    const dialog = openDialog('Change');
+    fill(dialog, 'Usual store', aldi.id);
+    save(dialog);
+
+    expect(await screen.findByText('2 products changed')).toBeTruthy();
+    expect(screen.getByText('0 selected')).toBeTruthy();
+    expect(screen.getByText('No products here.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(writes[0]?.body).toEqual({ productIds: [salt.id, tomatoes.id], storeId: aldi.id });
   });
 
   it('keeps the selection while searching, and selects everything shown', async () => {

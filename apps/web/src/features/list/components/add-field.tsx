@@ -65,11 +65,7 @@ export const AddField = ({ menuId, stores, viewed, announce }: AddFieldProps) =>
   };
 
   return (
-    <form
-      noValidate
-      className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto space-y-2 border-t bg-background px-6 py-3"
-      onSubmit={(event) => void submit(event)}
-    >
+    <form noValidate className="space-y-2 px-6 py-3" onSubmit={(event) => void submit(event)}>
       {typed && (
         <fieldset className="min-w-0">
           <legend className="text-sm text-muted-foreground">Buy at</legend>

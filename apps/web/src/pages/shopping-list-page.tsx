@@ -7,6 +7,7 @@ import { MenuSwitcher } from '@/features/menus/components/menu-switcher';
 import { writeLastListMenu } from '@/features/menus/last-list-menu';
 import { useMenu, useMenus } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
+import { useChangeProducts } from '@/features/products/queries';
 import { useStores } from '@/features/stores/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { buttonVariants } from '@/shared/ui/button';
@@ -22,6 +23,7 @@ export const ShoppingListPage = () => {
   // Asked for here, so that they are refreshed for the way out of a missing menu too.
   const menus = useMenus();
   const stores = useStores();
+  const { mutateAsync: changeProducts } = useChangeProducts();
   const missing = isMissingRecord(menu.error);
   const title = useMenuTitle(menu.data, missing);
   const openMenuId = menu.data?.ended === false ? menu.data.id : undefined;
@@ -63,6 +65,10 @@ export const ShoppingListPage = () => {
                   ended={ended}
                   stores={stores}
                   dishesPath={`/menus/${id}`}
+                  setUsualStore={({ productId, storeId }) =>
+                    // A product bought fresh is listed under Buy fresh, whatever its store is.
+                    changeProducts({ productIds: [productId], storeId, buyFresh: false })
+                  }
                 />
               )}
             </QueryContent>

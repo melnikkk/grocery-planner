@@ -16,6 +16,7 @@ import { GroupProgress } from './group-progress';
 import { LineRow } from './line-row';
 import { ListSection } from './list-section';
 import { MenuLineDialog } from './menu-line-dialog';
+import { UsualStoreOffer, type SetUsualStore } from './usual-store-offer';
 
 interface ShoppingListProps {
   menuId: string;
@@ -23,17 +24,32 @@ interface ShoppingListProps {
   ended: boolean;
   stores: UseQueryResult<ReadonlyArray<Store>>;
   dishesPath: string;
+  setUsualStore: SetUsualStore;
 }
 
-export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingListProps) => {
+export const ShoppingList = ({
+  menuId,
+  ended,
+  stores,
+  dishesPath,
+  setUsualStore,
+}: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
   const listRef = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<ListLine>();
+  // The line this member moved last.
+  const [movedId, setMovedId] = useState<string>();
   const { announce, liveRegion } = useAnnouncer();
   const { chosen, chips, visible, note } = useGroupFilter(shown);
   const atHome = visible.filter(isAtHome);
   // A removed line stays as it was opened, so that a live update does not close its dialog.
   const current = shown.find(({ id }) => id === opened?.id) ?? opened;
+  const moved = shown.find(({ id }) => id === movedId);
+  // A move that was returned, refused or made permanent leaves nothing to offer.
+  const offer =
+    moved?.kind === 'menu' && moved.group.kind === 'store' && moved.movedFrom !== null
+      ? { line: moved, store: moved.group.store }
+      : undefined;
   const dialogProps = {
     menuId,
     fallbackFocusRef: listRef,
@@ -41,6 +57,7 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
     onClose: () => {
       setOpened(undefined);
     },
+    onMoved: setMovedId,
   };
 
   const toRow = (line: ListLine) => (
@@ -84,13 +101,27 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
       ))}
       {atHome.length > 0 && <ListSection title="Already at home">{atHome.map(toRow)}</ListSection>}
       {liveRegion}
-      <AddField
-        key={menuId}
-        menuId={menuId}
-        stores={stores.data ?? []}
-        viewed={chosen}
-        announce={announce}
-      />
+      <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-background">
+        {offer !== undefined && (
+          <UsualStoreOffer
+            key={`${offer.line.id} ${offer.store.id}`}
+            {...offer}
+            fallbackFocusRef={listRef}
+            announce={announce}
+            setUsualStore={setUsualStore}
+            onDone={() => {
+              setMovedId(undefined);
+            }}
+          />
+        )}
+        <AddField
+          key={menuId}
+          menuId={menuId}
+          stores={stores.data ?? []}
+          viewed={chosen}
+          announce={announce}
+        />
+      </div>
       {current?.kind === 'menu' && (
         <MenuLineDialog line={current} stores={stores} {...dialogProps} />
       )}

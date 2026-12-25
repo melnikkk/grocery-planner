@@ -1,6 +1,7 @@
 import type { Store } from '@grocery-planner/shared';
 import { Link } from 'react-router';
 import { FilterChip } from '@/shared/ui/filter-chip';
+import { noStore } from '../use-store-filter';
 
 interface StoreFilterProps {
   stores: ReadonlyArray<Store>;
@@ -21,6 +22,7 @@ export const StoreFilter = ({ stores, chosen }: StoreFilterProps) => (
               chosen={chosen === store.id}
             />
           ))}
+          <FilterChip label="No store" search={`?store=${noStore}`} chosen={chosen === noStore} />
         </ul>
       </nav>
     )}
