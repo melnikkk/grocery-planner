@@ -108,15 +108,19 @@ test('two members shop one list at the same time', async ({ baseURL, browser, pa
 
     await activate(page.getByRole('link', { name: store }));
     await expect(page).toHaveURL(new RegExp(`group=${storeId}`));
-    await expect(box(page, napkins)).toBeHidden();
-    await expect(box(other.page, napkins)).toBeVisible();
+    const alsoHere = page.getByRole('region', { name: 'You can also get here' });
+    await expect(alsoHere).toContainText('0 of 1 taken');
+    await expect(box(page, napkins)).toBeVisible();
     await activate(other.page.getByRole('link', { name: 'Any store' }));
     await expect(box(other.page, long)).toBeHidden();
     await expect(box(page, long)).toBeVisible();
+    await box(other.page, napkins).check();
+    await expect(box(page, napkins)).toBeChecked();
+    await expect(alsoHere).toContainText('1 of 1 taken');
     await expectAccessibleAndNarrow(page);
     await page.reload();
     await expect(box(page, long)).toBeVisible();
-    await expect(box(page, napkins)).toBeHidden();
+    await expect(box(page, napkins)).toBeVisible();
 
     await activate(other.page.getByRole('link', { name: 'Everything' }));
     const flour = `Shared flour ${suffix}`;

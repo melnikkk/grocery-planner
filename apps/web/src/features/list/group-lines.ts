@@ -26,12 +26,34 @@ const emptyGroup = (group: ListLine['group']): LineGroup => ({
   taken: 0,
 });
 
-// No key means every group.
-export const linesInGroup = (
+const isStoreFilter = (chosen: string | null): boolean =>
+  chosen !== null && chosen !== 'fresh' && chosen !== 'any';
+
+// No choice means every group. A chosen store also shows what can be bought in any store.
+export const linesShownBy = (
   lines: ReadonlyArray<ListLine>,
-  key: string | null,
+  chosen: string | null,
 ): ReadonlyArray<ListLine> =>
-  key === null ? lines : lines.filter((line) => groupKeyOf(line.group) === key);
+  chosen === null
+    ? lines
+    : lines.filter((line) => {
+        const key = groupKeyOf(line.group);
+        return key === chosen || (key === 'any' && isStoreFilter(chosen));
+      });
+
+export const titleUnder = (group: LineGroup, chosen: string | null): string =>
+  group.kind === 'any' && isStoreFilter(chosen) ? 'You can also get here' : group.title;
+
+export const missingLinesNote = (
+  shownLines: ReadonlyArray<ListLine>,
+  chosen: string | null,
+): string | null => {
+  if (shownLines.length === 0) {
+    return 'This group has no lines.';
+  }
+  const hasChosen = chosen === null || shownLines.some((line) => groupKeyOf(line.group) === chosen);
+  return hasChosen ? null : 'This store has no lines of its own.';
+};
 
 const positions: Record<Kind, number> = { store: 0, fresh: 1, any: 2 };
 

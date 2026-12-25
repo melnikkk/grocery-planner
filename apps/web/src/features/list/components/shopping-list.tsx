@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { buttonVariants } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/utils';
-import { groupLines } from '../group-lines';
+import { groupLines, titleUnder } from '../group-lines';
 import { useListWithChanges } from '../queries';
 import { isAtHome } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
@@ -30,7 +30,7 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
   const listRef = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<ListLine>();
   const { announce, liveRegion } = useAnnouncer();
-  const { chosen, chips, visible } = useGroupFilter(shown);
+  const { chosen, chips, visible, note } = useGroupFilter(shown);
   const atHome = visible.filter(isAtHome);
   // A removed line stays as it was opened, so that a live update does not close its dialog.
   const current = shown.find(({ id }) => id === opened?.id) ?? opened;
@@ -72,13 +72,11 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
         </Link>
       )}
       {shown.length > 0 && <GroupFilter groups={chips} chosen={chosen} />}
-      {shown.length > 0 && visible.length === 0 && (
-        <p className="text-muted-foreground">This group has no lines.</p>
-      )}
+      {shown.length > 0 && note !== null && <p className="text-muted-foreground">{note}</p>}
       {groupLines(visible.filter((line) => !isAtHome(line))).map((group) => (
         <ListSection
           key={group.key}
-          title={group.title}
+          title={titleUnder(group, chosen)}
           progress={<GroupProgress taken={group.taken} total={group.lines.length} />}
         >
           {group.lines.map(toRow)}

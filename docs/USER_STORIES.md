@@ -242,7 +242,7 @@ As a member shopping in one store while my partner is in another, I want to tick
 
 **Acceptance criteria**
 
-1. The list can be filtered to one group: a store, "Buy fresh" or "Any store". It can also show everything.
+1. The list can be filtered to a store, "Buy fresh" or "Any store". It can also show everything. A store filter shows that store's group and below it the "Any store" group, titled "You can also get here". "Buy fresh" and "Any store" show one group.
 2. The filter is personal. Changing it does not affect the other member's screen.
 3. One tap marks a line as taken, and another tap undoes it.
 4. Taken lines stay visible but are clearly different and placed below the lines still to take.
