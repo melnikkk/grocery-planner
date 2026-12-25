@@ -88,7 +88,7 @@ const lineNamed = async (name: string): Promise<ListLine> => {
 const extraInput = (storeId: string | null, name = 'Napkins') => ({
   name,
   quantity: null,
-  storeId,
+  group: storeId === null ? { kind: 'any' } : { kind: 'store', storeId },
 });
 
 const addedExtra = async (storeId: string | null): Promise<ListLine> =>
@@ -264,6 +264,27 @@ describe('editing a moved extra', () => {
     const id = await movedExtraId();
 
     expect(await put(id, null)).toMatchObject({ group: any, movedFrom: null });
+  });
+
+  it('keeps a move away from buy fresh until another group is chosen', async () => {
+    const id = await movedExtraId();
+    const editFresh = async (kind: 'fresh' | 'any') =>
+      listLineSchema.parse(
+        (
+          await ana
+            .put(`/api/list-items/${id}`)
+            .send({ name: 'Basil', quantity: null, group: { kind } })
+            .expect(200)
+        ).body,
+      );
+    await editFresh('fresh');
+    await move(id, toStore(storeB)).expect(200);
+
+    expect(await editFresh('fresh')).toMatchObject({
+      group: inStore(storeB),
+      movedFrom: { kind: 'fresh' },
+    });
+    expect(await editFresh('any')).toMatchObject({ group: any, movedFrom: null });
   });
 });
 

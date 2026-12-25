@@ -6,6 +6,7 @@ import {
   type Store,
 } from '@grocery-planner/shared';
 import { groupTitle } from './group-lines';
+import { storeGroups } from './group-targets';
 
 interface MoveTarget {
   group: ListGroup;
@@ -16,11 +17,7 @@ interface MoveTarget {
 export const moveTargets = (line: ListLine, stores: ReadonlyArray<Store>): Array<MoveTarget> => {
   const current = groupKeyOf(line.group);
   const usual = groupKeyOf(normalGroupOf(line));
-  const groups: Array<ListGroup> = [
-    ...stores.map(({ id, name }): ListGroup => ({ kind: 'store', store: { id, name } })),
-    { kind: 'fresh' },
-    { kind: 'any' },
-  ];
+  const groups: Array<ListGroup> = [...storeGroups(stores), { kind: 'fresh' }, { kind: 'any' }];
   return groups
     .filter((group) => groupKeyOf(group) !== current)
     .map((group) => ({

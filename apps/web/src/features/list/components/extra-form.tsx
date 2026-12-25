@@ -1,4 +1,4 @@
-import type { ExtraInput, Store } from '@grocery-planner/shared';
+import { groupKeyOf, type ExtraInput, type Store } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -9,6 +9,8 @@ import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
 import { UnitOptions } from '@/shared/ui/unit-options';
 import { extraFormSchema, type ExtraFormValues } from '../extra-form-values';
+import { groupTitle } from '../group-lines';
+import { extraGroups } from '../group-targets';
 import { saveFailureMessages } from '../save-failure-messages';
 
 interface ExtraFormProps {
@@ -69,13 +71,12 @@ export const ExtraForm = ({ initialValues, stores, save, onSaved, onCancel }: Ex
           )}
         </Field>
       </div>
-      <Field label="Store" error={errors.storeId?.message}>
+      <Field label="Store" error={errors.group?.message}>
         {(control) => (
-          <Select {...control} {...register('storeId')}>
-            <option value="">Any store</option>
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>
-                {store.name}
+          <Select {...control} {...register('group')}>
+            {extraGroups(stores).map((group) => (
+              <option key={groupKeyOf(group)} value={groupKeyOf(group)}>
+                {groupTitle(group)}
               </option>
             ))}
           </Select>

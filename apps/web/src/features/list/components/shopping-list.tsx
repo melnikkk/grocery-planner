@@ -4,12 +4,12 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { buttonVariants } from '@/shared/ui/button';
-import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { cn } from '@/shared/ui/utils';
 import { groupLines } from '../group-lines';
 import { useListWithChanges } from '../queries';
 import { isAtHome } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
-import { AddExtraDialog } from './add-extra-dialog';
+import { AddField } from './add-field';
 import { ExtraDialog } from './extra-dialog';
 import { GroupFilter } from './group-filter';
 import { GroupProgress } from './group-progress';
@@ -28,7 +28,6 @@ interface ShoppingListProps {
 export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
   const listRef = useRef<HTMLDivElement>(null);
-  const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState<ListLine>();
   const { announce, liveRegion } = useAnnouncer();
   const { chosen, chips, visible } = useGroupFilter(shown);
@@ -40,7 +39,6 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
     fallbackFocusRef: listRef,
     announce,
     onClose: () => {
-      setAdding(false);
       setOpened(undefined);
     },
   };
@@ -61,27 +59,18 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
   );
 
   return (
-    <div ref={listRef} tabIndex={-1} className="space-y-4">
+    <div ref={listRef} tabIndex={-1} className="flex grow flex-col gap-4">
       {ended && <p>This menu has ended, so its list no longer updates</p>}
       {shown.length === 0 && (
         <p className="text-muted-foreground">
-          The list is empty. It fills from the menu’s dishes, and you can add extras.
+          The list is empty. It fills from the menu’s dishes, and you can add anything else below.
         </p>
       )}
-      <div className="flex flex-wrap gap-3">
-        <DialogTrigger
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          Add extra
-        </DialogTrigger>
-        {shown.length === 0 && (
-          <Link to={dishesPath} className={buttonVariants({ variant: 'outline' })}>
-            Go to the dishes
-          </Link>
-        )}
-      </div>
+      {shown.length === 0 && (
+        <Link to={dishesPath} className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}>
+          Go to the dishes
+        </Link>
+      )}
       {shown.length > 0 && <GroupFilter groups={chips} chosen={chosen} />}
       {shown.length > 0 && visible.length === 0 && (
         <p className="text-muted-foreground">This group has no lines.</p>
@@ -97,7 +86,13 @@ export const ShoppingList = ({ menuId, ended, stores, dishesPath }: ShoppingList
       ))}
       {atHome.length > 0 && <ListSection title="Already at home">{atHome.map(toRow)}</ListSection>}
       {liveRegion}
-      {adding && <AddExtraDialog stores={stores} {...dialogProps} />}
+      <AddField
+        key={menuId}
+        menuId={menuId}
+        stores={stores.data ?? []}
+        viewed={chosen}
+        announce={announce}
+      />
       {current?.kind === 'menu' && (
         <MenuLineDialog line={current} stores={stores} {...dialogProps} />
       )}

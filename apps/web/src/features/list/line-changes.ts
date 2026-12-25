@@ -10,6 +10,7 @@ import {
   type LineStatus,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
+import { targetOf } from './group-targets';
 
 // The whole group of a move, so that it can be shown before it is saved.
 const lineEditSchema = z.union([
@@ -46,13 +47,8 @@ const aspects = ['group', 'status'] as const;
 export const aspectOf = (edit: LineEdit): (typeof aspects)[number] =>
   'status' in edit ? 'status' : 'group';
 
-export const changeRequestOf = (edit: LineEdit): LineChange => {
-  if ('status' in edit) {
-    return edit;
-  }
-  const { group } = edit;
-  return { group: group.kind === 'store' ? { kind: group.kind, storeId: group.store.id } : group };
-};
+export const changeRequestOf = (edit: LineEdit): LineChange =>
+  'status' in edit ? edit : { group: targetOf(edit.group) };
 
 // An extra cannot be at home.
 const withStatus = (line: ListLine, status: LineStatus): ListLine => {

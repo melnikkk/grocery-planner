@@ -197,7 +197,7 @@ describe('a list whose menu has not ended', () => {
   it('never changes or removes extras', async () => {
     const extra = await ana
       .post(`/api/menus/${menuId}/list/items`)
-      .send({ name: 'Flour', quantity: null, storeId: null })
+      .send({ name: 'Flour', quantity: null, group: { kind: 'any' } })
       .expect(201);
 
     await portions(8);
@@ -418,7 +418,7 @@ describe('a list whose menu has ended', () => {
     await change(id, { status: 'taken' }).expect(200);
     await ana
       .post(`/api/menus/${menuId}/list/items`)
-      .send({ name: 'Soap', quantity: null, storeId: null })
+      .send({ name: 'Soap', quantity: null, group: { kind: 'any' } })
       .expect(201);
 
     expect(await linesOf(ana, menuId)).toMatchObject([

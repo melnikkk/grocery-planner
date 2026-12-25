@@ -65,9 +65,11 @@ afterAll(async () => {
 const extraInput = (overrides: Record<string, unknown> = {}) => ({
   name: 'Napkins',
   quantity: null,
-  storeId: null,
+  group: { kind: 'any' },
   ...overrides,
 });
+
+const inStore = (storeId: string) => ({ kind: 'store', storeId });
 
 const addExtra = (overrides?: Record<string, unknown>, agent: Agent = ana, menu = menuId) =>
   agent.post(`/api/menus/${menu}/list/items`).send(extraInput(overrides));
@@ -136,9 +138,16 @@ describe('POST /api/menus/:id/list/items', () => {
     const store = await addedStore(ana, 'Market');
     const quantity = { amount: 1500, unit: 'g' };
 
-    const line = await addedExtra({ quantity, storeId: store.id });
+    const line = await addedExtra({ quantity, group: inStore(store.id) });
 
     expect(line).toMatchObject({ quantity, group: { kind: 'store', store } });
+  });
+
+  it('puts an extra in buy fresh', async () => {
+    const line = await addedExtra({ group: { kind: 'fresh' } });
+
+    expect(line).toMatchObject({ group: { kind: 'fresh' }, movedFrom: null });
+    expect(await linesOf(ana, menuId)).toContainEqual(line);
   });
 
   it('stays separate from a menu line and a product of the same name', async () => {
@@ -167,7 +176,8 @@ describe('POST /api/menus/:id/list/items', () => {
     { name: '   ' },
     { name: 'a'.repeat(101) },
     { quantity: { amount: 0, unit: 'g' } },
-    { storeId: 'Market' },
+    { group: inStore('Market') },
+    { group: undefined },
   ])('refuses %o', async (overrides) => {
     const response = await addExtra(overrides);
 
@@ -178,7 +188,7 @@ describe('POST /api/menus/:id/list/items', () => {
     const foreign = await addedStore(cleo, 'Elsewhere');
 
     const answers = await Promise.all(
-      [unknownId, foreign.id].map((storeId) => addExtra({ storeId })),
+      [unknownId, foreign.id].map((storeId) => addExtra({ group: inStore(storeId) })),
     );
 
     expect(answers.map((response) => [response.status, codeOf(response)])).toEqual([
@@ -203,7 +213,7 @@ describe('PUT /api/list-items/:id', () => {
     const { id } = await addedExtra({ quantity: { amount: 1, unit: 'pcs' } });
     const { frames } = await watchEvents(app, events, demoUser.email);
 
-    const response = await putExtra(id, { name: 'Candles', storeId: store.id }).expect(200);
+    const response = await putExtra(id, { name: 'Candles', group: inStore(store.id) }).expect(200);
 
     expect(response.body).toEqual({
       kind: 'extra',
@@ -218,12 +228,21 @@ describe('PUT /api/list-items/:id', () => {
     expect(listFrames(frames)).toHaveLength(1);
   });
 
+  it('keeps an extra in buy fresh when only its name changes', async () => {
+    const group = { kind: 'fresh' };
+    const { id } = await addedExtra({ group });
+
+    const response = await putExtra(id, { name: 'Basil', group }).expect(200);
+
+    expect(response.body).toMatchObject({ name: 'Basil', group, movedFrom: null });
+  });
+
   it('refuses a menu line, a foreign store and another household', async () => {
     const extra = await addedExtra();
     const foreign = await addedStore(cleo, 'Elsewhere');
 
     const menuLine = await putExtra((await flourLine()).id);
-    const store = await putExtra(extra.id, { storeId: foreign.id });
+    const store = await putExtra(extra.id, { group: inStore(foreign.id) });
     const other = await putExtra(extra.id, { name: 'Taken over' }, cleo);
     const unknown = await putExtra(unknownId);
 
@@ -461,7 +480,7 @@ describe('ticking a line', () => {
 describe('a deleted store', () => {
   it('moves its extras to any store', async () => {
     const store = await addedStore(ana, 'Market');
-    const extra = await addedExtra({ storeId: store.id });
+    const extra = await addedExtra({ group: inStore(store.id) });
     const { frames } = await watchEvents(app, events, demoUser.email);
 
     await deleteThrough(ana, `/api/stores/${store.id}`).expect(204);

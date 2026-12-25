@@ -12,6 +12,7 @@ import { isMissingRecord } from '@/shared/api/missing-record';
 import { buttonVariants } from '@/shared/ui/button';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
+import { cn } from '@/shared/ui/utils';
 
 export const ShoppingListPage = () => {
   const { id = '' } = useParams();
@@ -32,7 +33,7 @@ export const ShoppingListPage = () => {
   }, [openMenuId]);
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 p-6">
+    <main className="mx-auto flex min-h-[calc(100dvh-var(--tab-bar-height))] max-w-xl flex-col gap-4 px-6 pt-6">
       <PageHeader
         headingRef={headingRef}
         title={
@@ -48,7 +49,7 @@ export const ShoppingListPage = () => {
       {missing ? (
         <>
           <p role="alert">This menu does not exist.</p>
-          <Link to="/shopping" className={buttonVariants({ variant: 'outline' })}>
+          <Link to="/shopping" className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}>
             Go to the current list
           </Link>
         </>

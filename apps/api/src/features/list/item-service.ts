@@ -1,6 +1,5 @@
 import { and, eq } from 'drizzle-orm';
 import {
-  listPlacementOf,
   type ExtraInput,
   type LineChange,
   type ListLine,
@@ -13,7 +12,7 @@ import { listItems } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
 import type { LineRow } from './line-amounts';
 import { assertOwnMenu, selectLines } from './lines';
-import { endReturnedMoves, moveColumns, noMove } from './moves';
+import { endReturnedMoves, moveColumns, noMove, storeIdOf } from './moves';
 import { changeStatus } from './status';
 
 const ownLine = (householdId: string, lineId: string) =>
@@ -24,10 +23,11 @@ const customColumns = (quantity: Quantity | null) => ({
   customUnit: quantity?.unit ?? null,
 });
 
-const extraColumns = ({ name, quantity, storeId }: ExtraInput) => ({
+const extraColumns = ({ name, quantity, group }: ExtraInput) => ({
   name,
   ...customColumns(quantity),
-  ...listPlacementOf({ buyFresh: false, storeId }),
+  group: group.kind,
+  storeId: storeIdOf(group),
 });
 
 const selectLine = async (
@@ -75,7 +75,7 @@ export const addExtra = (
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     await assertOwnMenu(transaction, householdId, menuId);
-    await assertOwnStore(transaction, householdId, input.storeId);
+    await assertOwnStore(transaction, householdId, storeIdOf(input.group));
     const [added] = await transaction
       .insert(listItems)
       .values({ householdId, menuId, ...extraColumns(input) })
@@ -94,13 +94,14 @@ export const updateExtra = (
   input: ExtraInput,
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    const { menuId, storeId } = await findOwnExtra(transaction, householdId, lineId);
-    await assertOwnStore(transaction, householdId, input.storeId);
-    // The form shows the extra's own store, so only choosing another one ends a move.
-    const ended = input.storeId === storeId ? {} : noMove;
+    const { menuId, group, storeId } = await findOwnExtra(transaction, householdId, lineId);
+    await assertOwnStore(transaction, householdId, storeIdOf(input.group));
+    const columns = extraColumns(input);
+    // The form shows the extra's own group, so only choosing another one ends a move.
+    const ended = columns.group === group && columns.storeId === storeId ? {} : noMove;
     await transaction
       .update(listItems)
-      .set({ ...extraColumns(input), ...ended })
+      .set({ ...columns, ...ended })
       .where(ownLine(householdId, lineId));
     afterCommit.publish({ topic: 'list', menuId });
     return findLine(transaction, householdId, lineId);

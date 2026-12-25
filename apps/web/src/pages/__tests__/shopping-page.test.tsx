@@ -59,7 +59,7 @@ const renderAt = (path: string) => {
 
 const openList = async (menu: MenuSummary, search = '') => {
   const router = renderAt(`/shopping/${menu.id}${search}`);
-  await screen.findByRole('button', { name: 'Add extra' });
+  await screen.findByRole('textbox', { name: 'Add to the list' });
   return router;
 };
 

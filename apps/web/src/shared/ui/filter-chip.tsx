@@ -1,7 +1,6 @@
 import { Check } from 'lucide-react';
 import { Link } from 'react-router';
-import { buttonVariants } from '@/shared/ui/button';
-import { cn } from '@/shared/ui/utils';
+import { chipClassName } from './chip-class-name';
 
 interface FilterChipProps {
   label: string;
@@ -15,11 +14,7 @@ export const FilterChip = ({ label, search, chosen }: FilterChipProps) => (
       to={{ search }}
       replace
       aria-current={chosen ? 'true' : undefined}
-      className={cn(
-        buttonVariants({ variant: chosen ? 'default' : 'outline' }),
-        'h-auto min-h-11 max-w-full rounded-full text-center break-words whitespace-normal transition-none',
-        chosen && 'font-bold',
-      )}
+      className={chipClassName(chosen)}
     >
       {chosen && <Check aria-hidden className="size-4 shrink-0" />}
       <span className="min-w-0 break-words">{label}</span>

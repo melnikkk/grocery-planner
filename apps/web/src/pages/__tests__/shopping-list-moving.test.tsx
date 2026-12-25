@@ -306,7 +306,7 @@ describe('moving a line with a filter on', () => {
     expect(screen.getByText('This group has no lines.')).toBeTruthy();
     expect(chips()).toEqual(['Everything', 'Store A', 'Store B']);
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Add extra' }).closest('[tabindex]'),
+      screen.getByRole('textbox', { name: 'Add to the list' }).closest('[tabindex]'),
     );
     expect(screen.getByRole('status').textContent).toBe('Soap moved to Store B');
   });
@@ -381,12 +381,10 @@ describe('a sheet whose stores are not loaded', () => {
     );
   });
 
-  it('can be cancelled from the move options and both extra forms', async () => {
+  it('can be cancelled from the move options and the extra form', async () => {
     await openShoppingList();
 
     await openMoveOptions('Eggs');
-    await cancel();
-    await click('Add extra');
     await cancel();
     await click('More actions for Soap (extra)');
     await click('Edit');

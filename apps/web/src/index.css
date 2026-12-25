@@ -16,6 +16,7 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --radius: 0.625rem;
+  --tab-bar-height: calc(4rem + env(safe-area-inset-bottom));
 }
 
 @theme inline {
