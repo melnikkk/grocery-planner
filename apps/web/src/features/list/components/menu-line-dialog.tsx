@@ -1,32 +1,43 @@
-import type { MenuLine } from '@grocery-planner/shared';
+import type { MenuLine, Store } from '@grocery-planner/shared';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
-import { useChangeLineAmount, useChangeLineStatus } from '../queries';
+import { isTaken } from '../line-changes';
+import { useChangeLine, useChangeLineAmount } from '../queries';
 import { AmountForm } from './amount-form';
 import type { LineDialogProps } from './line-dialog-props';
+import { MoveButton } from './move-button';
+import { MoveOptions } from './move-options';
 import { SheetActions } from './sheet-actions';
 
-export const MenuLineDialog = ({
-  menuId,
-  line,
-  fallbackFocusRef,
-  announce,
-  onClose,
-}: LineDialogProps & { line: MenuLine }) => {
-  const changeStatus = useChangeLineStatus(menuId, line.id);
+interface MenuLineDialogProps extends LineDialogProps {
+  line: MenuLine;
+  stores: UseQueryResult<ReadonlyArray<Store>>;
+}
+
+export const MenuLineDialog = (props: MenuLineDialogProps) => {
+  const { menuId, line, fallbackFocusRef, announce, onClose } = props;
+  const changeLine = useChangeLine(menuId, line.id);
   const { mutateAsync, isPending } = useChangeLineAmount(menuId, line.id);
-  const [changingAmount, setChangingAmount] = useState(false);
+  const [view, setView] = useState<'actions' | 'amount' | 'move'>('actions');
+  // A line that has been taken in the meantime can no longer be moved.
+  const shownView = view === 'move' && isTaken(line) ? 'actions' : view;
+  const titles = {
+    actions: line.name,
+    amount: `Amount of ${line.name}`,
+    move: `Move ${line.name}`,
+  };
 
   return (
     <Dialog
-      title={changingAmount ? `Amount of ${line.name}` : line.name}
+      title={titles[shownView]}
       placement="bottom"
       busy={isPending}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onClose}
     >
-      {changingAmount ? (
+      {shownView === 'amount' && (
         <AmountForm
           line={line}
           save={mutateAsync}
@@ -36,28 +47,41 @@ export const MenuLineDialog = ({
           }}
           onCancel={onClose}
         />
-      ) : (
+      )}
+      {shownView === 'move' && <MoveOptions {...props} />}
+      {shownView === 'actions' && (
         <SheetActions busy={isPending} onCancel={onClose}>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              changeStatus('at_home');
-              announce(`${line.name} moved to Already at home`);
-              onClose();
-            }}
-          >
-            Already at home
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setChangingAmount(true);
-            }}
-          >
-            Change amount
-          </Button>
+          {line.status === 'open' && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  changeLine({ status: 'at_home' });
+                  announce(`${line.name} moved to Already at home`);
+                  onClose();
+                }}
+              >
+                Already at home
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setView('amount');
+                }}
+              >
+                Change amount
+              </Button>
+            </>
+          )}
+          {!isTaken(line) && (
+            <MoveButton
+              onClick={() => {
+                setView('move');
+              }}
+            />
+          )}
         </SheetActions>
       )}
     </Dialog>

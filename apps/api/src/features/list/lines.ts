@@ -1,5 +1,12 @@
 import { and, eq, type SQL } from 'drizzle-orm';
-import type { ExtraLine, ListLine, MenuLine } from '@grocery-planner/shared';
+import { alias } from 'drizzle-orm/pg-core';
+import {
+  placedLine,
+  type ExtraLine,
+  type ListGroup,
+  type ListLine,
+  type MenuLine,
+} from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import type { Database, Transaction } from '../../db/client';
 import { listItems, menus, stores } from '../../db/schema';
@@ -7,6 +14,8 @@ import { notFound } from '../../platform/domain-error';
 
 type LineRow = typeof listItems.$inferSelect;
 type LineStore = { id: string; name: string } | null;
+
+const movedStores = alias(stores, 'moved_stores');
 
 export const assertOwnMenu = async (
   database: Database | Transaction,
@@ -22,7 +31,7 @@ export const assertOwnMenu = async (
   }
 };
 
-const groupOf = (group: LineRow['group'], store: LineStore): MenuLine['group'] => {
+const groupOf = (group: LineRow['group'], store: LineStore): ListGroup => {
   if (group !== 'store') {
     return { kind: group };
   }
@@ -30,14 +39,6 @@ const groupOf = (group: LineRow['group'], store: LineStore): MenuLine['group'] =
     throw new Error('A line in a store group has no store');
   }
   return { kind: group, store };
-};
-
-const extraGroupOf = (group: LineRow['group'], store: LineStore): ExtraLine['group'] => {
-  const found = groupOf(group, store);
-  if (found.kind === 'fresh') {
-    throw new Error('An extra is in the buy fresh group');
-  }
-  return found;
 };
 
 const extraStatusOf = (status: LineRow['status']): ExtraLine['status'] => {
@@ -50,7 +51,11 @@ const extraStatusOf = (status: LineRow['status']): ExtraLine['status'] => {
 const customQuantityOf = ({ customAmount, customUnit }: LineRow): MenuLine['customQuantity'] =>
   customAmount === null || customUnit === null ? null : { amount: customAmount, unit: customUnit };
 
-const toListLine = (line: LineRow, store: LineStore): ListLine => {
+const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): ListLine => {
+  const placement = placedLine(
+    groupOf(line.group, store),
+    line.movedGroup === null ? null : groupOf(line.movedGroup, movedStore),
+  );
   if (line.productId === null) {
     return {
       kind: 'extra',
@@ -58,7 +63,7 @@ const toListLine = (line: LineRow, store: LineStore): ListLine => {
       name: line.name,
       quantity: customQuantityOf(line),
       status: extraStatusOf(line.status),
-      group: extraGroupOf(line.group, store),
+      ...placement,
     };
   }
   return {
@@ -73,7 +78,7 @@ const toListLine = (line: LineRow, store: LineStore): ListLine => {
     need: { g: line.needG, ml: line.needMl, pcs: line.needPcs },
     customQuantity: customQuantityOf(line),
     status: line.status,
-    group: groupOf(line.group, store),
+    ...placement,
   };
 };
 
@@ -82,10 +87,15 @@ export const selectLines = async (
   condition: SQL | undefined,
 ): Promise<Array<ListLine>> => {
   const rows = await database
-    .select({ line: listItems, store: { id: stores.id, name: stores.name } })
+    .select({
+      line: listItems,
+      store: { id: stores.id, name: stores.name },
+      movedStore: { id: movedStores.id, name: movedStores.name },
+    })
     .from(listItems)
     .leftJoin(stores, eq(stores.id, listItems.storeId))
+    .leftJoin(movedStores, eq(movedStores.id, listItems.movedStoreId))
     .where(condition)
     .orderBy(alphabetical(listItems.name), listItems.id);
-  return rows.map(({ line, store }) => toListLine(line, store));
+  return rows.map(({ line, store, movedStore }) => toListLine(line, store, movedStore));
 };

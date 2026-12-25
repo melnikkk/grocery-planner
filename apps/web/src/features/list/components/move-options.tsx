@@ -1,0 +1,42 @@
+import { groupKeyOf, type ListLine, type Store } from '@grocery-planner/shared';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { Button } from '@/shared/ui/button';
+import { groupTitle } from '../group-lines';
+import { moveTargets } from '../move-targets';
+import { useChangeLine } from '../queries';
+import type { LineDialogProps } from './line-dialog-props';
+import { SheetActions } from './sheet-actions';
+import { StoresContent } from './stores-content';
+
+interface MoveOptionsProps extends LineDialogProps {
+  line: ListLine;
+  stores: UseQueryResult<ReadonlyArray<Store>>;
+}
+
+export const MoveOptions = ({ menuId, line, stores, announce, onClose }: MoveOptionsProps) => {
+  const changeLine = useChangeLine(menuId, line.id);
+
+  return (
+    <StoresContent stores={stores} onCancel={onClose}>
+      {(loaded) => (
+        <SheetActions busy={false} onCancel={onClose}>
+          {moveTargets(line, loaded).map(({ group, label }) => (
+            <Button
+              key={groupKeyOf(group)}
+              type="button"
+              variant="outline"
+              className="h-auto min-h-11 break-words whitespace-normal"
+              onClick={() => {
+                changeLine({ group });
+                announce(`${line.name} moved to ${groupTitle(group)}`);
+                onClose();
+              }}
+            >
+              <span className="min-w-0 break-words">{label}</span>
+            </Button>
+          ))}
+        </SheetActions>
+      )}
+    </StoresContent>
+  );
+};

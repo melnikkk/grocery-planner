@@ -66,7 +66,7 @@ const linesIn = (title: string): Array<string> => {
 };
 
 const statusChanges = (client: QueryClient) =>
-  client.getMutationCache().findAll({ mutationKey: ['line-status', menu.id] });
+  client.getMutationCache().findAll({ mutationKey: ['line-changes', menu.id] });
 
 describe('adding an extra', () => {
   it('sends the name alone, shows it as an extra in any store and announces it', async () => {
@@ -317,7 +317,7 @@ describe('already at home', () => {
 
     await waitFor(() => expect(titles()).toEqual(['Buy fresh', 'Already at home']));
     expect(linesIn('Already at home')).toEqual(['Milk']);
-    expect(screen.queryByRole('button', { name: 'More actions for Milk' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More actions for Milk' })).toBeTruthy();
     expect(listServer.writes).toEqual([
       { request: `PATCH /api/list-items/${milk.id}`, body: { status: 'at_home' } },
     ]);
@@ -445,7 +445,7 @@ describe('already at home', () => {
     expect(screen.queryByText(/was not saved/)).toBeNull();
   });
 
-  it('keeps only the latest finished change of a line', async () => {
+  it('keeps no change that the saved list already shows', async () => {
     listServer.answerWrite = saveStatus;
     const { client } = await openShoppingList();
 
@@ -458,7 +458,7 @@ describe('already at home', () => {
     atHome('Flour');
     await waitFor(() => expect(linesIn('Already at home')).toHaveLength(2));
 
-    expect(statusChanges(client)).toHaveLength(2);
+    expect(statusChanges(client)).toEqual([]);
   });
 
   it('replaces the message with a later change of the line', async () => {

@@ -1,5 +1,5 @@
 import type { ListLine } from '@grocery-planner/shared';
-import { isTaken } from '../status-changes';
+import { isTaken } from '../line-changes';
 import { LineDetails } from './line-details';
 
 interface TickControlProps {

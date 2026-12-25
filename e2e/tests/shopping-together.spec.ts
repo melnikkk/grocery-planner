@@ -118,9 +118,15 @@ test('two members shop one list at the same time', async ({ baseURL, browser, pa
     const flour = `Shared flour ${suffix}`;
     await activate(other.page.getByRole('button', { name: `More actions for ${flour}` }));
     const answers = Promise.all([saved(page), saved(other.page)]);
-    // Ben acts second, because his open dialog stays when the line changes under it.
+    // Ben's screen must not learn of the tick before he acts, or his dialog withdraws the action.
+    const { promise: acted, resolve: release } = Promise.withResolvers<void>();
+    await other.page.route('**/api/menus/*/list', async (route) => {
+      await acted;
+      await route.continue();
+    });
     await box(page, flour).check();
     await activate(other.page.getByRole('dialog').getByRole('button', { name: 'Already at home' }));
+    release();
     await answers;
     const lines: Array<{ name: string; status: string }> = await (
       await page.request.get(`/api/menus/${menuId}/list`)
@@ -198,6 +204,62 @@ test('a tick made while the other member was disconnected appears afterwards', a
     await other.context.setOffline(false);
 
     await expect(box(other.page, salt)).toBeChecked();
+  } finally {
+    await other.context.close();
+    await page.request.delete(`/api/menus/${menuId}`, {
+      data: {},
+      headers: { Origin: baseURL ?? '' },
+    });
+  }
+});
+
+test('a member moves a line to the store of the other one, and it is returned', async ({
+  baseURL,
+  browser,
+  page,
+}) => {
+  const { create, menuId, addExtra, suffix } = await plannedMenu(page, baseURL, '04');
+  const here = `Corner shop without the thing ${suffix}`;
+  const there = `The large supermarket across the whole town ${suffix}`;
+  const hereId = await create('/stores', { name: here });
+  const thereId = await create('/stores', { name: there });
+  const yeast = `Moved yeast ${suffix}`;
+  await addExtra(yeast, hereId);
+  await addExtra(`Staying bread ${suffix}`, hereId);
+  await addExtra(`Waiting coffee ${suffix}`, thereId);
+  await page.setViewportSize(viewport);
+  await openShoppingList(page, menuId);
+  const other = await openAsBen(browser, menuId);
+  const moveTo = async (member: Page, target: string): Promise<void> => {
+    await activate(member.getByRole('button', { name: `More actions for ${yeast} (extra)` }));
+    const dialog = member.getByRole('dialog');
+    await activate(dialog.getByRole('button', { name: 'Move to another store' }));
+    await expect(dialog.getByRole('button', { name: target })).toBeVisible();
+    await expectAccessibleAndNarrow(member);
+    await activate(dialog.getByRole('button', { name: target }));
+    await expect(dialog).toBeHidden();
+  };
+  try {
+    await activate(other.page.getByRole('link', { name: there }));
+    await expect(box(other.page, yeast)).toBeHidden();
+    await activate(page.getByRole('link', { name: here }));
+
+    await moveTo(page, there);
+
+    await expect(box(page, yeast)).toBeHidden();
+    await expect(page.getByRole('region', { name: here })).toContainText('0 of 1 taken');
+    const destination = other.page.getByRole('region', { name: there });
+    await expect(box(other.page, yeast)).toBeVisible();
+    await expect(destination).toContainText(`Moved from ${here}`);
+    await expect(destination).toContainText('0 of 2 taken');
+    await expectAccessibleAndNarrow(other.page);
+
+    await moveTo(other.page, `${here} (usual)`);
+
+    await expect(box(other.page, yeast)).toBeHidden();
+    await expect(box(page, yeast)).toBeVisible();
+    await expect(page.getByRole('region', { name: here })).toContainText('0 of 2 taken');
+    await expect(page.getByText(`Moved from ${here}`)).toBeHidden();
   } finally {
     await other.context.close();
     await page.request.delete(`/api/menus/${menuId}`, {

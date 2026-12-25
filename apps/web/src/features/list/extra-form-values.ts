@@ -1,4 +1,4 @@
-import { extraInputSchema, units, type ExtraLine } from '@grocery-planner/shared';
+import { extraInputSchema, normalGroupOf, units, type ExtraLine } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { toQuantity } from '@/shared/quantity';
 
@@ -25,11 +25,16 @@ export const emptyExtra: ExtraFormValues = {
   storeId: '',
 };
 
-export const toExtraFormValues = ({ name, quantity, group }: ExtraLine): ExtraFormValues => ({
-  name,
-  quantity: {
-    amount: quantity?.amount.toString() ?? emptyExtra.quantity.amount,
-    unit: quantity?.unit ?? emptyExtra.quantity.unit,
-  },
-  storeId: group.kind === 'store' ? group.store.id : '',
-});
+// The form edits the extra's own store, which is not where a moved line is.
+export const toExtraFormValues = (line: ExtraLine): ExtraFormValues => {
+  const { name, quantity } = line;
+  const group = normalGroupOf(line);
+  return {
+    name,
+    quantity: {
+      amount: quantity?.amount.toString() ?? emptyExtra.quantity.amount,
+      unit: quantity?.unit ?? emptyExtra.quantity.unit,
+    },
+    storeId: group.kind === 'store' ? group.store.id : '',
+  };
+};

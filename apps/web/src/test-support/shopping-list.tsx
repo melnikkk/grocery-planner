@@ -37,6 +37,7 @@ export const menuLine = (
   customQuantity: null,
   status: 'open',
   group: storeA,
+  movedFrom: null,
   ...overrides,
 });
 
@@ -51,6 +52,7 @@ export const extraLine = (
   quantity: null,
   status: 'open',
   group: { kind: 'any' },
+  movedFrom: null,
   ...overrides,
 });
 

@@ -12,6 +12,7 @@ const line = (name: string, group: MenuLine['group']): ListLine => ({
   customQuantity: null,
   status: 'open',
   group,
+  movedFrom: null,
 });
 
 const store = (name: string): MenuLine['group'] => ({ kind: 'store', store: { id: name, name } });

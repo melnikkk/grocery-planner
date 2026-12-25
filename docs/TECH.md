@@ -175,10 +175,10 @@ Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household`, `regul
 
 Optimistic updates apply to ticking, "Already at home", moving a line, and changing portions or days. Forms wait for the server and keep the input if saving fails.
 
-1. Leave the cache as it is and show the server's lines with the unsaved changes laid over them. Each change is a mutation, and a failed one stays until a later change of the same line.
+1. Leave the cache as it is and show the server's lines with the unsaved changes laid over them. Each change is a mutation, and a failed one stays until a later change of the same sort on the same line: a status and a move do not replace each other.
 2. Send the explicit result, such as `{"status":"taken"}`, never "toggle". This makes retries safe.
 3. Abort after 5 seconds.
-4. On failure, show the saved line with "Not saved" and a retry. Nothing has to be rolled back, so a newer change cannot be undone.
+4. On failure, show the saved line with "Not saved" and a retry. A move to a store that was deleted cannot be retried, so its message says so and can be dismissed. Nothing has to be rolled back, so a newer change cannot be undone.
 5. On success, cancel running list queries, write the returned line into the cache and refetch without waiting. A line never flickers back.
 
 Changes to the same line are sent in order, using a React Query mutation `scope` per line. A timed-out request may still have reached the server; the final refetch shows the true state and clears the error if it was saved.
@@ -356,7 +356,7 @@ Recipe names may repeat, as no story forbids it.
 | `moved_group?`, `moved_store_id?`                   | current group if moved; empty when returned                                    |
 
 - A partial unique index on (`menu_id`, `product_id`) where `status = 'open'` enforces one open line per product.
-- Deleting a store changes lines in that store's group to `any`, in the same transaction.
+- Deleting a store changes lines in that store's group, or moved to it, to `any`, in the same transaction. A move to the line's normal group is removed.
 
 ### Milestone 2
 
