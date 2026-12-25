@@ -82,3 +82,8 @@ export const asMenuLine = (line: ListLine): MenuLine => {
   }
   return line;
 };
+
+export const dayIn = (timeZone: string, daysFromToday = 0): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(
+    Date.now() + daysFromToday * 24 * 60 * 60 * 1000,
+  );
