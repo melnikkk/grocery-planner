@@ -17,7 +17,7 @@ export const openRecipes = (page: Page): Promise<void> => openConnected(page, '/
 export const openMenus = (page: Page): Promise<void> => openConnected(page, '/menus');
 
 export const openShoppingList = (page: Page, menuId: string): Promise<void> =>
-  openConnected(page, `/menus/${menuId}/list`);
+  openConnected(page, `/shopping/${menuId}`);
 
 export const openProducts = (page: Page): Promise<void> => openConnected(page, '/products');
 

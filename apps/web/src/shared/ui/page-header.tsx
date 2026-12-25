@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 
 interface PageHeaderProps {
-  title: string;
+  title: ReactNode;
   headingRef?: RefObject<HTMLHeadingElement | null>;
   children: ReactNode;
 }

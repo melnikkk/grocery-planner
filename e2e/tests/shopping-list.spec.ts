@@ -74,16 +74,15 @@ test('a member sees the list fill while another adds a dish', async ({
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
 
-  const views = page.getByRole('navigation', { name: 'Menu views' });
-  await expect(views.getByRole('link', { name: 'Shopping list' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await activate(views.getByRole('link', { name: 'Dishes' }));
+  await page.goto(`/menus/${menuId}`);
   const portions = page.getByRole('textbox', { name: `Portions of ${recipe}` });
   await portions.fill('6');
   await portions.press('Enter');
-  await activate(views.getByRole('link', { name: 'Shopping list' }));
+  const listLink = page.getByRole('link', { name: 'Shopping list: 1 to buy' });
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await activate(listLink);
+  await expect(page).toHaveURL(new RegExp(`/shopping/${menuId}$`));
   await expect(line).toContainText('750 g (1 × 1 kg)');
 
   await context.close();

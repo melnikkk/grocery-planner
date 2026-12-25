@@ -1,11 +1,70 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
+import { activate } from '../support/pages';
 
 const tabs = [
   { label: 'Menus', path: '/menus' },
   { label: 'Recipes', path: '/recipes' },
   { label: 'Products', path: '/products' },
 ] as const;
+
+// Both browsers share a household, so each one plans its own day.
+const days: Record<string, { day: string; title: RegExp }> = {
+  'chromium-pixel': { day: '2041-09-09', title: /^9 Sept? 2041$/ },
+  'webkit-iphone': { day: '2042-10-10', title: /^10 Oct 2042$/ },
+};
+
+test('the Shopping tab returns to the list used last', async ({ baseURL, page }, testInfo) => {
+  const own = days[testInfo.project.name];
+  if (own === undefined) {
+    throw new Error(`No day for the project ${testInfo.project.name}`);
+  }
+  const headers = { Origin: baseURL ?? '' };
+  const created = await page.request.post('/api/menus', {
+    data: { startDate: own.day, endDate: own.day },
+    headers,
+  });
+  expect(created.status()).toBe(201);
+  const { id }: { id: string } = await created.json();
+  await page.setViewportSize({ width: 360, height: 640 });
+  const tab = (name: string) =>
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+  const list = new RegExp(`/shopping/${id}$`);
+  try {
+    await page.goto(`/menus/${id}`);
+    await activate(page.getByRole('link', { name: 'Shopping list' }));
+    await expect(page).toHaveURL(list);
+    await expect(tab('Shopping')).toHaveAttribute('aria-current', 'page');
+    // The list is remembered once its menu has loaded, which the empty list shows.
+    await expect(page.getByRole('link', { name: 'Go to the dishes' })).toBeVisible();
+
+    await tab('Recipes').click();
+    await expect(page).toHaveURL(/\/recipes$/);
+    await tab('Shopping').click();
+    await expect(page).toHaveURL(list);
+
+    const dates = page.getByRole('heading', { level: 1 }).getByRole('button', { name: own.title });
+    expect((await dates.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await activate(dates);
+    const sheet = page.getByRole('dialog', { name: 'Choose a menu' });
+    await expect(sheet.getByRole('link', { name: own.title })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const box = await sheet.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(640, 0);
+    await expectNoAccessibilityViolations(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await activate(sheet.getByRole('button', { name: 'Cancel' }));
+    await expect(sheet).toBeHidden();
+    await expect(dates).toBeFocused();
+  } finally {
+    await page.request.delete(`/api/menus/${id}`, { data: {}, headers });
+  }
+});
 
 test('opens on the Menus tab', async ({ page }) => {
   await page.goto('/');

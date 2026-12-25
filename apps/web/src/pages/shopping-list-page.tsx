@@ -1,27 +1,73 @@
-import { useParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, useParams } from 'react-router';
 import { ShoppingList } from '@/features/list/components/shopping-list';
 import { useList } from '@/features/list/queries';
-import { MenuView } from '@/features/menus/components/menu-view';
-import { useMenu } from '@/features/menus/queries';
+import { HouseholdLink } from '@/features/members/components/household-link';
+import { MenuSwitcher } from '@/features/menus/components/menu-switcher';
+import { writeLastListMenu } from '@/features/menus/last-list-menu';
+import { useMenu, useMenus } from '@/features/menus/queries';
+import { useMenuTitle } from '@/features/menus/use-menu-title';
 import { useStores } from '@/features/stores/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
+import { buttonVariants } from '@/shared/ui/button';
+import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const ShoppingListPage = () => {
   const { id = '' } = useParams();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const menu = useMenu(id);
   const list = useList(id);
+  // Asked for here, so that they are refreshed for the way out of a missing menu too.
+  const menus = useMenus();
   const stores = useStores();
+  const missing = isMissingRecord(menu.error);
+  const title = useMenuTitle(menu.data, missing);
+  const openMenuId = menu.data?.ended === false ? menu.data.id : undefined;
+
+  useEffect(() => {
+    if (openMenuId !== undefined) {
+      writeLastListMenu(openMenuId);
+    }
+  }, [openMenuId]);
 
   return (
-    <MenuView menuId={id} menu={menu} missing={isMissingRecord(menu.error)}>
-      {({ ended }) => (
-        <QueryContent query={list} name="shopping list">
-          {() => (
-            <ShoppingList menuId={id} ended={ended} stores={stores} dishesPath={`/menus/${id}`} />
+    <main className="mx-auto max-w-xl space-y-4 p-6">
+      <PageHeader
+        headingRef={headingRef}
+        title={
+          missing ? (
+            title
+          ) : (
+            <MenuSwitcher menuId={id} title={title} menus={menus} fallbackFocusRef={headingRef} />
+          )
+        }
+      >
+        <HouseholdLink />
+      </PageHeader>
+      {missing ? (
+        <>
+          <p role="alert">This menu does not exist.</p>
+          <Link to="/shopping" className={buttonVariants({ variant: 'outline' })}>
+            Go to the current list
+          </Link>
+        </>
+      ) : (
+        <QueryContent query={menu} name="menu">
+          {({ ended }) => (
+            <QueryContent query={list} name="shopping list">
+              {() => (
+                <ShoppingList
+                  menuId={id}
+                  ended={ended}
+                  stores={stores}
+                  dishesPath={`/menus/${id}`}
+                />
+              )}
+            </QueryContent>
           )}
         </QueryContent>
       )}
-    </MenuView>
+    </main>
   );
 };

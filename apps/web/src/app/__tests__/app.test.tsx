@@ -82,13 +82,19 @@ describe('the start page', () => {
 });
 
 describe('routing', () => {
-  it('marks only the current tab and links all three', async () => {
+  it('marks only the current tab and links all four', async () => {
     renderAt('/recipes');
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const links = nav.querySelectorAll('a');
-    expect(Array.from(links, (link) => link.textContent)).toEqual(['Menus', 'Recipes', 'Products']);
+    expect(Array.from(links, (link) => link.textContent)).toEqual([
+      'Menus',
+      'Shopping',
+      'Recipes',
+      'Products',
+    ]);
     expect(Array.from(links, (link) => link.getAttribute('aria-current'))).toEqual([
+      null,
       null,
       'page',
       null,

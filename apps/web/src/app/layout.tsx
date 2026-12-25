@@ -3,6 +3,7 @@ import { cn } from '@/shared/ui/utils';
 
 const tabs = [
   { to: '/menus', label: 'Menus' },
+  { to: '/shopping', label: 'Shopping' },
   { to: '/recipes', label: 'Recipes' },
   { to: '/products', label: 'Products' },
 ] as const;

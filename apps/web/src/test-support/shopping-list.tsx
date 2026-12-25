@@ -5,9 +5,11 @@ import { RouterProvider } from 'react-router/dom';
 import { expect } from 'vitest';
 import type { ExtraLine, Menu, MenuLine } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
+import { SessionContext } from '@/auth/session-context';
 import { EditMenuPage } from '@/pages/edit-menu-page';
 import { MenuPage } from '@/pages/menu-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
+import { session } from './session';
 
 export const menu: Menu = {
   id: '55555555-5555-4555-8555-555555555555',
@@ -66,14 +68,16 @@ export const openShoppingList = async () => {
     [
       { path: '/menus/:id', element: <MenuPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
-      { path: '/menus/:id/list', element: <ShoppingListPage /> },
+      { path: '/shopping/:id', element: <ShoppingListPage /> },
     ],
-    { initialEntries: [`/menus/${menu.id}/list`] },
+    { initialEntries: [`/shopping/${menu.id}`] },
   );
   const client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <SessionContext value={session}>
+        <RouterProvider router={router} />
+      </SessionContext>
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });

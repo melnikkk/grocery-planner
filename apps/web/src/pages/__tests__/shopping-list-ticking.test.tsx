@@ -221,7 +221,7 @@ describe('the filter', () => {
   it('is read from the URL', async () => {
     const { router } = await openShoppingList();
 
-    await act(() => router.navigate(`/menus/${menu.id}/list?group=any`));
+    await act(() => router.navigate(`/shopping/${menu.id}?group=any`));
 
     expect(shown()).toEqual([['Any store', ['Soap']]]);
     expect(chips()[2]).toEqual(['Any store', true]);
