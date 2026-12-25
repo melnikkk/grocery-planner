@@ -49,6 +49,7 @@ export const extraLine = (
   id: lineId(number),
   name,
   quantity: null,
+  status: 'open',
   group: { kind: 'any' },
   ...overrides,
 });
@@ -75,12 +76,13 @@ export const openShoppingList = async () => {
 // The title of each section with the texts of its lines.
 export const shownGroups = () =>
   screen.queryAllByRole('region').map((region) => [
-    within(region).getByRole('heading', { level: 2 }).textContent,
+    within(region).getByRole('heading', { level: 2 }).firstElementChild?.textContent,
     within(region)
       .getAllByRole('listitem')
       .map((item) =>
+        // The details of a line are the only spans with spans in them.
         Array.from(
-          item.firstElementChild?.firstElementChild?.children ?? [],
+          item.querySelector('span:has(> span)')?.children ?? [],
           (child) => child.textContent,
         ),
       ),

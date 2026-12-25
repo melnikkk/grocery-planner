@@ -110,7 +110,7 @@ export const deleteExtra = (
     afterCommit.publish({ topic: 'list', menuId });
   });
 
-export const changeMenuLine = (
+export const changeLine = (
   dependencies: ChangeDependencies,
   householdId: string,
   lineId: string,
@@ -118,11 +118,11 @@ export const changeMenuLine = (
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const row = await findOwnRow(transaction, householdId, lineId);
-    if (row.productId === null) {
+    if (row.productId === null && ('quantity' in change || change.status === 'at_home')) {
       throw new DomainError('conflict', 'NOT_A_MENU_LINE', 'This line is an extra');
     }
     if ('quantity' in change && row.status !== 'open') {
-      throw new DomainError('conflict', 'LINE_NOT_OPEN', 'Put this line back first');
+      throw new DomainError('conflict', 'LINE_NOT_OPEN', 'Untick or put back this line first');
     }
     await transaction
       .update(listItems)

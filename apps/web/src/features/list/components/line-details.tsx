@@ -6,6 +6,8 @@ import {
   type ListLine,
   type MenuLine,
 } from '@grocery-planner/shared';
+import { cn } from '@/shared/ui/utils';
+import { isTaken } from '../status-changes';
 
 const editedText = ({ need }: MenuLine): string => {
   const calculated = needText(need);
@@ -20,7 +22,12 @@ export const LineDetails = ({ line }: { line: ListLine }) => {
   );
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-center break-words">
+    <span
+      className={cn(
+        'flex min-w-0 flex-1 flex-col justify-center break-words',
+        isTaken(line) && 'text-muted-foreground line-through',
+      )}
+    >
       <span className="font-medium">{line.name}</span>
       {amount !== null && <span>{amount}</span>}
       {line.kind === 'menu' && line.brandNote !== null && (
@@ -30,6 +37,6 @@ export const LineDetails = ({ line }: { line: ListLine }) => {
         <span className="text-sm text-muted-foreground">{editedText(line)}</span>
       )}
       {line.kind === 'extra' && <span className="text-sm text-muted-foreground">Extra</span>}
-    </div>
+    </span>
   );
 };

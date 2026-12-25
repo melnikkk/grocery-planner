@@ -1,6 +1,9 @@
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { MutationCache, notifyManager, QueryCache, QueryClient } from '@tanstack/react-query';
 import { losesAccess } from '@/auth/session-queries';
 import { isSessionQuery, sessionQueryKey } from '@/shared/api/query-keys';
+
+// The default scheduler waits for a later task, so a ticked checkbox would first show unticked.
+notifyManager.setScheduler(queueMicrotask);
 
 export const createQueryClient = (): QueryClient => {
   const refreshSessionWhenAccessIsLost = (error: unknown): void => {

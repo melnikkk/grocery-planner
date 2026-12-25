@@ -40,10 +40,9 @@ const extraGroupOf = (group: LineRow['group'], store: LineStore): ExtraLine['gro
   return found;
 };
 
-// Nothing marks a line as taken yet.
-const menuStatusOf = (status: LineRow['status']): MenuLine['status'] => {
-  if (status === 'taken') {
-    throw new Error('A line is marked as taken');
+const extraStatusOf = (status: LineRow['status']): ExtraLine['status'] => {
+  if (status === 'at_home') {
+    throw new Error('An extra is marked as at home');
   }
   return status;
 };
@@ -58,6 +57,7 @@ const toListLine = (line: LineRow, store: LineStore): ListLine => {
       id: line.id,
       name: line.name,
       quantity: customQuantityOf(line),
+      status: extraStatusOf(line.status),
       group: extraGroupOf(line.group, store),
     };
   }
@@ -72,7 +72,7 @@ const toListLine = (line: LineRow, store: LineStore): ListLine => {
         : { amount: line.packAmount, unit: line.packUnit },
     need: { g: line.needG, ml: line.needMl, pcs: line.needPcs },
     customQuantity: customQuantityOf(line),
-    status: menuStatusOf(line.status),
+    status: line.status,
     group: groupOf(line.group, store),
   };
 };
