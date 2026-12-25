@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { activate, openHousehold, openProducts } from '../support/pages';
+import { activate, openProducts, openStores } from '../support/pages';
 
 test('a member describes a product, and deleting its store warns first', async ({
   browser,
@@ -13,12 +13,12 @@ test('a member describes a product, and deleting its store warns first', async (
   const benContext = await browser.newContext({ storageState: storageStatePath(ben) });
   try {
     const benPage = await benContext.newPage();
-    await Promise.all([openHousehold(page), openProducts(benPage)]);
+    await Promise.all([openStores(page), openProducts(benPage)]);
     await page.getByLabel('Add a store').fill(store);
     await activate(page.getByRole('button', { name: 'Add store' }));
     await expect(page.getByRole('listitem').filter({ hasText: store })).toBeVisible();
 
-    await activate(page.getByRole('link', { name: 'Manage products' }));
+    await page.getByRole('link', { name: 'Back to products' }).click();
     await page.getByRole('button', { name: 'Add product' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill(product);
@@ -39,7 +39,18 @@ test('a member describes a product, and deleting its store warns first', async (
     await expect(benRow).toContainText(store);
     await expectNoAccessibilityViolations(page);
 
-    await page.getByRole('link', { name: 'Back to household' }).click();
+    const chips = page.getByRole('navigation', { name: 'Store' });
+    await activate(chips.getByRole('link', { name: store }));
+    await expect(chips.getByRole('link', { name: store })).toHaveAttribute('aria-current', 'true');
+    await expect(row).toBeVisible();
+    await expect(page.getByLabel('Search products')).toHaveValue(product.toUpperCase());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()?.width ?? 0,
+    );
+
+    await activate(page.getByRole('link', { name: 'Edit stores' }));
+    await expect(page).toHaveTitle('Stores | Grocery Planner');
+    await expectNoAccessibilityViolations(page);
     await activate(page.getByRole('button', { name: `Delete ${store}` }));
     const warning = page.getByRole('alertdialog');
     await expect(warning).toContainText('1 product uses this store');

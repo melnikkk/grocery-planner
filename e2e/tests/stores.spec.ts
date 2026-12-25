@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { activate, openHousehold } from '../support/pages';
+import { activate, openStores } from '../support/pages';
 
 test('a member adds, renames and deletes a store while another member watches', async ({
   browser,
@@ -12,7 +12,7 @@ test('a member adds, renames and deletes a store while another member watches', 
   const benContext = await browser.newContext({ storageState: storageStatePath(ben) });
   try {
     const benPage = await benContext.newPage();
-    await Promise.all([openHousehold(page), openHousehold(benPage)]);
+    await Promise.all([openStores(page), openStores(benPage)]);
     const row = (text: string) => page.getByRole('listitem').filter({ hasText: text });
     const benRow = (text: string) => benPage.getByRole('listitem').filter({ hasText: text });
 

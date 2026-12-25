@@ -58,7 +58,7 @@ As a household member, I want to open our shared space on my own phone, so that 
 **Acceptance criteria**
 
 1. A member can sign in with their Google account, stays signed in between visits, and can sign out. There is no other way to sign in.
-2. After signing in, the member lands in their household and sees its name and members.
+2. After signing in, the member sees their household as a circle with its first letter. Its name and members are on its own page, which the circle opens.
 3. A member can add another person to the household by email, which is required, and remove a member. An added person is listed straight away, before they first sign in.
 4. An added person can sign in with the Google account for that email and see the same data. Their name comes from Google; until they first sign in, their email is shown instead.
 5. Someone who is not a member of the household, including a removed member, cannot see any of its data.
@@ -101,6 +101,7 @@ As a household member, I want to describe the products we buy, so that recipes a
 3. "Pizza flour" and "Regular flour" can both exist and are never combined.
 4. A pack size must be greater than zero and measured in a unit compatible with the product's unit.
 5. A product used in a recipe cannot be deleted. The message names the recipes that use it. Deleted recipes do not count.
+6. A member can show only the products of one store.
 
 **Compatible units:** g with kg; ml with l, tsp (5 ml) and tbsp (15 ml); pcs only with pcs.
 

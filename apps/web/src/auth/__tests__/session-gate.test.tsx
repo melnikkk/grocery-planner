@@ -115,7 +115,7 @@ describe('SessionGate', () => {
     renderGate();
 
     expect(screen.getByRole('status').textContent).toContain('Loading');
-    expect(await screen.findByRole('heading', { name: 'Household' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Alder household' })).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();
   });
 
@@ -143,7 +143,7 @@ describe('SessionGate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Continue as demo user' }));
 
-    expect(await screen.findByRole('heading', { name: 'Household' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Alder household' })).toBeTruthy();
     const attempt = calls.find((call) => call.path === '/api/auth/sign-in/email');
     expect(JSON.parse(attempt?.body ?? '{}')).toEqual({
       email: 'ana@example.com',
@@ -255,7 +255,7 @@ describe('SessionGate', () => {
     reachable = true;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('heading', { name: 'Household' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Alder household' })).toBeTruthy();
   });
 
   it.each([500, 503])('treats a %s answer as an unreachable server', async (status) => {
@@ -265,7 +265,7 @@ describe('SessionGate', () => {
     expect(await screen.findByRole('heading', { name: 'Cannot reach the server' })).toBeTruthy();
   });
 
-  it('signs out from the household tab and clears every cached query', async () => {
+  it('signs out from the household page and clears every cached query', async () => {
     signedInHandlers();
     handlers['POST /api/auth/sign-out'] = () => {
       handlers['GET /api/me'] = () => apiError(401, 'UNAUTHENTICATED');
@@ -291,7 +291,7 @@ describe('SessionGate', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('Could not sign out');
-    expect(screen.getByRole('heading', { name: 'Household' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Alder household' })).toBeTruthy();
   });
 
   it('returns to sign-in and clears cached data when a query answers 401', async () => {

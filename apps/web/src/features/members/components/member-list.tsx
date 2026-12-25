@@ -23,7 +23,7 @@ export const MemberList = ({ me, onRemoved }: MemberListProps) => {
   return (
     <>
       <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
-        Members
+        People
       </h2>
       <ul className="divide-y border-y">
         {me.members.map((member) => (

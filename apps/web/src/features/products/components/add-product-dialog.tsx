@@ -5,11 +5,12 @@ import type { ProductFormDialogProps } from './product-dialog-props';
 import { ProductForm } from './product-form';
 
 export const AddProductDialog = ({
+  storeId,
   stores,
   fallbackFocusRef,
   onDone,
   onCancel,
-}: ProductFormDialogProps) => {
+}: ProductFormDialogProps & { storeId: string | null }) => {
   const { mutateAsync, isPending } = useAddProduct();
   return (
     <Dialog
@@ -19,7 +20,10 @@ export const AddProductDialog = ({
       onCancel={onCancel}
     >
       <ProductForm
-        initialValues={emptyProduct}
+        initialValues={{
+          ...emptyProduct,
+          storeId: stores.find((store) => store.id === storeId)?.id ?? '',
+        }}
         stores={stores}
         save={mutateAsync}
         onSaved={({ name }) => {

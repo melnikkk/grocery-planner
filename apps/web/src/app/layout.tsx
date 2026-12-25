@@ -4,7 +4,7 @@ import { cn } from '@/shared/ui/utils';
 const tabs = [
   { to: '/menus', label: 'Menus' },
   { to: '/recipes', label: 'Recipes' },
-  { to: '/household', label: 'Household' },
+  { to: '/products', label: 'Products' },
 ] as const;
 
 export const Layout = () => (

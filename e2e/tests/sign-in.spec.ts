@@ -13,11 +13,12 @@ test('shows the sign-in screen and passes the accessibility check', async ({ pag
   await expectNoAccessibilityViolations(page);
 });
 
-test('signs in with the demo button and lands in the household', async ({ page }) => {
+test('signs in with the demo button and sees their household', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue as demo user' }).click();
-  await expect(page).toHaveURL(/\/household$/);
-  await expect(page.getByText('Alder household')).toBeVisible();
+  await expect(page).toHaveURL(/\/menus$/);
+  await page.getByRole('link', { name: 'Open Alder household' }).click();
+  await expect(page.getByRole('heading', { name: 'Alder household' })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Ben Alder' })).toBeVisible();
 });
 

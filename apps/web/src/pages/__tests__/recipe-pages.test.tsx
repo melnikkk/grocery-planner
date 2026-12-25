@@ -5,8 +5,10 @@ import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product, Recipe } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
+import { SessionContext } from '@/auth/session-context';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
+import { session } from '@/test-support/session';
 import { EditRecipePage } from '../edit-recipe-page';
 import { NewRecipePage } from '../new-recipe-page';
 import { RecipePage } from '../recipe-page';
@@ -96,7 +98,9 @@ const renderAt = async (path: string) => {
   client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <SessionContext value={session}>
+        <RouterProvider router={router} />
+      </SessionContext>
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });

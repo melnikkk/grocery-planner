@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListedStore, Product } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
+import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
+import { session } from '@/test-support/session';
 import { ProductsPage } from '../products-page';
 
 const aldi: ListedStore = {
@@ -54,12 +56,14 @@ beforeEach(() => {
   });
 });
 
-const renderPage = async (): Promise<void> => {
+const renderPage = async (path = '/products'): Promise<void> => {
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter>
-        <ProductsPage />
-      </MemoryRouter>
+      <SessionContext value={session}>
+        <MemoryRouter initialEntries={[path]}>
+          <ProductsPage />
+        </MemoryRouter>
+      </SessionContext>
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { name: 'Products' });
@@ -86,7 +90,17 @@ const tick = (name: RegExp): void => {
 };
 
 const rows = (): Array<string | null> =>
-  screen.queryAllByRole('listitem').map((item) => item.textContent);
+  screen
+    .queryAllByRole('listitem')
+    .filter((item) => item.closest('nav') === null)
+    .map((item) => item.textContent);
+
+const chip = (name: string): HTMLElement =>
+  within(screen.getByRole('navigation', { name: 'Store' })).getByRole('link', { name });
+
+const chooseChip = (name: string): void => {
+  fireEvent.click(chip(name));
+};
 
 describe('products', () => {
   it('shows each product with what is known about it', async () => {
@@ -119,6 +133,79 @@ describe('products', () => {
   });
 });
 
+describe('filtering by store', () => {
+  it('offers all and each store, and shows only the chosen one', async () => {
+    await renderPage();
+    expect(chip('All').getAttribute('aria-current')).toBe('true');
+
+    chooseChip('Aldi');
+
+    expect(chip('Aldi').getAttribute('aria-current')).toBe('true');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Pizza flour');
+
+    chooseChip('All');
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('combines the store with the search and keeps the typed text', async () => {
+    await renderPage(`/products?store=${aldi.id}`);
+    const search = screen.getByLabelText<HTMLInputElement>('Search products');
+
+    fireEvent.change(search, { target: { value: 'tom' } });
+    expect(rows()).toEqual([]);
+    expect(screen.getByText('No products here.')).toBeTruthy();
+
+    chooseChip('All');
+    expect(search.value).toBe('tom');
+    expect(rows()).toHaveLength(1);
+
+    fireEvent.change(search, { target: { value: 'fish' } });
+    chooseChip('Aldi');
+    expect(screen.getByText('No product matches “fish”.')).toBeTruthy();
+    expect(screen.queryByText('No products here.')).toBeNull();
+  });
+
+  it('finds nothing for a store that does not exist', async () => {
+    await renderPage('/products?store=nowhere');
+
+    expect(rows()).toEqual([]);
+    expect(screen.getByText('No products here.')).toBeTruthy();
+  });
+
+  it('selects only what is shown and keeps the selection across stores', async () => {
+    await renderPage(`/products?store=${aldi.id}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(screen.getByText('1 selected')).toBeTruthy();
+
+    chooseChip('All');
+
+    expect(screen.getByText('1 selected')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /^Pizza flour/ }).checked).toBe(
+      true,
+    );
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /^Tomatoes/ }).checked).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    ['no stores', [], [flour]],
+    ['no products', [aldi], []],
+  ])('still links to the stores with %s', async (_name, listed, owned) => {
+    stores = listed;
+    products = owned;
+    await renderPage();
+
+    expect(screen.getByRole('link', { name: 'Edit stores' }).getAttribute('href')).toBe(
+      '/products/stores',
+    );
+    expect(screen.queryByRole('navigation', { name: 'Store' }) === null).toBe(listed.length === 0);
+  });
+});
+
 describe('adding a product', () => {
   it('needs only a name', async () => {
     const salt: Product = { ...tomatoes, id: aldi.id, name: 'Salt', buyFresh: false };
@@ -148,6 +235,22 @@ describe('adding a product', () => {
         },
       },
     ]);
+  });
+
+  it.each([
+    ['the chosen store', aldi.id, aldi.id, aldi.id],
+    ['no store when the chosen one does not exist', 'nowhere', '', null],
+  ])('starts with %s', async (_name, chosen, selected, sent) => {
+    answerWrite = () => json(201, flour);
+    await renderPage(`/products?store=${chosen}`);
+    const dialog = openDialog('Add product');
+    expect(dialog.getByLabelText<HTMLSelectElement>('Usual store (optional)').value).toBe(selected);
+
+    fill(dialog, 'Name', 'Milk');
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ storeId: sent });
   });
 
   it('sends every field, and accepts a comma in the pack size', async () => {

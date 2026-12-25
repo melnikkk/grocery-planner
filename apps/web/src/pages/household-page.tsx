@@ -1,10 +1,9 @@
 import { Link } from 'react-router';
-import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { useSession } from '@/auth/session-context';
 import { useSignOutAction } from '@/auth/use-sign-out-action';
-import { Button, buttonVariants } from '@/shared/ui/button';
 import { MembersSection } from '@/features/members/components/members-section';
-import { StoresSection } from '@/features/stores/components/stores-section';
+import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { Button } from '@/shared/ui/button';
 
 export const HouseholdPage = () => {
   usePageTitle('Household');
@@ -14,22 +13,23 @@ export const HouseholdPage = () => {
   return (
     <main className="mx-auto max-w-xl space-y-8 p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Household</h1>
-        <p className="text-lg break-words">{me.household.name}</p>
+        <Link
+          to="/menus"
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          Back to menus
+        </Link>
+        <h1 className="text-2xl font-semibold break-words">{me.household.name}</h1>
       </div>
       <MembersSection />
-      <StoresSection />
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Products</h2>
-        <p className="text-muted-foreground">What you buy, with its usual unit and store.</p>
-        <Link to="/household/products" className={buttonVariants({ variant: 'outline' })}>
-          Manage products
-        </Link>
-      </section>
       <section className="space-y-3">
-        <p className="break-words">
-          Signed in as <strong>{me.user.displayName}</strong>
-        </p>
+        <h2 className="text-lg font-semibold">Account</h2>
+        <div>
+          <p className="break-words">
+            Signed in as <strong>{me.user.displayName}</strong>
+          </p>
+          <p className="text-sm break-words text-muted-foreground">{me.user.email}</p>
+        </div>
         {signOutAction.failed && <p role="alert">Could not sign out. Try again.</p>}
         <Button variant="outline" onClick={signOutAction.run}>
           Sign out
