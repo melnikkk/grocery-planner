@@ -11,7 +11,7 @@ import {
   type Product,
   type Recipe,
 } from '@grocery-planner/shared';
-import { menuDishes, menus } from '../../src/db/schema';
+import { households, menuDishes, menus } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
 import { resetAuthTables } from '../support/auth-flow';
@@ -26,6 +26,7 @@ import {
   watchEvents,
   type Agent,
 } from '../support/household-session';
+import { dayIn } from '../support/menus';
 import { addedProduct, removeStarterProducts } from '../support/products';
 import { collectInSequence } from '../support/sequence';
 import { createTestApp } from '../support/test-app';
@@ -119,7 +120,14 @@ describe('POST /api/menus', () => {
 
     expect(response.status).toBe(201);
     const menu = menuSchema.parse(response.body);
-    expect(menu).toEqual({ id: menu.id, startDate, endDate, ended: false, dishes: [] });
+    expect(menu).toEqual({
+      id: menu.id,
+      startDate,
+      endDate,
+      ended: false,
+      current: false,
+      dishes: [],
+    });
     expect(await menuOf(await signInAs(app, benEmail), menu.id)).toEqual(menu);
   });
 
@@ -163,10 +171,28 @@ describe('GET /api/menus', () => {
       startDate: '2099-01-01',
       endDate: '2099-01-01',
       ended: false,
+      current: false,
     });
     expect(list.map(({ ended }) => ended)).toEqual([false, false, false, false, true]);
     expect((await menuOf(ana, past.id)).startDate).toBe('2020-05-01');
   });
+
+  it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+    'marks the menus that include today in %s as current',
+    async (timeZone) => {
+      await database.update(households).set({ timeZone });
+      const day = (daysFromToday: number) => dayIn(timeZone, daysFromToday);
+      await addedMenu(ana, day(1), day(5));
+      await addedMenu(ana, day(0), day(5));
+      await addedMenu(ana, day(0), day(0));
+      await addedMenu(ana, day(-5), day(0));
+      await addedMenu(ana, day(-5), day(-1));
+
+      const list = await menusOf(ana);
+
+      expect(list.map(({ current }) => current)).toEqual([false, true, true, true, false]);
+    },
+  );
 });
 
 describe('POST /api/menus/:id/dishes', () => {
@@ -378,6 +404,7 @@ describe('PUT /api/menus/:id', () => {
         startDate,
         endDate,
         ended: false,
+        current: false,
         dishes: before.dishes.map((dish, index) => ({ ...dish, day: expected[index] })),
       });
       expect(await menuOf(ana, before.id)).toEqual(response.body);

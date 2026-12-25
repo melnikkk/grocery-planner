@@ -113,7 +113,7 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - Deleting a product or a recipe only sets `deleted_at`, so that menus can keep showing it. Queries take the household's rows through `db/not-deleted.ts`. A recipe's own ingredients are read without that filter, because they belong to it whatever happened to the product.
 - `features/menus` owns menus and their dishes. It reads the recipes table to copy the portions and show the names, without importing `features/recipes`. A changed recipe is announced as `menus` too.
 - `features/list` owns the shopping list lines. It reads menus, dishes, recipes, products and stores without importing their features. Whatever changes what a menu needs calls it inside the same change, and each changed menu is announced as `list`. It also owns extras and what a member changes on a line; recalculation leaves extras alone. Inside it, `recalculation.ts` owns the queries that bring lists up to date, `plan-lines.ts` decides what to write, and `status.ts` changes what a line covers. Whatever changes a normal or moved group ends the moves that now point at the normal group.
-- `db/menu-ended.ts` is the one rule for when a menu has ended, shared by `features/menus`, which reports it, and `features/list`, which stops recalculating.
+- `db/menu-dates.ts` holds the rules for when a menu is current and when it has ended. The second is shared by `features/menus`, which reports it, and `features/list`, which stops recalculating.
 - All tables stay in `db/schema.ts`, because they reference each other across features.
 
 ## Tests

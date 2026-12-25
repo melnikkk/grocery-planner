@@ -41,6 +41,7 @@ const christmas: Menu = {
   startDate: '2026-12-24',
   endDate: '2027-01-03',
   ended: false,
+  current: false,
   dishes: [pizzaDish, soupDish],
 };
 const range = '24 Dec 2026 – 3 Jan 2027';
@@ -70,7 +71,7 @@ beforeEach(() => {
     if (path === '/api/menus') {
       return json(
         200,
-        menus.map(({ id, startDate, endDate, ended }) => ({ id, startDate, endDate, ended })),
+        menus.map(({ dishes: _dishes, ...summary }) => summary),
       );
     }
     const found = menus.find((menu) => path === `/api/menus/${menu.id}`);

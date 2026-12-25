@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { AfterCommit } from '../../db/change-household';
 import type { Transaction } from '../../db/client';
-import { menuEnded } from '../../db/menu-ended';
+import { menuEnded } from '../../db/menu-dates';
 import {
   listItems,
   menuDishes,

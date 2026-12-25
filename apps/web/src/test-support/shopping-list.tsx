@@ -14,6 +14,7 @@ export const menu: Menu = {
   startDate: '2026-12-24',
   endDate: '2026-12-31',
   ended: false,
+  current: false,
   dishes: [],
 };
 

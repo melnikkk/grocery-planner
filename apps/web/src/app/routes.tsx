@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { EditMenuPage } from '@/pages/edit-menu-page';
 import { EditRecipePage } from '@/pages/edit-recipe-page';
 import { HouseholdPage } from '@/pages/household-page';
@@ -10,6 +10,7 @@ import { ProductsPage } from '@/pages/products-page';
 import { RecipePage } from '@/pages/recipe-page';
 import { RecipesPage } from '@/pages/recipes-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
+import { StartPage } from '@/pages/start-page';
 import { ErrorFallback } from './error-fallback';
 import { Layout } from './layout';
 import { NotFoundPage } from './not-found-page';
@@ -19,7 +20,7 @@ export const routes: Array<RouteObject> = [
     element: <Layout />,
     errorElement: <ErrorFallback />,
     children: [
-      { path: '/', element: <Navigate to="/household" replace /> },
+      { path: '/', element: <StartPage /> },
       { path: '/menus', element: <MenusPage /> },
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },

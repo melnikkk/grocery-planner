@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, lt, or, type SQL } from 'drizzle-orm';
 import type { DishChange, Menu, MenuDish, MenuInput, MenuSummary } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
-import { menuEnded } from '../../db/menu-ended';
+import { menuCurrent, menuEnded } from '../../db/menu-dates';
 import { currentRecipesOf } from '../../db/not-deleted';
 import { menuDishes, menus, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
@@ -13,6 +13,7 @@ const summaryColumns = {
   startDate: menus.startDate,
   endDate: menus.endDate,
   ended: menuEnded,
+  current: menuCurrent,
 };
 
 const ownMenu = (householdId: string, menuId: string) =>

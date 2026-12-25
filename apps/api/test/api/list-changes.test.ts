@@ -28,6 +28,7 @@ import {
   addedRecipe,
   addedStore,
   asMenuLine,
+  dayIn,
   editRecipe,
   linesOf,
 } from '../support/menus';
@@ -116,11 +117,6 @@ const changeDates = async (startDate: string, endDate: string, menu = menuId) =>
 const setTimeZone = async (timeZone: string): Promise<void> => {
   await database.update(households).set({ timeZone });
 };
-
-const dayIn = (timeZone: string, daysFromToday = 0): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone }).format(
-    Date.now() + daysFromToday * 24 * 60 * 60 * 1000,
-  );
 
 const endMenu = () => changeDates('2020-01-01', '2020-01-07');
 
