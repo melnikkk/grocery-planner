@@ -522,7 +522,21 @@ describe('live updates', () => {
     await removeDish(ana, menu.id, dish.id);
     await removeMenu(ana, menu.id);
 
-    expect(ben.frames).toEqual(Array.from({ length: 7 }, () => changedFrame('menus')));
+    const planned = changedFrame('menus');
+    const list = `event: changed\ndata: {"topic":"list","menuId":"${menu.id}"}\n\n`;
+    // Adding a dish, changing its portions and removing it change the list too.
+    expect(ben.frames).toEqual([
+      planned,
+      list,
+      planned,
+      list,
+      planned,
+      planned,
+      planned,
+      list,
+      planned,
+      planned,
+    ]);
     expect(cleo.frames).toEqual([]);
   });
 

@@ -9,6 +9,7 @@ import { eventRoutes } from './features/events/routes';
 import type { EventBus } from './platform/event-bus';
 import { createErrorHandler, notFoundHandler } from './platform/http/errors';
 import { healthRoutes } from './features/health/routes';
+import { listRoutes } from './features/list/routes';
 import { memberRoutes } from './features/members/routes';
 import { menuRoutes } from './features/menus/routes';
 import { productRoutes } from './features/products/routes';
@@ -100,6 +101,7 @@ export const createApp = (
   api.use(productRoutes({ database, events }));
   api.use(recipeRoutes({ database, events }));
   api.use(menuRoutes({ database, events }));
+  api.use(listRoutes(database));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { units } from '@grocery-planner/shared';
+import { listGroups, units } from '@grocery-planner/shared';
 
 const id = () =>
   uuid('id')
@@ -262,6 +262,46 @@ export const menuDishes = pgTable(
   ],
 );
 
+export const listGroup = pgEnum('list_group', listGroups);
+
+// A need adds up many dishes, so it can have more digits than one typed amount.
+const neededAmount = (name: string) => numeric(name, { precision: 18, scale: 3, mode: 'number' });
+
+export const listItems = pgTable(
+  'list_items',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    menuId: uuid('menu_id')
+      .notNull()
+      .references(() => menus.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    name: text('name').notNull(),
+    brandNote: text('brand_note'),
+    packAmount: numeric('pack_amount', { precision: 12, scale: 3, mode: 'number' }),
+    packUnit: unit('pack_unit'),
+    needG: neededAmount('need_g'),
+    needMl: neededAmount('need_ml'),
+    needPcs: neededAmount('need_pcs'),
+    group: listGroup('group').notNull(),
+    storeId: uuid('store_id').references(() => stores.id),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      'list_items_store_group',
+      sql`(${table.group} = 'store') = (${table.storeId} is not null)`,
+    ),
+    uniqueIndex('list_items_menu_product_unique').on(table.menuId, table.productId),
+    index('list_items_product_id_idx').on(table.productId),
+    index('list_items_store_id_idx').on(table.storeId),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -288,6 +328,7 @@ export const schema = {
   recipeIngredients,
   menus,
   menuDishes,
+  listItems,
   usersRelations,
   sessionsRelations,
   accountsRelations,

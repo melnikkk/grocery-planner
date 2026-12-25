@@ -20,6 +20,10 @@ export {
   type StoreInput,
 } from './schemas/stores';
 export { units, type Unit } from './domain/units';
+export { needOf, type IngredientUse } from './domain/need';
+export { amountText } from './domain/amount-text';
+export { listGroups, listPlacementOf } from './domain/list-placement';
+export { listLineSchema, type ListLine } from './schemas/list';
 export {
   bulkProductChangeSchema,
   productInputSchema,

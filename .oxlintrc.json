@@ -105,7 +105,17 @@
       "files": ["apps/api/src/**"],
       "rules": {
         "api-architecture/file-location": "error",
-        "api-architecture/import-boundaries": ["error", { "featureImports": {} }]
+        "api-architecture/import-boundaries": [
+          "error",
+          {
+            "featureImports": {
+              "menus": ["list"],
+              "products": ["list"],
+              "recipes": ["list"],
+              "stores": ["list"]
+            }
+          }
+        ]
       }
     },
     {

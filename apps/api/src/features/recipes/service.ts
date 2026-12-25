@@ -6,6 +6,7 @@ import type { Database, Transaction } from '../../db/client';
 import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
+import { recalculateListsWithRecipe } from '../list/service';
 
 const summaryColumns = { id: recipes.id, name: recipes.name, portions: recipes.portions };
 
@@ -132,6 +133,7 @@ export const updateRecipe = (
       throw notFound();
     }
     await replaceIngredients(transaction, householdId, recipe.id, ingredients);
+    await recalculateListsWithRecipe(transaction, afterCommit, householdId, recipe.id);
     afterCommit.publish({ topic: 'recipes' });
     // Menus show recipe names.
     afterCommit.publish({ topic: 'menus' });
