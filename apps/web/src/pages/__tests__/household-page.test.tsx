@@ -75,11 +75,16 @@ const renderPage = async (): Promise<void> => {
   await screen.findByRole('heading', { level: 1, name: 'Alder household' });
 };
 
-const emailInput = () => screen.getByLabelText<HTMLInputElement>('Add a person by email');
+const emailInput = () => screen.getByLabelText<HTMLInputElement>('Email');
+
+const openAdding = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add a person' }));
+};
 
 const submitEmail = (email: string): void => {
+  openAdding();
   fireEvent.change(emailInput(), { target: { value: email } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add person' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 };
 
 const openRemoval = (name: string): HTMLElement => {
@@ -140,7 +145,21 @@ describe('members', () => {
 });
 
 describe('adding a person', () => {
-  it('sends the clean email, lists the person and empties the field', async () => {
+  it('shows no field until the add row is tapped', async () => {
+    await renderPage();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    openAdding();
+
+    const dialog = screen.getByRole('dialog', { name: 'Add a person' });
+    expect(dialog.textContent).toContain('They sign in with the Google account');
+    expect(emailInput()).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it('sends the clean email, lists the person and closes the sheet', async () => {
     answerWrite = () => {
       members = [ana, ben, cam];
       return json(201, cam);
@@ -150,7 +169,7 @@ describe('adding a person', () => {
     submitEmail('Cam@Example.com');
 
     expect(await screen.findByText(cam.email)).toBeTruthy();
-    await waitFor(() => expect(emailInput().value).toBe(''));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('cam@example.com was added').tagName).toBe('OUTPUT');
     expect(writes).toEqual([
       { method: 'POST', path: '/api/members', body: '{"email":"cam@example.com"}' },
@@ -178,6 +197,7 @@ describe('adding a person', () => {
     submitEmail('cam@example.com');
 
     expect((await screen.findByRole('alert')).textContent).toContain(text);
+    expect(screen.getByRole('dialog', { name: 'Add a person' })).toBeTruthy();
     expect(emailInput().value).toBe('cam@example.com');
   });
 

@@ -11,6 +11,8 @@ export const buttonVariants = cva(
         outline: 'border border-muted-foreground bg-background hover:bg-accent',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         destructive: 'bg-destructive text-white hover:bg-destructive/90',
+        destructiveOutline:
+          'border border-destructive bg-background text-destructive hover:bg-destructive/5',
       },
       size: {
         default: 'h-11 px-4 py-2',

@@ -16,26 +16,50 @@ test('a member adds, renames and deletes a store while another member watches', 
     const row = (text: string) => page.getByRole('listitem').filter({ hasText: text });
     const benRow = (text: string) => benPage.getByRole('listitem').filter({ hasText: text });
 
-    await page.getByLabel('Add a store').fill(name);
-    await activate(page.getByRole('button', { name: 'Add store' }));
+    const addRow = page.getByRole('button', { name: 'Add a store' });
+    const sheet = page.getByRole('dialog');
+    const field = sheet.getByLabel('Name');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+
+    await activate(addRow);
+    await expect(field).toBeFocused();
+    await field.fill(name);
+    await field.press('Enter');
+    await expect(sheet).toBeHidden();
+    await expect(addRow).toBeFocused();
     await expect(row(name)).toBeVisible();
     await expect(benRow(name)).toBeVisible();
 
-    await page.getByLabel('Add a store').fill(name.toUpperCase());
-    await activate(page.getByRole('button', { name: 'Add store' }));
-    await expect(page.getByRole('alert')).toContainText('already has this name');
-    await expect(page.getByLabel('Add a store')).toHaveValue(name.toUpperCase());
+    await activate(addRow);
+    await field.fill(name.toUpperCase());
+    await field.press('Enter');
+    await expect(sheet.getByRole('alert')).toContainText('already has this name');
+    await expect(field).toHaveValue(name.toUpperCase());
+    await page.keyboard.press('Escape');
+    await expect(addRow).toBeFocused();
 
-    await activate(page.getByRole('button', { name: `Rename ${name}` }));
+    const storeRow = page.getByRole('button', { name, exact: true });
+    await activate(storeRow);
+    await expect(field).toBeFocused();
     await expectNoAccessibilityViolations(page);
-    await page.getByRole('dialog').getByLabel('Name').fill(newName);
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(row(newName)).toBeVisible();
+    await field.fill(newName);
+    await activate(sheet.getByRole('button', { name: 'Save' }));
+    await expect(sheet).toBeHidden();
+    const renamedRow = page.getByRole('button', { name: newName, exact: true });
+    await expect(renamedRow).toBeFocused();
     await expect(benRow(newName)).toBeVisible();
 
-    await activate(page.getByRole('button', { name: `Delete ${newName}` }));
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await activate(renamedRow);
+    await activate(sheet.getByRole('button', { name: 'Delete store' }));
+    const warning = page.getByRole('alertdialog');
+    await expect(sheet).toHaveCount(0);
+    await activate(warning.getByRole('button', { name: 'Cancel' }));
+    await expect(warning).toBeHidden();
+    await expect(renamedRow).toBeFocused();
+
+    await activate(renamedRow);
+    await activate(sheet.getByRole('button', { name: 'Delete store' }));
+    await activate(warning.getByRole('button', { name: 'Delete' }));
     await expect(row(newName)).toBeHidden();
     await expect(benRow(newName)).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Stores' })).toBeFocused();
