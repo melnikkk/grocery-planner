@@ -19,7 +19,7 @@ Status: draft v0.3, 2026-12-22. Based on `PRODUCT.md` v1.1.
 - **Phone first:** every screen is fully usable on a phone.
 - **Simple forms:** only fields marked required block saving. Optional fields never do.
 - **Failed saves are visible:** if a change is not saved, the user is told and what they typed is kept.
-- **Deleting asks first:** deleting a store, product, recipe, menu or regular item, and removing a member, needs confirmation. Removing a dish from a menu does not ask, but can be undone while its recipe exists.
+- **Deleting asks first:** deleting a store, product, recipe, menu or regular item, and removing a member, needs confirmation. Removing a dish from a menu does not ask and can be undone, unless its recipe was deleted: then it cannot be put back, so it asks first.
 - **Empty screens help:** an empty screen says what belongs there and offers the action to add it.
 
 ## Overview

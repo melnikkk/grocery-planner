@@ -571,26 +571,6 @@ describe('undoing a removal', () => {
     expect(menuServer.writes.at(-1)).toEqual(addRequest(soupDish, { portions: 1, day: null }));
   });
 
-  it('is not offered for a dish whose recipe was deleted, and says why', async () => {
-    await openMenu({ ...christmas, dishes: [deletedPizzaDish, soupDish] });
-    menuServer.answerWrite = removeFrom(soupDish);
-    openDish('Pizza');
-
-    click('Remove from menu');
-    await screen.findByRole('button', { name: 'Dismiss' });
-
-    const explanation = 'It cannot be put back, because its recipe was deleted.';
-    expect(notices()).toEqual(['Pizza was removed']);
-    expect(screen.getByText(explanation, { selector: 'p' })).toBeTruthy();
-    expect(
-      screen.getByText(`Pizza was removed. ${explanation}`, { selector: 'output' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-    click('Dismiss');
-    expect(notices()).toEqual([]);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
-  });
-
   it('is not offered when the removal fails', async () => {
     await openMenu();
     openDish('Pizza');
@@ -598,6 +578,101 @@ describe('undoing a removal', () => {
     click('Remove from menu');
 
     await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+});
+
+const askToRemove = async () => {
+  await openMenu({ ...christmas, dishes: [deletedPizzaDish, soupDish] });
+  openDish('Pizza');
+  click('Remove from menu');
+  return within(screen.getByRole('alertdialog', { name: 'Remove Pizza from the menu?' }));
+};
+
+describe('removing a dish whose recipe was deleted', () => {
+  it('asks first, in place of the sheet, and says why', async () => {
+    const confirmation = await askToRemove();
+
+    expect(
+      confirmation.getByText('It cannot be put back, because its recipe was deleted.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(menuServer.writes).toEqual([]);
+  });
+
+  it('keeps the dish when cancelled', async () => {
+    await askToRemove();
+
+    click('Cancel');
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(row('Pizza')).toBeTruthy();
+    expect(menuServer.writes).toEqual([]);
+  });
+
+  it('removes it, announces it and offers no Undo once confirmed', async () => {
+    await askToRemove();
+    menuServer.answerWrite = removeFrom(soupDish);
+
+    click('Remove');
+
+    expect(await screen.findByText('Pizza was removed', { selector: 'output' })).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Pizza/ })).toBeNull();
+    expect(notices()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(menuServer.writes).toEqual([
+      { request: `DELETE ${dishUrl(pizzaDish)}`, body: undefined },
+    ]);
+  });
+
+  it('announces the removal when the row has left before it is answered', async () => {
+    await askToRemove();
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    menuServer.answerWrite = () => promise;
+    const confirm = screen.getByRole('button', { name: 'Remove' });
+    confirm.focus();
+    fireEvent.click(confirm);
+    await settle();
+    withDishes([soupDish]);
+    await refresh();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Pizza/ })).toBeNull();
+    expect(screen.queryByText('Pizza was removed')).toBeNull();
+
+    await act(async () => {
+      resolve(new Response(null, { status: 204 }));
+      await settle();
+    });
+
+    expect(await screen.findByText('Pizza was removed', { selector: 'output' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+
+  it('says in the dialog that it failed, and only there', async () => {
+    const confirmation = await askToRemove();
+
+    click('Remove');
+
+    expect((await confirmation.findByRole('alert')).textContent).toBe(
+      'Not removed. Check your connection and try again.',
+    );
+    click('Cancel');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(row('Pizza')).toBeTruthy();
+  });
+
+  it('takes away the notice for a dish removed before it', async () => {
+    await openMenu({ ...christmas, dishes: [deletedPizzaDish, soupDish] });
+    await removeDish(soupDish, deletedPizzaDish);
+    menuServer.answerWrite = removeFrom();
+    openDish('Pizza');
+
+    click('Remove from menu');
+    click('Remove');
+
+    expect(await screen.findByText('Pizza was removed', { selector: 'output' })).toBeTruthy();
+    expect(notices()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
