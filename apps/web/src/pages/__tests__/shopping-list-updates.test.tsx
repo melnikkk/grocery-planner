@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { queryKeys } from '@/shared/api/query-keys';
 import { json } from '@/test-support/api-responses';
 import { holdWrites, listServer, serveList, settle } from '@/test-support/list-server';
-import { menu, menuLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
+import { menu, productLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
 
-const taken = menuLine(1, 'Flour', { g: 500 }, { status: 'taken' });
-const more = menuLine(2, 'Flour', { g: 300 }, { productId: taken.productId });
+const taken = productLine(1, 'Flour', { g: 500 }, { status: 'taken' });
+const more = productLine(2, 'Flour', { g: 300 }, { productId: taken.productId });
 
 const notice = 'This menu has ended, so its list no longer updates';
 
@@ -90,7 +90,7 @@ describe('a list that follows its menu', () => {
 
   it('removes a reopened line that nothing needs, without saying it was not saved', async () => {
     const unneeded = { ...taken, isNeeded: false };
-    serveList([unneeded, menuLine(3, 'Milk', { ml: 750 })]);
+    serveList([unneeded, productLine(3, 'Milk', { ml: 750 })]);
     listServer.answerWrite = () => {
       listServer.lines = listServer.lines.filter(({ id }) => id !== unneeded.id);
       return json(200, null);

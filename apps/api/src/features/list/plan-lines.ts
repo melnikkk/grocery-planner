@@ -92,6 +92,7 @@ const planProduct = (
       need: needOfRow(row),
       covered: coveredOfRow(row),
       isNeeded: row.isNeeded,
+      extra: null,
     })),
   );
   const saved: LinePlan['saved'] = kept.map(({ row, need, isNeeded }) => ({

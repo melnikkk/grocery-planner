@@ -1,25 +1,25 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Menu, MenuLine } from '@grocery-planner/shared';
+import type { Menu, ProductLine } from '@grocery-planner/shared';
 import { emptyOverview } from '@/test-support/menu-server';
 import { apiError, json } from '@/test-support/api-responses';
 import { receiveEvent } from '@/test-support/receive-event';
-import { menu, menuLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
+import { menu, productLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
 
 const kilogramPack = { amount: 1, unit: 'kg' } as const;
 
 // The worked example of US-08, in the alphabetical order of the server.
-const example: Array<MenuLine> = [
-  menuLine(1, 'Eggs', { pcs: 3 }),
-  menuLine(2, 'Milk', { ml: 750 }),
-  menuLine(3, 'Pizza flour', { g: 750 }, { pack: kilogramPack, brandNote: 'Caputo, blue pack' }),
-  menuLine(4, 'Regular flour', { g: 450 }, { pack: kilogramPack }),
-  menuLine(5, 'Salt', {}, { group: { kind: 'any' } }),
-  menuLine(6, 'Tomatoes', { g: 1200 }, { group: { kind: 'fresh' } }),
+const example: Array<ProductLine> = [
+  productLine(1, 'Eggs', { pcs: 3 }),
+  productLine(2, 'Milk', { ml: 750 }),
+  productLine(3, 'Pizza flour', { g: 750 }, { pack: kilogramPack, brandNote: 'Caputo, blue pack' }),
+  productLine(4, 'Regular flour', { g: 450 }, { pack: kilogramPack }),
+  productLine(5, 'Salt', {}, { group: { kind: 'any' } }),
+  productLine(6, 'Tomatoes', { g: 1200 }, { group: { kind: 'fresh' } }),
 ];
 
 let menus: Array<Menu> = [];
-let lines: Array<MenuLine> = [];
+let lines: Array<ProductLine> = [];
 let client: Awaited<ReturnType<typeof openShoppingList>>['client'];
 
 beforeEach(() => {
@@ -67,7 +67,7 @@ describe('the shopping list of a menu', () => {
   });
 
   it('shows separate amounts of incompatible units, and packs only for the fitting one', async () => {
-    lines = [menuLine(1, 'Flour', { g: 200, pcs: 2 }, { pack: kilogramPack })];
+    lines = [productLine(1, 'Flour', { g: 200, pcs: 2 }, { pack: kilogramPack })];
 
     await openList();
 
@@ -75,7 +75,7 @@ describe('the shopping list of a menu', () => {
   });
 
   it('shows no packs when no amount fits the pack', async () => {
-    lines = [menuLine(1, 'Flour', { pcs: 2 }, { pack: kilogramPack })];
+    lines = [productLine(1, 'Flour', { pcs: 2 }, { pack: kilogramPack })];
 
     await openList();
 
@@ -96,7 +96,7 @@ describe('the shopping list of a menu', () => {
 
   it('refetches on a live update of this list', async () => {
     await openList();
-    lines = [menuLine(1, 'Buckwheat', { g: 100 })];
+    lines = [productLine(1, 'Buckwheat', { g: 100 })];
 
     await receiveEvent(client, { topic: 'list', menuId: menu.id });
 

@@ -10,11 +10,11 @@ import {
   settle,
   type Write,
 } from '@/test-support/list-server';
-import { extraLine, menu, menuLine, openShoppingList } from '@/test-support/shopping-list';
+import { oneOffLine, menu, productLine, openShoppingList } from '@/test-support/shopping-list';
 
-const eggs = menuLine(1, 'Eggs', { pcs: 3 });
-const milk = menuLine(2, 'Milk', { ml: 750 });
-const soap = extraLine(3, 'Soap');
+const eggs = productLine(1, 'Eggs', { pcs: 3 });
+const milk = productLine(2, 'Milk', { ml: 750 });
+const soap = oneOffLine(3, 'Soap');
 
 const question = 'Buy Eggs at Store B every time?';
 

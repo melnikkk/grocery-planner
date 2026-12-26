@@ -1,6 +1,11 @@
 import { and, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { placedLine, type ExtraLine, type ListGroup, type ListLine } from '@grocery-planner/shared';
+import {
+  placedLine,
+  type OneOffLine,
+  type ListGroup,
+  type ListLine,
+} from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import type { Database, Transaction } from '../../db/client';
 import { listItems, menus, stores } from '../../db/schema';
@@ -35,7 +40,7 @@ const groupOf = (group: LineRow['group'], store: LineStore): ListGroup => {
   return { kind: group, store };
 };
 
-const extraStatusOf = (status: LineRow['status']): ExtraLine['status'] => {
+const oneOffStatusOf = (status: LineRow['status']): OneOffLine['status'] => {
   if (status === 'at_home') {
     throw new Error('An extra is marked as at home');
   }
@@ -49,16 +54,16 @@ const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): Lis
   );
   if (line.productId === null) {
     return {
-      kind: 'extra',
+      kind: 'one_off',
       id: line.id,
       name: line.name,
       quantity: customQuantityOf(line),
-      status: extraStatusOf(line.status),
+      status: oneOffStatusOf(line.status),
       ...placement,
     };
   }
   return {
-    kind: 'menu',
+    kind: 'product',
     id: line.id,
     productId: line.productId,
     name: line.name,
@@ -66,6 +71,7 @@ const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): Lis
     pack: packOf(line),
     need: needOfRow(line),
     isNeeded: line.isNeeded,
+    extra: null,
     customQuantity: customQuantityOf(line),
     status: line.status,
     ...placement,

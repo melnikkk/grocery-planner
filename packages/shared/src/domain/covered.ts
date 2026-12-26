@@ -1,6 +1,6 @@
-import { countedNeed, quantityNeed } from './counted-need';
+import { countedNeed, menuPartOf, quantityNeed, withExtra } from './counted-need';
 import type { lineStatuses } from './line-status';
-import { eachDimension, noAmounts, type Need } from './need';
+import { eachDimension, largerNeed, missingNeed, noAmounts, type Need } from './need';
 import { packsToBuy } from './packs';
 import type { Quantity } from './units';
 
@@ -9,13 +9,14 @@ type CoveringStatus = Exclude<(typeof lineStatuses)[number], 'open'>;
 interface ShownLine {
   need: Need;
   customQuantity: Quantity | null;
+  isNeeded: boolean;
+  extra: Need | null;
   pack: Quantity | null;
 }
 
-const largest = (...amounts: Array<number | null>): number | null => {
-  const present = amounts.filter((amount) => amount !== null);
-  return present.length === 0 ? null : Math.max(...present);
-};
+// The menu's share a covering line stands for: a smaller manual amount does not lower it.
+export const coveredMenuPart = (line: Omit<ShownLine, 'pack'>): Need =>
+  largerNeed(line.need, menuPartOf(line));
 
 // What the packs shown on a line hold.
 const boughtInPacks = (line: ShownLine): Need => {
@@ -27,13 +28,17 @@ const boughtInPacks = (line: ShownLine): Need => {
 
 // What a line that is not to take any more counts for, however the need changes later.
 export const coveredBy = (status: CoveringStatus, line: ShownLine): Need => {
-  const custom = quantityNeed(line.customQuantity);
+  const asked = withExtra(coveredMenuPart(line), line.extra);
   if (status === 'at_home') {
-    return eachDimension((unit) => largest(line.need[unit], custom[unit]));
+    return asked;
   }
-  const bought = boughtInPacks(line);
+  const held = largerNeed(asked, boughtInPacks(line));
   return eachDimension((unit) => {
-    const amount = largest(line.need[unit], custom[unit], bought[unit]);
+    const amount = held[unit];
     return amount === null || unit !== 'pcs' ? amount : Math.ceil(amount);
   });
 };
+
+// The part of what a line covers that its extra does not use up.
+export const coveredForMenu = ({ covered, extra }: { covered: Need; extra: Need | null }): Need =>
+  extra === null ? covered : missingNeed(covered, [extra]);

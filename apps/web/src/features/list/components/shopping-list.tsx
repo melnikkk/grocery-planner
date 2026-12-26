@@ -50,7 +50,7 @@ export const ShoppingList = ({
   const moved = shown.find(({ id }) => id === movedId);
   // A move that was returned, refused or made permanent leaves nothing to offer.
   const offer =
-    moved?.kind === 'menu' && moved.group.kind === 'store' && moved.movedFrom !== null
+    moved?.kind === 'product' && moved.group.kind === 'store' && moved.movedFrom !== null
       ? { line: moved, store: moved.group.store }
       : undefined;
   const dialogProps = {
@@ -145,10 +145,12 @@ export const ShoppingList = ({
           announce={announce}
         />
       </div>
-      {current?.kind === 'menu' && (
+      {current?.kind === 'product' && (
         <MenuLineDialog line={current} stores={stores} {...dialogProps} />
       )}
-      {current?.kind === 'extra' && <ExtraDialog line={current} stores={stores} {...dialogProps} />}
+      {current?.kind === 'one_off' && (
+        <ExtraDialog line={current} stores={stores} {...dialogProps} />
+      )}
     </div>
   );
 };

@@ -1,9 +1,9 @@
 import {
-  extraInputSchema,
+  oneOffInputSchema,
   groupKeyOf,
   normalGroupOf,
   units,
-  type ExtraLine,
+  type OneOffLine,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { toQuantity } from '@/shared/quantity';
@@ -24,10 +24,10 @@ export const extraFormSchema = extraFormValuesSchema
     quantity: toQuantity(quantity),
     group: targetOfKey(group),
   }))
-  .pipe(extraInputSchema);
+  .pipe(oneOffInputSchema);
 
 // The form edits the extra's own group, which is not where a moved line is.
-export const toExtraFormValues = (line: ExtraLine): ExtraFormValues => {
+export const toExtraFormValues = (line: OneOffLine): ExtraFormValues => {
   const { name, quantity } = line;
   return {
     name,

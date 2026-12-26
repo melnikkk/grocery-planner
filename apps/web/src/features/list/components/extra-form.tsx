@@ -1,4 +1,4 @@
-import { groupKeyOf, type ExtraInput, type Store } from '@grocery-planner/shared';
+import { groupKeyOf, type OneOffInput, type Store } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,7 +16,7 @@ import { saveFailureMessages } from '../save-failure-messages';
 interface ExtraFormProps {
   initialValues: ExtraFormValues;
   stores: ReadonlyArray<Store>;
-  save: (input: ExtraInput) => Promise<unknown>;
+  save: (input: OneOffInput) => Promise<unknown>;
   onSaved: (name: string) => void;
   onCancel: () => void;
 }
@@ -28,7 +28,7 @@ export const ExtraForm = ({ initialValues, stores, save, onSaved, onCancel }: Ex
     setError,
     setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<ExtraFormValues, unknown, ExtraInput>({
+  } = useForm<ExtraFormValues, unknown, OneOffInput>({
     resolver: zodResolver(extraFormSchema),
     defaultValues: initialValues,
   });

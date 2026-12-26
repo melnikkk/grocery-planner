@@ -1,4 +1,4 @@
-import type { MenuLine, Store } from '@grocery-planner/shared';
+import type { ProductLine, Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
@@ -12,7 +12,7 @@ import { MoveButton } from './move-button';
 import { MoveOptions } from './move-options';
 
 interface MenuLineDialogProps extends LineDialogProps {
-  line: MenuLine;
+  line: ProductLine;
   stores: UseQueryResult<ReadonlyArray<Store>>;
 }
 

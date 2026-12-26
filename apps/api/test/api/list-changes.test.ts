@@ -5,7 +5,7 @@ import {
   demoUser,
   listLineSchema,
   menuSchema,
-  type MenuLine,
+  type ProductLine,
   type Product,
   type Recipe,
   type Store,
@@ -27,7 +27,7 @@ import {
   addedMenuId,
   addedRecipe,
   addedStore,
-  asMenuLine,
+  asProductLine,
   dayIn,
   editRecipe,
   linesOf,
@@ -75,18 +75,18 @@ const change = (id: string, body: object, agent: Agent = ana) =>
 const changed = async (id: string, body: object) =>
   listLineSchema.nullable().parse((await change(id, body).expect(200)).body);
 
-const menuLines = async (menu = menuId): Promise<Array<MenuLine>> =>
-  (await linesOf(ana, menu)).map(asMenuLine);
+const productLines = async (menu = menuId): Promise<Array<ProductLine>> =>
+  (await linesOf(ana, menu)).map(asProductLine);
 
-const amountsOf = ({ status, need, isNeeded }: MenuLine) =>
+const amountsOf = ({ status, need, isNeeded }: ProductLine) =>
   `${status} ${need.g ?? '-'}${isNeeded ? '' : ' not needed'}`;
 
 // Status and grams of every line, in a stable order.
 const shown = async (menu = menuId): Promise<Array<string>> =>
-  (await menuLines(menu)).map(amountsOf).toSorted();
+  (await productLines(menu)).map(amountsOf).toSorted();
 
-const lineWith = async (status: MenuLine['status'], menu = menuId): Promise<MenuLine> => {
-  const line = (await menuLines(menu)).find((found) => found.status === status);
+const lineWith = async (status: ProductLine['status'], menu = menuId): Promise<ProductLine> => {
+  const line = (await productLines(menu)).find((found) => found.status === status);
   if (line === undefined) {
     throw new Error(`The list has no ${status} line`);
   }
@@ -140,7 +140,7 @@ describe('the worked examples of US-12', () => {
 
     await portions(8);
 
-    expect(await menuLines()).toMatchObject([{ id, status: 'taken', need: { g: 800 } }]);
+    expect(await productLines()).toMatchObject([{ id, status: 'taken', need: { g: 800 } }]);
   });
 
   it('adds a line for 200 g beyond the pack taken', async () => {
@@ -164,7 +164,7 @@ describe('the worked examples of US-12', () => {
   it('removes a line that was not taken when nothing needs it', async () => {
     await removeDish();
 
-    expect(await menuLines()).toEqual([]);
+    expect(await productLines()).toEqual([]);
   });
 });
 
@@ -181,7 +181,7 @@ describe('a list whose menu has not ended', () => {
       .put(`/api/products/${flour.id}`)
       .send(productInput({ name: 'Rye flour', brandNote: 'Dark' }))
       .expect(200);
-    expect(await menuLines()).toMatchObject([{ name: 'Rye flour', brandNote: 'Dark' }]);
+    expect(await productLines()).toMatchObject([{ name: 'Rye flour', brandNote: 'Dark' }]);
   });
 
   it('refreshes the product details on taken lines too', async () => {
@@ -189,7 +189,7 @@ describe('a list whose menu has not ended', () => {
 
     await changeFlour({ brandNote: 'Blue pack', buyFresh: true });
 
-    expect(await menuLines()).toMatchObject([
+    expect(await productLines()).toMatchObject([
       { id, brandNote: 'Blue pack', group: { kind: 'fresh' } },
     ]);
   });
@@ -214,7 +214,7 @@ describe('a list whose menu has not ended', () => {
 
     await portions(8);
 
-    expect(await menuLines()).toMatchObject([
+    expect(await productLines()).toMatchObject([
       {
         id,
         need: { g: 800 },
@@ -255,7 +255,7 @@ describe('a list whose menu has not ended', () => {
     const id = await tick();
 
     await removeDish();
-    expect(await menuLines()).toMatchObject([{ id, isNeeded: false, need: { g: 500 } }]);
+    expect(await productLines()).toMatchObject([{ id, isNeeded: false, need: { g: 500 } }]);
 
     await addedDishId(ana, menuId, bread, 7);
     expect(await shown()).toEqual(['open 200', 'taken 500']);
@@ -266,7 +266,7 @@ describe('a list whose menu has not ended', () => {
 
     await removeDish();
 
-    expect(await menuLines()).toEqual([]);
+    expect(await productLines()).toEqual([]);
   });
 
   it('handles a product that becomes "to taste" and gets an amount back', async () => {
@@ -354,7 +354,7 @@ describe('PATCH /api/list-items/:id that reopens a line', () => {
         group: { kind: 'fresh' },
         movedFrom: { kind: 'any' },
       });
-      expect(await menuLines()).toEqual([line]);
+      expect(await productLines()).toEqual([line]);
     },
   );
 
@@ -383,7 +383,7 @@ describe('PATCH /api/list-items/:id that reopens a line', () => {
 
     expect(await changed(id, { status: 'open' })).toBeNull();
 
-    expect(await menuLines()).toEqual([]);
+    expect(await productLines()).toEqual([]);
   });
 });
 
@@ -391,7 +391,7 @@ describe('a list whose menu has ended', () => {
   it('says so, and follows no change of dishes, portions, recipes or products', async () => {
     await tick();
     expect((await endMenu()).ended).toBe(true);
-    const before = await menuLines();
+    const before = await productLines();
     const { frames } = await watchEvents(app, events, demoUser.email);
 
     await portions(8);
@@ -405,7 +405,7 @@ describe('a list whose menu has ended', () => {
     await removeDish();
     await changeDates('2020-01-01', '2020-01-08');
 
-    expect(await menuLines()).toEqual(before);
+    expect(await productLines()).toEqual(before);
     expect(listFrames(frames)).toEqual([]);
   });
 
@@ -434,7 +434,7 @@ describe('a list whose menu has ended', () => {
 
     await deleteThrough(ana, `/api/stores/${store.id}`).expect(204);
 
-    expect(await menuLines()).toMatchObject([{ group: { kind: 'any' } }]);
+    expect(await productLines()).toMatchObject([{ group: { kind: 'any' } }]);
   });
 
   it('combines an unticked line with the other open one, and calculates nothing', async () => {
@@ -506,7 +506,7 @@ describe('a list whose menu has ended', () => {
 describe('another household', () => {
   it('neither sees nor reopens a line, and its changes leave these lists alone', async () => {
     const id = await tick();
-    const before = await menuLines();
+    const before = await productLines();
     const theirFlour = await addedProduct(cleo, { name: 'Flour' });
     const theirMenuId = await addedMenuId(cleo);
     await addedDishId(
@@ -521,7 +521,7 @@ describe('another household', () => {
       .send({ startDate: '2099-01-01', endDate: '2099-01-02' })
       .expect(404);
 
-    expect(await menuLines()).toEqual(before);
+    expect(await productLines()).toEqual(before);
   });
 });
 
@@ -566,7 +566,7 @@ describe('the migration that remembers what was bought', () => {
       await inSequence(['taken', 'at_home'], async (status) => {
         const menu = await addedMenuId(ana);
         await addedDishId(ana, menu, mixed, 4);
-        await inSequence(await menuLines(menu), async ({ id }) => {
+        await inSequence(await productLines(menu), async ({ id }) => {
           if (quantity !== null) {
             await change(id, { quantity }).expect(200);
           }

@@ -1,6 +1,6 @@
 import {
   listLineSchema,
-  type ExtraInput,
+  type OneOffInput,
   type LineChange,
   type ListLine,
   type Quantity,
@@ -17,12 +17,12 @@ const linePath = (lineId: string): string => `/list-items/${encodeURIComponent(l
 export const fetchList = (menuId: string, signal: AbortSignal): Promise<Array<ListLine>> =>
   apiRequest({ path: listPath(menuId), schema: z.array(listLineSchema), signal });
 
-export const addExtra = (menuId: string, body: ExtraInput): Promise<ListLine> =>
+export const addExtra = (menuId: string, body: OneOffInput): Promise<ListLine> =>
   apiRequest({ path: `${listPath(menuId)}/items`, method: 'POST', body, schema: listLineSchema });
 
 interface ExtraUpdate {
   id: string;
-  input: ExtraInput;
+  input: OneOffInput;
 }
 
 export const updateExtra = ({ id, input }: ExtraUpdate): Promise<ListLine> =>

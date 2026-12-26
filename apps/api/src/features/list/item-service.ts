@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import {
-  type ExtraInput,
+  type OneOffInput,
   type LineChange,
   type ListLine,
   type Quantity,
@@ -23,7 +23,7 @@ const customColumns = (quantity: Quantity | null) => ({
   customUnit: quantity?.unit ?? null,
 });
 
-const extraColumns = ({ name, quantity, group }: ExtraInput) => ({
+const extraColumns = ({ name, quantity, group }: OneOffInput) => ({
   name,
   ...customColumns(quantity),
   group: group.kind,
@@ -71,7 +71,7 @@ export const addExtra = (
   dependencies: ChangeDependencies,
   householdId: string,
   menuId: string,
-  input: ExtraInput,
+  input: OneOffInput,
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     await assertOwnMenu(transaction, householdId, menuId);
@@ -91,7 +91,7 @@ export const updateExtra = (
   dependencies: ChangeDependencies,
   householdId: string,
   lineId: string,
-  input: ExtraInput,
+  input: OneOffInput,
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const { menuId, group, storeId } = await findOwnExtra(transaction, householdId, lineId);
@@ -136,7 +136,7 @@ const saveColumns = async (
   transaction: Transaction,
   householdId: string,
   lineId: string,
-  change: Exclude<LineChange, { status: unknown }>,
+  change: Exclude<LineChange, { status: unknown } | { extra: unknown }>,
 ): Promise<void> => {
   const columns = 'quantity' in change ? customColumns(change.quantity) : moveColumns(change.group);
   await transaction.update(listItems).set(columns).where(ownLine(householdId, lineId));
@@ -154,6 +154,9 @@ export const changeLine = (
 ): Promise<ListLine | null> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const row = await findOwnRow(transaction, householdId, lineId);
+    if ('extra' in change) {
+      throw new DomainError('conflict', 'NO_EXTRA', 'This line has no extra');
+    }
     assertAllowed(row, change);
     if ('group' in change && change.group.kind === 'store') {
       await assertOwnStore(transaction, householdId, change.group.storeId);

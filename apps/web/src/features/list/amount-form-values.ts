@@ -1,4 +1,9 @@
-import { quantitySchema, suggestedQuantity, units, type MenuLine } from '@grocery-planner/shared';
+import {
+  quantitySchema,
+  suggestedQuantity,
+  units,
+  type ProductLine,
+} from '@grocery-planner/shared';
 import { z } from 'zod';
 import { toQuantity } from '@/shared/quantity';
 
@@ -13,7 +18,7 @@ export const amountFormSchema = amountFormValuesSchema
   .transform(toQuantity)
   .pipe(quantitySchema.nullable());
 
-export const toAmountFormValues = ({ customQuantity, need }: MenuLine): AmountFormValues => {
+export const toAmountFormValues = ({ customQuantity, need }: ProductLine): AmountFormValues => {
   const quantity = customQuantity ?? suggestedQuantity(need);
   return { amount: quantity?.amount.toString() ?? '', unit: quantity?.unit ?? 'g' };
 };

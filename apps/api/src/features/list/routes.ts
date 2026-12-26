@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { extraInputSchema, lineChangeSchema } from '@grocery-planner/shared';
+import { oneOffInputSchema, lineChangeSchema } from '@grocery-planner/shared';
 import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
@@ -21,7 +21,7 @@ const addExtraHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    const input = validate(extraInputSchema, req.body);
+    const input = validate(oneOffInputSchema, req.body);
     res.status(201).json(await addExtra(dependencies, accessOf(res).householdId, id, input));
   };
 
@@ -29,7 +29,7 @@ const updateExtraHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    const input = validate(extraInputSchema, req.body);
+    const input = validate(oneOffInputSchema, req.body);
     res.json(await updateExtra(dependencies, accessOf(res).householdId, id, input));
   };
 

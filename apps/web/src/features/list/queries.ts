@@ -1,4 +1,4 @@
-import type { ExtraInput, ListLine, Quantity } from '@grocery-planner/shared';
+import type { OneOffInput, ListLine, Quantity } from '@grocery-planner/shared';
 import {
   useMutation,
   useMutationState,
@@ -50,7 +50,7 @@ const useSaveExtra = <Input, Result>(
 };
 
 export const useAddExtra = (menuId: string) =>
-  useSaveExtra((input: ExtraInput) => addExtra(menuId, input), menuId);
+  useSaveExtra((input: OneOffInput) => addExtra(menuId, input), menuId);
 
 export const useUpdateExtra = (menuId: string) => useSaveExtra(updateExtra, menuId);
 

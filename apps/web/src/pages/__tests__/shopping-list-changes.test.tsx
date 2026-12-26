@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExtraLine } from '@grocery-planner/shared';
+import type { OneOffLine } from '@grocery-planner/shared';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError } from '@/test-support/api-responses';
 import {
@@ -16,17 +16,17 @@ import {
   settle,
 } from '@/test-support/list-server';
 import {
-  extraLine,
+  oneOffLine,
   menu,
-  menuLine,
+  productLine,
   openShoppingList,
   shownGroups,
   storeA,
   unfoldAtHome,
 } from '@/test-support/shopping-list';
 
-const milk = menuLine(1, 'Milk', { ml: 750 });
-const flour = menuLine(2, 'Flour', { g: 1200 }, { pack: { amount: 1, unit: 'kg' } });
+const milk = productLine(1, 'Milk', { ml: 750 });
+const flour = productLine(2, 'Flour', { g: 1200 }, { pack: { amount: 1, unit: 'kg' } });
 
 beforeEach(() => {
   serveList([flour, milk]);
@@ -89,7 +89,7 @@ const choose = (name: string): void => {
 
 describe('adding to the list', () => {
   it('sends the name alone on Enter, announces it and is ready for the next one', async () => {
-    listServer.answerWrite = () => save(extraLine(3, 'Napkins'));
+    listServer.answerWrite = () => save(oneOffLine(3, 'Napkins'));
     await openShoppingList();
     expect(screen.queryByRole('group', { name: 'Buy at' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
@@ -112,7 +112,7 @@ describe('adding to the list', () => {
   });
 
   it('adds with the button, to the chosen store, and keeps the choice', async () => {
-    listServer.answerWrite = () => save(extraLine(3, 'Rice', { group: storeExtra }));
+    listServer.answerWrite = () => save(oneOffLine(3, 'Rice', { group: storeExtra }));
     await openShoppingList();
     type('Rice');
     expect(choices().map(({ labels }) => labels?.[0]?.textContent)).toEqual([
@@ -209,7 +209,7 @@ describe('adding to the list', () => {
 
     expect(held).toHaveLength(1);
     expect([field().readOnly, field().disabled]).toEqual([true, false]);
-    await act(async () => held[0]?.answer(save(extraLine(3, 'Napkins'))));
+    await act(async () => held[0]?.answer(save(oneOffLine(3, 'Napkins'))));
     await settle();
     expect([field().readOnly, field().value]).toEqual([false, '']);
   });
@@ -222,7 +222,7 @@ describe('adding to the list', () => {
     vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
       path === '/api/stores' ? answer() : serve(path, init),
     );
-    listServer.answerWrite = () => save(extraLine(3, 'Basil', { group: { kind: 'fresh' } }));
+    listServer.answerWrite = () => save(oneOffLine(3, 'Basil', { group: { kind: 'fresh' } }));
     await openShoppingList();
     type('Basil');
     expect(choices()).toHaveLength(2);
@@ -246,7 +246,7 @@ describe('adding to the list', () => {
   });
 
   it('keeps a line apart from a menu line of the same name', async () => {
-    listServer.lines = [milk, extraLine(3, 'Milk', { group: storeExtra })];
+    listServer.lines = [milk, oneOffLine(3, 'Milk', { group: storeExtra })];
 
     await openShoppingList();
 
@@ -256,13 +256,13 @@ describe('adding to the list', () => {
   });
 });
 
-const storeExtra: ExtraLine['group'] = {
+const storeExtra: OneOffLine['group'] = {
   kind: 'store',
   store: { id: market.id, name: market.name },
 };
 
 describe('an extra', () => {
-  const rice = extraLine(3, 'Rice', { quantity: { amount: 2, unit: 'pcs' }, group: storeExtra });
+  const rice = oneOffLine(3, 'Rice', { quantity: { amount: 2, unit: 'pcs' }, group: storeExtra });
 
   beforeEach(() => {
     listServer.lines = [rice];
@@ -381,8 +381,8 @@ describe('changing the amount of a menu line', () => {
       '1500',
       'g',
     ],
-    ['nothing for to taste', menuLine(2, 'Flour', {}), '', 'g'],
-    ['nothing for two dimensions', menuLine(2, 'Flour', { g: 200, pcs: 2 }), '', 'g'],
+    ['nothing for to taste', productLine(2, 'Flour', {}), '', 'g'],
+    ['nothing for two dimensions', productLine(2, 'Flour', { g: 200, pcs: 2 }), '', 'g'],
   ])('starts from %s', async (_case, line, amount, unit) => {
     listServer.lines = [line];
     await openShoppingList();
@@ -415,7 +415,7 @@ describe('changing the amount of a menu line', () => {
   });
 
   it('says only that a to taste line was edited', async () => {
-    listServer.lines = [menuLine(2, 'Salt', {}, { customQuantity: { amount: 1, unit: 'pcs' } })];
+    listServer.lines = [productLine(2, 'Salt', {}, { customQuantity: { amount: 1, unit: 'pcs' } })];
 
     await openShoppingList();
 
@@ -452,7 +452,7 @@ describe('changing the amount of a menu line', () => {
 
 describe('already at home', () => {
   it('moves a line to its own section below all groups, and puts it back', async () => {
-    listServer.lines = [milk, menuLine(2, 'Tomatoes', { g: 400 }, { group: { kind: 'fresh' } })];
+    listServer.lines = [milk, productLine(2, 'Tomatoes', { g: 400 }, { group: { kind: 'fresh' } })];
     listServer.answerWrite = saveStatus;
     await openShoppingList();
 

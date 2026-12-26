@@ -5,7 +5,7 @@ import {
   recipeSchema,
   storeSchema,
   type ListLine,
-  type MenuLine,
+  type ProductLine,
   type Product,
   type Recipe,
   type Store,
@@ -76,8 +76,8 @@ export const addedDishId = async (
 export const linesOf = async (agent: Agent, menuId: string): Promise<Array<ListLine>> =>
   listLineSchema.array().parse((await agent.get(`/api/menus/${menuId}/list`)).body);
 
-export const asMenuLine = (line: ListLine): MenuLine => {
-  if (line.kind !== 'menu') {
+export const asProductLine = (line: ListLine): ProductLine => {
+  if (line.kind !== 'product') {
     throw new Error(`${line.name} is an extra`);
   }
   return line;

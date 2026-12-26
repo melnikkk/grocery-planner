@@ -1,4 +1,4 @@
-import type { ExtraLine, Store } from '@grocery-planner/shared';
+import type { OneOffLine, Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
@@ -16,7 +16,7 @@ import { MoveOptions } from './move-options';
 import { StoresContent } from './stores-content';
 
 interface ExtraDialogProps extends LineDialogProps {
-  line: ExtraLine;
+  line: OneOffLine;
   stores: UseQueryResult<ReadonlyArray<Store>>;
 }
 

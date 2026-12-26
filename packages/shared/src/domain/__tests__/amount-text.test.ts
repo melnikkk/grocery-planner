@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, needText } from '../amount-text';
+import { amountText, needText, partsText } from '../amount-text';
 import type { Need } from '../need';
 
 const need = (overrides: Partial<Need>): Need => ({ g: null, ml: null, pcs: null, ...overrides });
@@ -60,5 +60,33 @@ describe('amountText', () => {
 
   it('has no text for to taste, even with a pack size', () => {
     expect(amountText({ need: need({}), pack: kilogram })).toBeNull();
+  });
+});
+
+describe('partsText', () => {
+  const line = {
+    need: need({ g: 20 }),
+    customQuantity: null,
+    isNeeded: true,
+    extra: need({ g: 250 }),
+  };
+
+  it('names both parts', () => {
+    expect(partsText(line)).toBe('20 g menu + 250 g extra');
+  });
+
+  it('shows the manual amount as the menu part', () => {
+    expect(partsText({ ...line, customQuantity: { amount: 1, unit: 'kg' } })).toBe(
+      '1 kg menu + 250 g extra',
+    );
+  });
+
+  it.each([
+    ['no extra', { extra: null }],
+    ['an extra without an amount', { extra: need({}) }],
+    ['a menu part to taste', { need: need({}) }],
+    ['no menu part', { need: need({}), isNeeded: false }],
+  ])('has no text with %s', (_name, change) => {
+    expect(partsText({ ...line, ...change })).toBeNull();
   });
 });

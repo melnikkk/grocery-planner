@@ -3,17 +3,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { listServer, saveStatus, serveList, settle } from '@/test-support/list-server';
 import {
   atHomeFold,
-  extraLine,
+  oneOffLine,
   menu,
-  menuLine,
+  productLine,
   openShoppingList,
   unfoldAtHome,
 } from '@/test-support/shopping-list';
 
-const eggs = menuLine(1, 'Eggs', { pcs: 3 });
-const milk = menuLine(2, 'Milk', { ml: 750 }, { status: 'at_home' });
-const butter = menuLine(3, 'Butter', { g: 200 }, { status: 'at_home' });
-const soap = extraLine(4, 'Soap');
+const eggs = productLine(1, 'Eggs', { pcs: 3 });
+const milk = productLine(2, 'Milk', { ml: 750 }, { status: 'at_home' });
+const butter = productLine(3, 'Butter', { g: 200 }, { status: 'at_home' });
+const soap = oneOffLine(4, 'Soap');
 
 beforeEach(() => {
   serveList([butter, eggs, milk, soap]);

@@ -16,19 +16,19 @@ import {
   settle,
 } from '@/test-support/list-server';
 import {
-  extraLine,
+  oneOffLine,
   menu,
-  menuLine,
+  productLine,
   openShoppingList,
   shownGroups,
   storeA,
   unfoldAtHome,
 } from '@/test-support/shopping-list';
 
-const eggs = menuLine(1, 'Eggs', { pcs: 3 });
-const milk = menuLine(2, 'Milk', { ml: 750 });
-const rice = menuLine(3, 'Rice', { g: 500 }, { status: 'at_home' });
-const soap = extraLine(4, 'Soap');
+const eggs = productLine(1, 'Eggs', { pcs: 3 });
+const milk = productLine(2, 'Milk', { ml: 750 });
+const rice = productLine(3, 'Rice', { g: 500 }, { status: 'at_home' });
+const soap = oneOffLine(4, 'Soap');
 
 beforeEach(() => {
   serveList([eggs, milk, rice, soap]);
@@ -82,7 +82,7 @@ describe('the move options', () => {
   });
 
   it('are offered for extras and for lines at home, but not for taken lines', async () => {
-    serveList([rice, soap, extraLine(5, 'Towels', { status: 'taken' })]);
+    serveList([rice, soap, oneOffLine(5, 'Towels', { status: 'taken' })]);
     await openShoppingList();
     unfoldAtHome();
 

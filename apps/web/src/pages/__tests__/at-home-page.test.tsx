@@ -2,12 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest';
 import { apiError } from '@/test-support/api-responses';
 import { listServer, saveStatus, serveList, settle } from '@/test-support/list-server';
-import { extraLine, menu, menuLine, openShoppingList } from '@/test-support/shopping-list';
+import { oneOffLine, menu, productLine, openShoppingList } from '@/test-support/shopping-list';
 
-const eggs = menuLine(1, 'Eggs', { pcs: 3 });
-const flour = menuLine(2, 'Flour', { g: 500 }, { status: 'taken' });
-const milk = menuLine(3, 'Milk', { ml: 750 }, { status: 'at_home' });
-const soap = extraLine(4, 'Soap');
+const eggs = productLine(1, 'Eggs', { pcs: 3 });
+const flour = productLine(2, 'Flour', { g: 500 }, { status: 'taken' });
+const milk = productLine(3, 'Milk', { ml: 750 }, { status: 'at_home' });
+const soap = oneOffLine(4, 'Soap');
 
 beforeEach(() => {
   serveList([eggs, flour, milk, soap]);

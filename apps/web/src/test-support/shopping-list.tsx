@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { expect } from 'vitest';
-import type { ExtraLine, Menu, MenuLine } from '@grocery-planner/shared';
+import type { OneOffLine, Menu, ProductLine } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { AtHomePage } from '@/pages/at-home-page';
@@ -21,24 +21,25 @@ export const menu: Menu = {
   dishes: [],
 };
 
-export const storeA: MenuLine['group'] = {
+export const storeA: ProductLine['group'] = {
   kind: 'store',
   store: { id: '11111111-1111-4111-8111-111111111111', name: 'Store A' },
 };
 
 const lineId = (number: number): string => `22222222-2222-4222-8222-22222222222${number}`;
 
-export const menuLine = (
+export const productLine = (
   number: number,
   name: string,
-  need: Partial<MenuLine['need']>,
-  overrides: Partial<MenuLine> = {},
-): MenuLine => ({
-  kind: 'menu',
+  need: Partial<ProductLine['need']>,
+  overrides: Partial<ProductLine> = {},
+): ProductLine => ({
+  kind: 'product',
   id: lineId(number),
   productId: `44444444-4444-4444-8444-44444444444${number}`,
   name,
   isNeeded: true,
+  extra: null,
   brandNote: null,
   pack: null,
   need: { g: null, ml: null, pcs: null, ...need },
@@ -49,12 +50,12 @@ export const menuLine = (
   ...overrides,
 });
 
-export const extraLine = (
+export const oneOffLine = (
   number: number,
   name: string,
-  overrides: Partial<ExtraLine> = {},
-): ExtraLine => ({
-  kind: 'extra',
+  overrides: Partial<OneOffLine> = {},
+): OneOffLine => ({
+  kind: 'one_off',
   id: lineId(number),
   name,
   quantity: null,

@@ -9,7 +9,7 @@ import {
   type ListLine,
   type ListedStore,
   type Menu,
-  type MenuLine,
+  type ProductLine,
 } from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
 import { menu } from './shopping-list';
@@ -91,8 +91,8 @@ const writtenLine = (write: Write): ListLine => {
 
 export const saveStatus = (write: Write): Response => {
   const line = writtenLine(write);
-  const { status }: { status: MenuLine['status'] } = Object(write.body);
-  if (line.kind === 'menu') {
+  const { status }: { status: ProductLine['status'] } = Object(write.body);
+  if (line.kind === 'product') {
     return save({ ...line, status });
   }
   if (status === 'at_home') {

@@ -127,7 +127,13 @@ describe('a needed product', () => {
     const taken: TestLine = {
       ...open,
       status: 'taken',
-      covered: coveredBy('taken', { need: open.need, customQuantity: null, pack: null }),
+      covered: coveredBy('taken', {
+        need: open.need,
+        customQuantity: null,
+        isNeeded: true,
+        extra: null,
+        pack: null,
+      }),
     };
 
     expect(recalculated({ pcs: 3 }, [taken]).added).toBeNull();

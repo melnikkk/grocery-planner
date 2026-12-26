@@ -25,7 +25,7 @@ import {
   addedMenuId,
   addedRecipe,
   addedStore,
-  asMenuLine,
+  asProductLine,
   editRecipe,
   linesOf,
 } from '../support/menus';
@@ -88,7 +88,7 @@ const flourLine = async () => {
   if (line === undefined) {
     throw new Error('The list has no flour line');
   }
-  return asMenuLine(line);
+  return asProductLine(line);
 };
 
 const listFrame = `event: changed\ndata: {"topic":"list","menuId":`;
@@ -121,7 +121,7 @@ describe('POST /api/menus/:id/list/items', () => {
     const line = await addedExtra({ name: '  Napkins  ' });
 
     expect(line).toEqual({
-      kind: 'extra',
+      kind: 'one_off',
       id: line.id,
       name: 'Napkins',
       quantity: null,
@@ -158,7 +158,7 @@ describe('POST /api/menus/:id/list/items', () => {
     const lines = await linesOf(ana, menuId);
     expect(
       lines.map(({ kind }) => kind).toSorted((first, second) => first.localeCompare(second)),
-    ).toEqual(['extra', 'menu']);
+    ).toEqual(['one_off', 'product']);
     expect(lines.map(({ name }) => name)).toEqual(['Flour', 'Flour']);
     expect(await productsOf(ana)).toEqual(before);
   });
@@ -216,7 +216,7 @@ describe('PUT /api/list-items/:id', () => {
     const response = await putExtra(id, { name: 'Candles', group: inStore(store.id) }).expect(200);
 
     expect(response.body).toEqual({
-      kind: 'extra',
+      kind: 'one_off',
       id,
       name: 'Candles',
       quantity: null,
@@ -241,12 +241,12 @@ describe('PUT /api/list-items/:id', () => {
     const extra = await addedExtra();
     const foreign = await addedStore(cleo, 'Elsewhere');
 
-    const menuLine = await putExtra((await flourLine()).id);
+    const productLine = await putExtra((await flourLine()).id);
     const store = await putExtra(extra.id, { group: inStore(foreign.id) });
     const other = await putExtra(extra.id, { name: 'Taken over' }, cleo);
     const unknown = await putExtra(unknownId);
 
-    expect([menuLine.status, codeOf(menuLine)]).toEqual([409, 'NOT_AN_EXTRA']);
+    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_AN_EXTRA']);
     expect([store.status, codeOf(store)]).toEqual([409, 'STORE_NOT_FOUND']);
     expect([other.status, unknown.status]).toEqual([404, 404]);
     expect(await linesOf(ana, menuId)).toContainEqual(extra);
@@ -267,10 +267,10 @@ describe('DELETE /api/list-items/:id', () => {
   it('refuses a menu line and another household', async () => {
     const extra = await addedExtra();
 
-    const menuLine = await deleteThrough(ana, `/api/list-items/${(await flourLine()).id}`);
+    const productLine = await deleteThrough(ana, `/api/list-items/${(await flourLine()).id}`);
     const other = await deleteThrough(cleo, `/api/list-items/${extra.id}`);
 
-    expect([menuLine.status, codeOf(menuLine)]).toEqual([409, 'NOT_AN_EXTRA']);
+    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_AN_EXTRA']);
     expect([other.status, codeOf(other)]).toEqual([404, 'NOT_FOUND']);
     expect(await linesOf(ana, menuId)).toHaveLength(2);
   });

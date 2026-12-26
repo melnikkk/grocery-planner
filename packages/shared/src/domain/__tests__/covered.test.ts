@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coveredBy } from '../covered';
+import { coveredBy, coveredForMenu } from '../covered';
 import { noAmounts, type Need } from '../need';
 import type { Quantity } from '../units';
 
@@ -10,7 +10,7 @@ const line = (
   need: Partial<Need>,
   customQuantity: Quantity | null = null,
   pack: Quantity | null = null,
-) => ({ need: amounts(need), customQuantity, pack });
+) => ({ need: amounts(need), customQuantity, isNeeded: true, extra: null, pack });
 
 describe('what a taken line covers', () => {
   it('is the need without a pack or an edited amount', () => {
@@ -68,6 +68,24 @@ describe('what a taken line covers', () => {
     expect(coveredBy('taken', line({}, { amount: 200, unit: 'g' }, kilo))).toEqual(
       amounts({ g: 1000 }),
     );
+  });
+});
+
+describe('what a line with an extra covers', () => {
+  const withExtraLine = { ...line({ g: 500 }, null, kilo), extra: amounts({ g: 700 }) };
+
+  it('counts both parts, in packs of the total when taken', () => {
+    expect(coveredBy('taken', withExtraLine)).toEqual(amounts({ g: 2000 }));
+    expect(coveredBy('at_home', withExtraLine)).toEqual(amounts({ g: 1200 }));
+  });
+
+  it('leaves the menu what the extra does not use', () => {
+    const covered = amounts({ g: 1000, pcs: 2 });
+
+    expect(coveredForMenu({ covered, extra: amounts({ g: 250 }) })).toEqual(
+      amounts({ g: 750, pcs: 2 }),
+    );
+    expect(coveredForMenu({ covered, extra: null })).toEqual(covered);
   });
 });
 

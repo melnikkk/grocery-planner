@@ -32,6 +32,8 @@ const coverLine = async (
       : coveredBy(status, {
           need: largerNeed(needOfRow(row), coveredOfRow(row)),
           customQuantity: customQuantityOf(row),
+          isNeeded: row.isNeeded,
+          extra: null,
           pack: packOf(row),
         });
   await transaction
@@ -57,8 +59,10 @@ const takeOverOpenLine = async (transaction: Transaction, row: LineRow, productI
     )
     .returning();
   const { need, isNeeded } = reopenedNeed(
-    { need: needOfRow(row), isNeeded: row.isNeeded },
-    open === undefined ? undefined : { need: needOfRow(open), isNeeded: open.isNeeded },
+    { need: needOfRow(row), isNeeded: row.isNeeded, extra: null },
+    open === undefined
+      ? undefined
+      : { need: needOfRow(open), isNeeded: open.isNeeded, extra: null },
   );
   return { ...needColumns(need), isNeeded };
 };

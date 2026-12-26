@@ -21,28 +21,32 @@ export {
 } from './schemas/stores';
 export { units, type Quantity, type Unit } from './domain/units';
 export { largerNeed, needOf, noAmounts, type IngredientUse, type Need } from './domain/need';
-export { coveredBy } from './domain/covered';
+export { coveredBy, coveredForMenu } from './domain/covered';
+export { withAddedExtra } from './domain/added-extra';
 export { recalculatedLines } from './domain/recalculation';
 export { reopenedNeed } from './domain/reopening';
 export { countedNeed, quantityNeed } from './domain/counted-need';
 export { suggestedQuantity } from './domain/suggested-quantity';
 export { lineStatuses } from './domain/line-status';
-export { amountText, needText } from './domain/amount-text';
+export { amountText, needText, partsText } from './domain/amount-text';
 export { listGroups, listPlacementOf } from './domain/list-placement';
 export { groupKeyOf, normalGroupOf, placedLine } from './domain/line-group';
 export {
-  extraInputSchema,
+  oneOffInputSchema,
   lineChangeSchema,
   listGroupSchema,
+  listItemInputSchema,
   listLineSchema,
   lineStatusSchema,
-  type ExtraInput,
-  type ExtraLine,
+  productExtraInputSchema,
+  type OneOffInput,
+  type ProductExtraInput,
+  type OneOffLine,
   type GroupTarget,
   type LineChange,
   type ListGroup,
   type ListLine,
-  type MenuLine,
+  type ProductLine,
   type LineStatus,
 } from './schemas/list';
 export {

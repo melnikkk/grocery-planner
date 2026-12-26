@@ -1,4 +1,4 @@
-import { extraInputSchema, groupKeyOf, type ListGroup, type Store } from '@grocery-planner/shared';
+import { oneOffInputSchema, groupKeyOf, type ListGroup, type Store } from '@grocery-planner/shared';
 import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
@@ -47,7 +47,7 @@ export const AddField = ({ menuId, stores, viewed, announce }: AddFieldProps) =>
     if (saving || !typed) {
       return;
     }
-    const input = extraInputSchema.safeParse({ name, quantity: null, group: targetOfKey(chosen) });
+    const input = oneOffInputSchema.safeParse({ name, quantity: null, group: targetOfKey(chosen) });
     if (!input.success) {
       setError(input.error.issues[0]?.message);
       return;

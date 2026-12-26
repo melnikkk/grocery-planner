@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import { demoUser, type MenuLine, type Product } from '@grocery-planner/shared';
+import { demoUser, type ProductLine, type Product } from '@grocery-planner/shared';
 import { listItems } from '../../src/db/schema';
 import { seedDevelopmentData } from '../../src/db/seed';
 import { createEventBus } from '../../src/platform/event-bus';
@@ -23,7 +23,7 @@ import {
   addedMenuId,
   addedRecipe,
   addedStore,
-  asMenuLine,
+  asProductLine,
   editRecipe,
   linesOf,
 } from '../support/menus';
@@ -36,8 +36,8 @@ const { app, database, close } = createTestApp({
 
 let ana: Agent;
 
-const listOf = async (menuId: string, agent: Agent = ana): Promise<Array<MenuLine>> =>
-  (await linesOf(agent, menuId)).map(asMenuLine);
+const listOf = async (menuId: string, agent: Agent = ana): Promise<Array<ProductLine>> =>
+  (await linesOf(agent, menuId)).map(asProductLine);
 
 const linesByName = async (menuId: string) =>
   Object.fromEntries((await listOf(menuId)).map((line) => [line.name, line]));
@@ -45,7 +45,7 @@ const linesByName = async (menuId: string) =>
 const idsOf = async (menuId: string) =>
   Object.fromEntries((await listOf(menuId)).map(({ name, id }) => [name, id]));
 
-const need = (amounts: Partial<MenuLine['need']>): MenuLine['need'] => ({
+const need = (amounts: Partial<ProductLine['need']>): ProductLine['need'] => ({
   g: null,
   ml: null,
   pcs: null,
@@ -127,17 +127,18 @@ describe('GET /api/menus/:id/list', () => {
     const lines = await listOf(menuId);
 
     const unchanged = {
-      kind: 'menu',
+      kind: 'product',
       customQuantity: null,
       status: 'open',
       movedFrom: null,
       isNeeded: true,
+      extra: null,
     };
     expect(
       lines.map(
         ({ id: _id, productId: _product, kind, customQuantity, status, movedFrom, ...line }) => {
-          const { isNeeded, ...shown } = line;
-          expect({ kind, customQuantity, status, movedFrom, isNeeded }).toEqual(unchanged);
+          const { isNeeded, extra, ...shown } = line;
+          expect({ kind, customQuantity, status, movedFrom, isNeeded, extra }).toEqual(unchanged);
           return shown;
         },
       ),

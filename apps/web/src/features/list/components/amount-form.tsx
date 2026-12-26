@@ -1,4 +1,4 @@
-import { type MenuLine, type Quantity } from '@grocery-planner/shared';
+import { type ProductLine, type Quantity } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,7 +13,7 @@ import { calculatedText } from '../calculated-text';
 import { saveFailureMessages } from '../save-failure-messages';
 
 interface AmountFormProps {
-  line: MenuLine;
+  line: ProductLine;
   save: (quantity: Quantity | null) => Promise<unknown>;
   onSaved: () => void;
   onCancel: () => void;
