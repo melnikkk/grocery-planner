@@ -411,6 +411,7 @@ Warnings are calculated when read and never stored, so they are always current.
 - Items are added to a list with a field above the tabs that is always there. Typing shows where the item will go.
 - The store filter is one row of chips, each with the number of lines left, that scrolls sideways and stays at the top while the list scrolls. The choice is kept in the URL, so it is personal and survives a refresh. A chosen store also shows the "Any store" lines, first once the store itself is finished.
 - On Menus, Recipes, Products and a menu’s page, the add button floats at the bottom right above the tabs; it is hidden while products are being selected. A menu’s page has the same dots button as its row, beside its dates.
+- A row on Menus shows the dates, a "Now" badge on a current menu, the names of its dishes, each once on at most two lines, and the shopping progress ("3 of 6 bought", "Shopping done" or "Nothing to buy"), which follows other members' changes. Lines marked at home are not counted.
 - On Menus and Recipes, tapping a row opens it, and its dots button shows its actions in a bottom sheet, the most useful first and Delete last.
 - The stores and the household's members show only their list with a quiet “+ Add” row under it. The row, and a tap on a store, open a bottom sheet with one focused field; a store is deleted from the end of its sheet. A tap on a member opens a sheet to remove them or to leave, which asks first.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.

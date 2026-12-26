@@ -1,5 +1,5 @@
-import { and, eq, or } from 'drizzle-orm';
-import type { ListLine } from '@grocery-planner/shared';
+import { and, eq, or, sql } from 'drizzle-orm';
+import type { LineStatus, ListLine, MenuOverview } from '@grocery-planner/shared';
 import type { AfterCommit } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { listItems } from '../../db/schema';
@@ -17,6 +17,22 @@ export const findList = async (
     database,
     and(eq(listItems.menuId, menuId), eq(listItems.householdId, householdId)),
   );
+};
+
+const linesWith = (status: LineStatus) =>
+  sql<number>`count(*) filter (where ${eq(listItems.status, status)})`.mapWith(Number);
+
+// A menu without lines has no entry.
+export const countLinesByMenu = async (
+  database: Database,
+  householdId: string,
+): Promise<Map<string, MenuOverview['shopping']>> => {
+  const counts = await database
+    .select({ menuId: listItems.menuId, taken: linesWith('taken'), open: linesWith('open') })
+    .from(listItems)
+    .where(eq(listItems.householdId, householdId))
+    .groupBy(listItems.menuId);
+  return new Map(counts.map(({ menuId, ...shopping }) => [menuId, shopping]));
 };
 
 // Lists read store names when shown, so a renamed store only has to be announced.

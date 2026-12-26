@@ -10,18 +10,21 @@ export const isSessionQuery = ({ queryKey }: { queryKey: ReadonlyArray<unknown> 
 const lists = ['list'] as const;
 
 export const queryKeys = {
+  // Under the menus topic, so that a change of the menus refreshes it too.
+  menuList: ['menus', 'list'] as const,
   lists,
   list: (menuId: string) => [...lists, menuId] as const,
   topic: (topic: PlainTopic) => [topic] as const,
 };
 
-export const invalidationKey = (event: ChangedEvent): ReadonlyArray<string> => {
+export const invalidationKeys = (event: ChangedEvent): ReadonlyArray<ReadonlyArray<string>> => {
   switch (event.topic) {
     case 'list':
-      return queryKeys.list(event.menuId);
+      // The list of menus shows how far each shopping is.
+      return [queryKeys.list(event.menuId), queryKeys.menuList];
     case 'household':
-      return sessionQueryKey;
+      return [sessionQueryKey];
     default:
-      return queryKeys.topic(event.topic);
+      return [queryKeys.topic(event.topic)];
   }
 };

@@ -3,23 +3,26 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuSummary } from '@grocery-planner/shared';
+import type { MenuOverview } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
+import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 import { MenusPage } from '../menus-page';
 
-const christmas: MenuSummary = {
+const christmas: MenuOverview = {
   id: '55555555-5555-4555-8555-555555555555',
   startDate: '2026-12-24',
   endDate: '2027-01-03',
   ended: false,
   current: false,
+  ...emptyOverview,
 };
 const range = '24 Dec 2026 – 3 Jan 2027';
+const rowName = new RegExp(`^${range}`);
 
-let menus: Array<MenuSummary> = [];
+let menus: Array<MenuOverview> = [];
 let writes: Array<string> = [];
 let answerWrite: () => Response;
 
@@ -97,7 +100,7 @@ describe('the actions of a menu row', () => {
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toBe(`The menu for ${range} was deleted`),
     );
-    expect(screen.queryByRole('link', { name: range })).toBeNull();
+    expect(screen.queryByRole('link', { name: rowName })).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(writes).toEqual([`DELETE /api/menus/${christmas.id}`]);
   });
@@ -106,7 +109,7 @@ describe('the actions of a menu row', () => {
     await confirmDeletion();
 
     expect((await screen.findByRole('alert')).textContent).toContain('Not deleted');
-    expect(screen.getByRole('link', { name: range, hidden: true })).toBeTruthy();
+    expect(screen.getByRole('link', { name: rowName, hidden: true })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
   });
 });

@@ -180,6 +180,7 @@ describe('changes', () => {
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['regular-items'],
       queryKeys.list(menuId),
+      queryKeys.menuList,
     ]);
   });
 

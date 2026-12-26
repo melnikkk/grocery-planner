@@ -1,8 +1,9 @@
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Menu, MenuLine } from '@grocery-planner/shared';
-import { invalidationKey } from '@/shared/api/query-keys';
+import { emptyOverview } from '@/test-support/menu-server';
 import { apiError, json } from '@/test-support/api-responses';
+import { receiveEvent } from '@/test-support/receive-event';
 import { menu, menuLine, openShoppingList, shownGroups } from '@/test-support/shopping-list';
 
 const kilogramPack = { amount: 1, unit: 'kg' } as const;
@@ -27,6 +28,12 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (path: string) => {
     if (path === '/api/recipes' || path === '/api/stores') {
       return json(200, []);
+    }
+    if (path === '/api/menus') {
+      return json(
+        200,
+        menus.map((item) => ({ ...item, ...emptyOverview })),
+      );
     }
     const found = menus.find(({ id }) => path.startsWith(`/api/menus/${id}`));
     if (found === undefined) {
@@ -91,9 +98,7 @@ describe('the shopping list of a menu', () => {
     await openList();
     lines = [menuLine(1, 'Buckwheat', { g: 100 })];
 
-    await act(() =>
-      client.invalidateQueries({ queryKey: invalidationKey({ topic: 'list', menuId: menu.id }) }),
-    );
+    await receiveEvent(client, { topic: 'list', menuId: menu.id });
 
     expect(await screen.findByText('Buckwheat')).toBeTruthy();
     expect(screen.queryByText('Eggs')).toBeNull();

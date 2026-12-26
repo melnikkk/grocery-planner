@@ -3,9 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuSummary } from '@grocery-planner/shared';
+import type { MenuOverview } from '@grocery-planner/shared';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
+import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 import { ErrorBoundary } from '../error-boundary';
 import { createQueryClient } from '../query-client';
@@ -23,12 +24,13 @@ const renderAt = (path: string) => {
   return router;
 };
 
-const menuOf = (id: string, current: boolean): MenuSummary => ({
+const menuOf = (id: string, current: boolean): MenuOverview => ({
   id,
   startDate: '2026-12-24',
   endDate: '2026-12-31',
   ended: false,
   current,
+  ...emptyOverview,
 });
 
 const upcoming = menuOf('11111111-1111-4111-8111-111111111111', false);

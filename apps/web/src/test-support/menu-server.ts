@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Menu, MenuDish, RecipeSummary } from '@grocery-planner/shared';
+import type { Menu, MenuDish, MenuOverview, RecipeSummary } from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
 import type { Write } from './list-server';
 
@@ -36,8 +36,13 @@ export const christmas: Menu = {
   dishes: [pizzaDish, soupDish],
 };
 
+// What the list of menus adds to a menu without dishes or lines.
+export const emptyOverview = { dishNames: [], shopping: { taken: 0, open: 0 } };
+
 interface MenuServer {
   menus: Array<Menu>;
+  // By menu; a menu without an entry has no lines.
+  shopping: Map<string, MenuOverview['shopping']>;
   recipes: Array<RecipeSummary>;
   writes: Array<Write>;
   answerList: () => Response | Promise<Response>;
@@ -46,6 +51,7 @@ interface MenuServer {
 
 export const menuServer: MenuServer = {
   menus: [],
+  shopping: new Map(),
   recipes: [],
   writes: [],
   answerList: () => json(200, []),
@@ -55,6 +61,7 @@ export const menuServer: MenuServer = {
 // Starts without menus. Writes fail unless the test says otherwise.
 export const serveMenus = (): void => {
   menuServer.menus = [];
+  menuServer.shopping = new Map();
   menuServer.recipes = [pizza, soup];
   menuServer.writes = [];
   menuServer.answerList = () => json(200, []);
@@ -73,7 +80,11 @@ export const serveMenus = (): void => {
     if (path === '/api/menus') {
       return json(
         200,
-        menuServer.menus.map(({ dishes: _dishes, ...summary }) => summary),
+        menuServer.menus.map(({ dishes, ...summary }) => ({
+          ...summary,
+          dishNames: dishes.map(({ recipe }) => recipe.name),
+          shopping: menuServer.shopping.get(summary.id) ?? emptyOverview.shopping,
+        })),
       );
     }
     if (path.endsWith('/list')) {

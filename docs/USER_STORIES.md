@@ -163,7 +163,7 @@ As a household member, I want to choose the dishes for a period, so that the sho
 3. A member can add recipes to the menu. The portions to cook start as the recipe's own number and can be changed to any whole number of 1 or more.
 4. The same recipe can be added more than once.
 5. Portions can be changed and dishes removed later.
-6. Menus are listed newest first by start date, and past menus can be opened.
+6. Menus are listed newest first by start date, and past menus can be opened. The list shows each menu's dishes and how far its shopping is, and marks the menus that include today.
 7. Menus may cover overlapping dates.
 8. A menu can be deleted. The confirmation says that its shopping list is deleted too.
 

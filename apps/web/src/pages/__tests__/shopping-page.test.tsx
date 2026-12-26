@@ -3,28 +3,30 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuSummary } from '@grocery-planner/shared';
+import type { MenuOverview } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { routes } from '@/app/routes';
 import { SessionContext } from '@/auth/session-context';
 import { readLastListMenu, writeLastListMenu } from '@/features/menus/last-list-menu';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
+import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 
-const menuOf = (id: string, day: string, ended = false): MenuSummary => ({
+const menuOf = (id: string, day: string, ended = false): MenuOverview => ({
   id,
   startDate: day,
   endDate: day,
   ended,
   current: false,
+  ...emptyOverview,
 });
 
 const later = menuOf('11111111-1111-4111-8111-111111111111', '2027-02-02');
 const sooner = menuOf('22222222-2222-4222-8222-222222222222', '2027-01-01');
 const past = menuOf('33333333-3333-4333-8333-333333333333', '2026-03-03', true);
 
-let menus: Array<MenuSummary> = [];
+let menus: Array<MenuOverview> = [];
 let client: ReturnType<typeof createQueryClient>;
 let menusArrive: Promise<void>;
 
@@ -57,7 +59,7 @@ const renderAt = (path: string) => {
   return router;
 };
 
-const openList = async (menu: MenuSummary, search = '') => {
+const openList = async (menu: MenuOverview, search = '') => {
   const router = renderAt(`/shopping/${menu.id}${search}`);
   await screen.findByRole('textbox', { name: 'Add to the list' });
   return router;
@@ -89,7 +91,7 @@ describe('the Shopping tab', () => {
     writeLastListMenu(later.id);
     menusArrive = new Promise(() => undefined);
     const router = renderAt('/recipes');
-    client.setQueryData(queryKeys.topic('menus'), [later, sooner]);
+    client.setQueryData(queryKeys.menuList, [later, sooner]);
 
     await act(() => router.navigate('/shopping'));
 
@@ -102,12 +104,12 @@ describe('the Shopping tab', () => {
     menusArrive = answer.promise;
     menus = [sooner];
     const router = renderAt('/recipes');
-    client.setQueryData(queryKeys.topic('menus'), [later, sooner]);
+    client.setQueryData(queryKeys.menuList, [later, sooner]);
 
     await act(() => router.navigate('/shopping'));
     expect((await screen.findByRole('alert')).textContent).toBe('This menu does not exist.');
     await act(async () => answer.resolve());
-    await waitFor(() => expect(client.getQueryData(queryKeys.topic('menus'))).toEqual([sooner]));
+    await waitFor(() => expect(client.getQueryData(queryKeys.menuList)).toEqual([sooner]));
     fireEvent.click(screen.getByRole('link', { name: 'Go to the current list' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/shopping/${sooner.id}`));

@@ -3,8 +3,8 @@ import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import {
   demoUser,
   menuDishSchema,
+  menuOverviewSchema,
   menuSchema,
-  menuSummarySchema,
   recipeSchema,
   type Menu,
   type MenuDish,
@@ -26,7 +26,7 @@ import {
   watchEvents,
   type Agent,
 } from '../support/household-session';
-import { dayIn } from '../support/menus';
+import { addedMenuId, dayIn, linesOf } from '../support/menus';
 import { addedProduct, removeStarterProducts } from '../support/products';
 import { collectInSequence } from '../support/sequence';
 import { createTestApp } from '../support/test-app';
@@ -64,7 +64,7 @@ const addedMenu = async (agent: Agent, startDate?: string, endDate?: string): Pr
   menuSchema.parse((await addMenu(agent, startDate, endDate)).body);
 
 const menusOf = async (agent: Agent) =>
-  menuSummarySchema.array().parse((await agent.get('/api/menus')).body);
+  menuOverviewSchema.array().parse((await agent.get('/api/menus')).body);
 
 const menuOf = async (agent: Agent, id: string): Promise<Menu> =>
   menuSchema.parse((await agent.get(`/api/menus/${id}`)).body);
@@ -175,6 +175,8 @@ describe('GET /api/menus', () => {
       endDate: '2099-01-01',
       ended: false,
       current: false,
+      dishNames: [],
+      shopping: { taken: 0, open: 0 },
     });
     expect(list.map(({ ended }) => ended)).toEqual([false, false, false, false, true]);
     expect((await menuOf(ana, past.id)).startDate).toBe('2020-05-01');
@@ -196,6 +198,76 @@ describe('GET /api/menus', () => {
       expect(list.map(({ current }) => current)).toEqual([false, true, true, true, false]);
     },
   );
+});
+
+const overviewOf = async (agent: Agent, menuId: string) => {
+  const overview = (await menusOf(agent)).find(({ id }) => id === menuId);
+  return { dishNames: overview?.dishNames, shopping: overview?.shopping };
+};
+
+describe('what GET /api/menus tells about a menu', () => {
+  it('names its dishes by day, the ones for any day last, then in the order added', async () => {
+    const bread = await addedRecipe(ana, flour, { name: 'Bread' });
+    const soup = await addedRecipe(ana, flour, { name: 'Soup' });
+    const menu = await addedMenu(ana);
+    await addedDish(ana, menu.id, soup.id);
+    await addDishWith(menu.id, { day: '2098-12-26' });
+    await addDishWith(menu.id, { recipeId: bread.id, day: '2098-12-25' });
+    await addDishWith(menu.id, { day: '2098-12-25' });
+    await addedDish(ana, menu.id, pizza.id);
+    await deleteThrough(ana, `/api/recipes/${bread.id}`);
+
+    expect((await overviewOf(ana, menu.id)).dishNames).toEqual([
+      'Bread',
+      'Pizza',
+      'Pizza',
+      'Soup',
+      'Pizza',
+    ]);
+  });
+
+  it('counts the taken and the open lines, extras included, but not those at home', async () => {
+    const ingredients = await Promise.all(
+      ['Salt', 'Yeast'].map((name) => addedProduct(ana, { name })),
+    );
+    const bread = await addedRecipe(ana, flour, {
+      name: 'Bread',
+      ingredients: [flour, ...ingredients].map(({ id }) => ({ productId: id, quantity: null })),
+    });
+    const menuId = await addedMenuId(ana);
+    const empty = await addedMenu(ana);
+    await addedDish(ana, menuId, bread.id);
+    await ana
+      .post(`/api/menus/${menuId}/list/items`)
+      .send({ name: 'Napkins', quantity: null, group: { kind: 'any' } })
+      .expect(201);
+    const lines = await linesOf(ana, menuId);
+    const mark = async (name: string, status: string) => {
+      const line = lines.find((found) => found.name === name);
+      await ana.patch(`/api/list-items/${line?.id}`).send({ status }).expect(200);
+    };
+    await mark('Napkins', 'taken');
+    await mark('Salt', 'at_home');
+
+    expect((await overviewOf(ana, menuId)).shopping).toEqual({ taken: 1, open: 2 });
+    expect(await overviewOf(ana, empty.id)).toEqual({
+      dishNames: [],
+      shopping: { taken: 0, open: 0 },
+    });
+  });
+
+  it('tells nothing about the menus of another household', async () => {
+    const menuId = await addedMenuId(ana);
+    await addedDish(ana, menuId, pizza.id);
+    const cleo = await signInAs(app, cleoEmail);
+    const theirs = await addedMenuId(cleo);
+
+    expect((await menusOf(cleo)).map(({ id }) => id)).toEqual([theirs]);
+    expect(await overviewOf(cleo, theirs)).toEqual({
+      dishNames: [],
+      shopping: { taken: 0, open: 0 },
+    });
+  });
 });
 
 describe('POST /api/menus/:id/dishes', () => {

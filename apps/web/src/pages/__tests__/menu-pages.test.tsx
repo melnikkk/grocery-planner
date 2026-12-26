@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ListLine } from '@grocery-planner/shared';
 import { apiError, json } from '@/test-support/api-responses';
 import { settle } from '@/test-support/list-server';
-import { click, openMenu, refresh, renderAt } from '@/test-support/menu-pages';
+import { announceListChange, click, openMenu, refresh, renderAt } from '@/test-support/menu-pages';
 import {
   christmas,
   menuServer,
@@ -33,6 +33,8 @@ const openAddDish = async () => {
   return dialog;
 };
 
+const rows = () => screen.getAllByRole('listitem').map((item) => item.textContent);
+
 describe('the menu list', () => {
   it('says what belongs there and offers to add one', async () => {
     await renderAt('/menus');
@@ -41,17 +43,60 @@ describe('the menu list', () => {
     expect(screen.getByRole('link', { name: 'Add menu' }).getAttribute('href')).toBe('/menus/new');
   });
 
-  it('links to each menu by its dates, in the order of the server', async () => {
+  it('links to each menu, in the order of the server', async () => {
     const oneDay = { ...christmas, id: pizza.id, startDate: '2026-09-01', endDate: '2026-09-01' };
     menuServer.menus = [christmas, oneDay];
 
     await renderAt('/menus');
 
-    const links = screen.getAllByRole('listitem').map((item) => item.textContent);
-    expect(links).toEqual([range, expect.stringMatching(/^1 Sept? 2026$/)]);
-    expect(screen.getByRole('link', { name: range }).getAttribute('href')).toBe(
+    expect(rows()).toEqual([
+      expect.stringMatching(new RegExp(`^${range}`)),
+      expect.stringMatching(/^1 Sept? 2026/),
+    ]);
+    expect(screen.getByRole('link', { name: new RegExp(`^${range}`) }).getAttribute('href')).toBe(
       `/menus/${christmas.id}`,
     );
+  });
+
+  it('shows the dishes of a menu, each name once, and marks the current one', async () => {
+    menuServer.menus = [{ ...christmas, current: true, dishes: [pizzaDish, soupDish, pizzaDish] }];
+
+    await renderAt('/menus');
+
+    expect(rows()).toEqual([`${range}, Now, Pizza, Soup, Nothing to buy`]);
+  });
+
+  it('says when a menu has no dishes', async () => {
+    menuServer.menus = [{ ...christmas, dishes: [] }];
+
+    await renderAt('/menus');
+
+    expect(rows()).toEqual([`${range}, No dishes yet, Nothing to buy`]);
+  });
+
+  it.each([
+    [0, 0, 'Nothing to buy'],
+    [0, 6, '0 of 6 bought'],
+    [3, 3, '3 of 6 bought'],
+    [6, 0, 'Shopping done'],
+  ])('tells %i taken and %i open lines as "%s"', async (taken, open, progress) => {
+    menuServer.menus = [{ ...christmas, dishes: [] }];
+    menuServer.shopping.set(christmas.id, { taken, open });
+
+    await renderAt('/menus');
+
+    expect(rows()).toEqual([`${range}, No dishes yet, ${progress}`]);
+  });
+
+  it('follows the ticks that others make', async () => {
+    menuServer.menus = [{ ...christmas, dishes: [] }];
+    menuServer.shopping.set(christmas.id, { taken: 0, open: 1 });
+    await renderAt('/menus');
+    menuServer.shopping.set(christmas.id, { taken: 1, open: 0 });
+
+    await announceListChange(christmas.id);
+
+    expect(rows()).toEqual([`${range}, No dishes yet, Shopping done`]);
   });
 });
 

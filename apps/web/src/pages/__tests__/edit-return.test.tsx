@@ -9,7 +9,7 @@ import { routes } from '@/app/routes';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
 import { settle } from '@/test-support/list-server';
-import { christmas } from '@/test-support/menu-server';
+import { christmas, emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 
 const pizza: Recipe = {
@@ -38,7 +38,7 @@ beforeEach(() => {
   const answers = new Map<string, unknown>([
     ['/api/recipes', [pizza]],
     [`/api/recipes/${pizza.id}`, pizza],
-    ['/api/menus', [menu]],
+    ['/api/menus', [{ ...menu, ...emptyOverview }]],
     [`/api/menus/${menu.id}`, menu],
   ]);
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {

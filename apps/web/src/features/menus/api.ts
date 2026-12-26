@@ -1,13 +1,13 @@
 import {
   menuDishSchema,
+  menuOverviewSchema,
   menuSchema,
-  menuSummarySchema,
   type DishChange,
   type DishInput,
   type Menu,
   type MenuDish,
   type MenuInput,
-  type MenuSummary,
+  type MenuOverview,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { apiRequest } from '@/shared/api/client';
@@ -19,8 +19,8 @@ const menuPath = (menuId: string): string => `/menus/${encodeURIComponent(menuId
 const dishPath = (menuId: string, dishId: string): string =>
   `${menuPath(menuId)}/dishes/${encodeURIComponent(dishId)}`;
 
-export const fetchMenus = (signal: AbortSignal): Promise<Array<MenuSummary>> =>
-  apiRequest({ path: '/menus', schema: z.array(menuSummarySchema), signal });
+export const fetchMenus = (signal: AbortSignal): Promise<Array<MenuOverview>> =>
+  apiRequest({ path: '/menus', schema: z.array(menuOverviewSchema), signal });
 
 export const fetchMenu = (id: string, signal: AbortSignal): Promise<Menu> =>
   apiRequest({ path: menuPath(id), schema: menuSchema, signal });
