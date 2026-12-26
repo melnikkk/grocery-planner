@@ -8,10 +8,12 @@ import { FocusedAlert } from '@/shared/ui/focused-alert';
 import { NameSearch } from '@/shared/ui/name-search';
 import { QueryContent } from '@/shared/ui/query-content';
 import { addDishFailureMessage } from '../add-dish-failure-message';
+import { formatWeekday } from '../calendar-days';
 import { useAddDish } from '../queries';
 
 interface AddDishDialogProps {
   menuId: string;
+  day: string | undefined;
   recipes: UseQueryResult<ReadonlyArray<RecipeSummary>>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onDone: () => void;
@@ -19,6 +21,7 @@ interface AddDishDialogProps {
 
 export const AddDishDialog = ({
   menuId,
+  day,
   recipes,
   fallbackFocusRef,
   onDone,
@@ -28,7 +31,7 @@ export const AddDishDialog = ({
 
   return (
     <Dialog
-      title="Add a dish"
+      title={day === undefined ? 'Add a dish' : `Add a dish on ${formatWeekday(day)}`}
       busy={isPending}
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onDone}
@@ -52,7 +55,10 @@ export const AddDishDialog = ({
                         disabled={isPending}
                         className="flex min-h-11 w-full items-center px-1 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
                         onClick={() => {
-                          mutate({ menuId, input: { recipeId: recipe.id } }, { onSuccess: onDone });
+                          mutate(
+                            { menuId, input: { recipeId: recipe.id, day } },
+                            { onSuccess: onDone },
+                          );
                         }}
                       >
                         <span className="min-w-0 break-words">{recipe.name}</span>

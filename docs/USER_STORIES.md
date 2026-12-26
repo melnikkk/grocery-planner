@@ -175,10 +175,10 @@ As a household member, I want to optionally give a dish a day, so that I can pla
 
 **Acceptance criteria**
 
-1. Every dish starts unassigned. A menu is complete and usable with no days assigned.
+1. A dish added with the main button starts unassigned, and one added from a day starts on that day. A menu is complete and usable with no days assigned.
 2. A dish can be assigned to any one day within the menu's dates, moved to another day, or made unassigned again.
 3. Several dishes can share a day.
-4. The menu shows dishes grouped by day in date order, with an "Any day" group for unassigned dishes.
+4. Once a dish has a day, the menu shows every one of its days in date order, with the dishes of each day and an "Any day" group for unassigned dishes. A dish can be added straight to any day. While no dish has a day, the menu shows only the list of dishes.
 5. If the menu's dates change and a dish's day falls outside them, the dish becomes unassigned and is not removed.
 6. Assigning days does not change the shopping list.
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { MenuDish } from '@grocery-planner/shared';
+import type { Menu, MenuDish } from '@grocery-planner/shared';
 import { apiError, json } from '@/test-support/api-responses';
 import { settle } from '@/test-support/list-server';
 import { click, openMenu, refresh } from '@/test-support/menu-pages';
@@ -45,12 +45,15 @@ const chosenDay = (): string | null | undefined =>
 const shownPortions = (): string | null =>
   within(screen.getByRole('dialog')).getByRole('status').textContent;
 
-// The headings and the dishes in the order they are shown.
-const plan = (): Array<string | null | undefined> =>
+// The headings and the dishes in the order they are shown, empty days included.
+const lines = (): Array<string | null | undefined> =>
   Array.from(
-    screen.getAllByRole('heading', { level: 2, hidden: true })[0]?.parentElement?.children ?? [],
+    screen.getAllByRole('button', { name: /\d portions?$/, hidden: true })[0]?.parentElement
+      ?.parentElement?.children ?? [],
     (child) => child.querySelector('button span span')?.textContent ?? child.textContent,
   );
+
+const plan = () => lines().filter((line) => !line?.endsWith('Nothing yet'));
 
 const dishUrl = (dish: MenuDish): string => `/api/menus/${christmas.id}/dishes/${dish.id}`;
 
@@ -289,7 +292,7 @@ describe('the days of a menu', () => {
     await waitFor(() => expect(plan()).toEqual(['Fri 25 Dec 2026', 'Pizza', 'Any day', 'Soup']));
     menuServer.answerWrite = save(pizzaDish, { day: null });
     chooseDay('Any day');
-    await waitFor(() => expect(plan()).toEqual(['Any day', 'Pizza', 'Soup']));
+    await waitFor(() => expect(plan()).toEqual(['Pizza', 'Soup']));
 
     expect(screen.getByRole('dialog')).toBe(dialog);
     expect(menuServer.writes).toEqual(
@@ -369,6 +372,141 @@ describe('the days of a menu', () => {
     expect(
       screen.queryByRole('button', { name: 'Try again to save the portions of Pizza' }),
     ).toBeNull();
+  });
+});
+
+const threeDays: Menu = {
+  ...christmas,
+  endDate: '2026-12-26',
+  dishes: [{ ...pizzaDish, day: '2026-12-25' }],
+};
+
+const plus = (day: string) => screen.getByRole('button', { name: `Add a dish on ${day}` });
+
+const openAdding = async (button: HTMLElement) => {
+  fireEvent.click(button);
+  const dialog = within(screen.getByRole('dialog'));
+  await waitFor(() => expect(dialog.queryByText(/^Loading/)).toBeNull());
+  return dialog;
+};
+
+const addSoup = () => {
+  menuServer.menus = [{ ...threeDays, dishes: [...threeDays.dishes, soupDish] }];
+  return json(201, soupDish);
+};
+
+describe('the free days of a menu', () => {
+  it('shows every day once a dish has one, each with its own plus', async () => {
+    await openMenu(threeDays);
+
+    expect(lines()).toEqual([
+      'Thu 24 Dec 2026Nothing yet',
+      'Fri 25 Dec 2026',
+      'Pizza',
+      'Sat 26 Dec 2026Nothing yet',
+    ]);
+    expect(screen.getAllByRole('button', { name: /^Add a dish on/ })).toHaveLength(3);
+    expect(plus('Thu 24 Dec 2026')).toBeTruthy();
+  });
+
+  it('offers no plus for any day', async () => {
+    await openMenu({ ...threeDays, dishes: [...threeDays.dishes, soupDish] });
+
+    expect(lines().slice(-2)).toEqual(['Any day', 'Soup']);
+    expect(screen.getAllByRole('button', { name: /^Add a dish on/ })).toHaveLength(3);
+  });
+
+  it('is a plain list without headings while no dish has a day', async () => {
+    await openMenu();
+
+    expect(lines()).toEqual(['Pizza', 'Soup']);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add a dish on/ })).toBeNull();
+  });
+
+  it('adds a dish on the day of the plus, and returns the focus to it', async () => {
+    await openMenu(threeDays);
+    menuServer.answerWrite = addSoup;
+    const button = plus('Thu 24 Dec 2026');
+
+    const dialog = await openAdding(button);
+    expect(dialog.getByRole('heading', { name: 'Add a dish on Thu 24 Dec 2026' })).toBeTruthy();
+    fireEvent.click(dialog.getByRole('button', { name: 'Soup' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(menuServer.writes).toEqual([
+      {
+        request: `POST /api/menus/${christmas.id}/dishes`,
+        body: { recipeId: soup.id, day: '2026-12-24' },
+      },
+    ]);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('adds a dish without a day from the main button', async () => {
+    await openMenu(threeDays);
+    menuServer.answerWrite = addSoup;
+
+    const dialog = await openAdding(screen.getByRole('button', { name: 'Add dish' }));
+    expect(dialog.getByRole('heading', { name: 'Add a dish' })).toBeTruthy();
+    fireEvent.click(dialog.getByRole('button', { name: 'Soup' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(menuServer.writes.map(({ body }) => body)).toEqual([{ recipeId: soup.id }]);
+  });
+
+  it('returns the focus to the plus when adding is cancelled', async () => {
+    await openMenu(threeDays);
+    const button = plus('Sat 26 Dec 2026');
+    await openAdding(button);
+
+    click('Cancel');
+
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('keeps the dialog when its day leaves the menu, then focuses Add dish', async () => {
+    await openMenu(threeDays);
+    const dialog = await openAdding(plus('Thu 24 Dec 2026'));
+    menuServer.answerWrite = () => {
+      menuServer.menus = [{ ...threeDays, startDate: '2026-12-25' }];
+      return apiError(409, 'DAY_OUTSIDE_MENU');
+    };
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Soup' }));
+
+    expect((await dialog.findByRole('alert')).textContent).toBe(
+      'Not saved. That day is no longer in the menu.',
+    );
+    await settle();
+    expect(screen.queryByRole('button', { name: /on Thu 24 Dec 2026$/, hidden: true })).toBeNull();
+    click('Cancel');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+
+  it('moves the focus to Add dish when someone else removes the focused day', async () => {
+    await openMenu(threeDays);
+    plus('Thu 24 Dec 2026').focus();
+    menuServer.menus = [{ ...threeDays, startDate: '2026-12-25' }];
+
+    await refresh();
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add dish' }));
+  });
+
+  it('returns to the plain list when the last dish with a day loses it', async () => {
+    await openMenu({ ...christmas, dishes: [{ ...pizzaDish, day: '2026-12-25' }, soupDish] });
+    menuServer.answerWrite = save(pizzaDish, { day: null });
+    const pizzaRow = row('Pizza');
+    openDish('Pizza');
+
+    chooseDay('Any day');
+
+    await waitFor(() => expect(lines()).toEqual(['Pizza', 'Soup']));
+    expect(screen.queryByRole('heading', { level: 2, hidden: true, name: /2026/ })).toBeNull();
+    click('Done');
+    expect(row('Pizza')).toBe(pizzaRow);
+    expect(document.activeElement).toBe(pizzaRow);
   });
 });
 

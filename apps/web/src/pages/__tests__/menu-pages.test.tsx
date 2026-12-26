@@ -192,7 +192,8 @@ describe('the header of a menu', () => {
   });
 
   it('heads the days right below the dates', async () => {
-    await openMenu();
+    const day = christmas.startDate;
+    await openMenu({ ...christmas, endDate: day, dishes: [{ ...pizzaDish, day }] });
 
     expect(screen.getAllByRole('heading').map((heading) => heading.tagName)).toEqual(['H1', 'H2']);
   });
