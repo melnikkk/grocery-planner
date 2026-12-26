@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
 import { activate, openProducts, openStores } from '../support/pages';
@@ -58,7 +58,7 @@ test('a member describes a product, and deleting its store warns first', async (
     await expect(warning).toContainText('1 product uses this store');
     await warning.getByRole('button', { name: 'Delete' }).click();
     await expect(warning).toBeHidden();
-    await expect(benRow).toContainText('g · Pack 1.5 kg');
+    await expect(benRow).toContainText('g · No store · Pack 1.5 kg');
 
     const benProduct = benPage.getByRole('button', { name: new RegExp(`^${product}`) });
     const deleteProduct = benPage.getByRole('button', { name: 'Delete product' });
@@ -77,6 +77,53 @@ test('a member describes a product, and deleting its store warns first', async (
   } finally {
     await benContext.close();
   }
+});
+
+const topOf = async (control: Locator) => (await control.boundingBox())?.y ?? -1;
+
+const bottomOf = async (control: Locator) => {
+  const box = await control.boundingBox();
+  return box === null ? Infinity : box.y + box.height;
+};
+
+const scrollUnderTheBars = (control: Locator) =>
+  control.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top));
+
+test('the search and the selection stay in view while the products scroll', async ({ page }) => {
+  await openProducts(page);
+  const search = page.getByRole('searchbox', { name: 'Search products' });
+  const rows = page.getByRole('main').getByRole('listitem').getByRole('button');
+  const scrollToEnd = () => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+  await expect(rows.nth(10)).toBeVisible();
+  await scrollToEnd();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  expect(await topOf(search)).toBeLessThan(16);
+  await expectNoAccessibilityViolations(page);
+
+  await scrollUnderTheBars(rows.nth(10));
+  await rows.nth(10).focus();
+  expect(await topOf(rows.nth(10))).toBeGreaterThanOrEqual(await bottomOf(search));
+
+  await scrollToEnd();
+  await search.fill('buckwheat');
+  const found = page.getByRole('button', { name: /^Buckwheat/ });
+  await expect(found).toBeInViewport({ ratio: 1 });
+  expect(await topOf(found)).toBeGreaterThanOrEqual(await bottomOf(search));
+  await search.fill('');
+
+  await page.getByRole('button', { name: 'Select several' }).click();
+  await scrollToEnd();
+  const selectAll = page.getByRole('button', { name: 'Select all' });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(selectAll).toBeInViewport({ ratio: 1 });
+  expect(await topOf(selectAll)).toBeGreaterThanOrEqual(await bottomOf(search));
+  await expectNoAccessibilityViolations(page);
+
+  const checkbox = page.getByRole('checkbox').nth(10);
+  await scrollUnderTheBars(checkbox);
+  await checkbox.focus();
+  expect(await topOf(checkbox)).toBeGreaterThanOrEqual(await bottomOf(selectAll));
 });
 
 test('a new household has starter products, and several can be changed at once', async ({

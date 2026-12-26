@@ -35,7 +35,10 @@ export const ProductSelection = ({
 
   return (
     <>
-      <div className="sticky top-0 flex flex-wrap items-center gap-3 bg-background py-2">
+      <div
+        data-sticky-bar="selection"
+        className="sticky top-(--search-bar-bottom) z-10 flex flex-wrap items-center gap-3 bg-background py-2"
+      >
         <output className="mr-auto">{selected.length} selected</output>
         <Button
           type="button"

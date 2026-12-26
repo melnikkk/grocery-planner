@@ -22,6 +22,9 @@
   /* The greatest height of a notice above the floating button, and the room that the rows
      above it keep for it when they get the focus. */
   --notice-max-height: 12rem;
+  /* A field with the padding of its bar. The bar of a selection is as high. */
+  --search-bar-height: 3.75rem;
+  --search-bar-bottom: calc(env(safe-area-inset-top) + var(--search-bar-height));
 }
 
 @theme inline {
@@ -49,6 +52,16 @@
   /* Keeps whatever gets the focus above the tabs and the floating button. */
   html:has([data-floating-action]) {
     scroll-padding-bottom: var(--floating-action-clearance);
+  }
+
+  /* Keeps whatever gets the focus below the sticky bars. Not while the focus is in one of
+     them: typing in a stuck field would then scroll the page. */
+  html:has([data-sticky-bar='search']):not(:has([data-sticky-bar]:focus-within)) {
+    scroll-padding-top: var(--search-bar-bottom);
+  }
+
+  html:has([data-sticky-bar='selection']):not(:has([data-sticky-bar]:focus-within)) {
+    scroll-padding-top: calc(var(--search-bar-bottom) + var(--search-bar-height));
   }
 
   * {

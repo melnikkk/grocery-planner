@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Field } from './field';
-import { Input } from './input';
+import { NameSearchField } from './name-search-field';
+import { NameSearchResults } from './name-search-results';
 
 interface NameSearchProps<Item> {
   items: ReadonlyArray<Item>;
@@ -12,40 +12,17 @@ interface NameSearchProps<Item> {
 }
 
 export const NameSearch = <Item extends { name: string }>({
-  items,
-  noun,
-  emptyMessage,
-  search,
   onSearchChange,
-  children,
-}: NameSearchProps<Item>) => {
-  const part = search.trim().toLocaleLowerCase();
-  const found = items.filter((item) => item.name.toLocaleLowerCase().includes(part));
-
-  if (items.length === 0) {
-    return <p className="text-muted-foreground">{emptyMessage}</p>;
-  }
-  return (
-    <>
-      <Field label={`Search ${noun}s`} error={undefined}>
-        {(control) => (
-          <Input
-            type="search"
-            autoComplete="off"
-            value={search}
-            onChange={(event) => {
-              onSearchChange(event.target.value);
-            }}
-            {...control}
-          />
-        )}
-      </Field>
-      {found.length === 0 && (
-        <p className="text-muted-foreground">
-          No {noun} matches “{search.trim()}”.
-        </p>
-      )}
-      {children(found)}
-    </>
-  );
-};
+  ...results
+}: NameSearchProps<Item>) => (
+  <>
+    {results.items.length > 0 && (
+      <NameSearchField
+        noun={results.noun}
+        search={results.search}
+        onSearchChange={onSearchChange}
+      />
+    )}
+    <NameSearchResults {...results} />
+  </>
+);

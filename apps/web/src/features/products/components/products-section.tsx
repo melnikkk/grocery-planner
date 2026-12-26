@@ -1,18 +1,21 @@
 import type { Product, Store } from '@grocery-planner/shared';
 import { Plus } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { FloatingAction } from '@/shared/ui/floating-action';
+import { NameSearchField } from '@/shared/ui/name-search-field';
+import { NameSearchResults } from '@/shared/ui/name-search-results';
 import { QueryContent } from '@/shared/ui/query-content';
+import { SafeAreaCover } from '@/shared/ui/safe-area-cover';
+import { noProductsMessage } from '../no-products-message';
 import { useProducts } from '../queries';
 import { useStoreFilter } from '../use-store-filter';
 import { AddProductDialog } from './add-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
 import { EditProductDialog } from './edit-product-dialog';
 import { ProductList } from './product-list';
-import { ProductSearch } from './product-search';
 import { ProductSelection } from './product-selection';
 import { StoreFilter } from './store-filter';
 
@@ -31,6 +34,8 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
   const [open, setOpen] = useState<OpenDialog | undefined>();
   const [selecting, setSelecting] = useState(false);
   const [search, setSearch] = useState('');
+  const searchBarRef = useRef<HTMLDivElement>(null);
+  const aboveResultsRef = useRef<HTMLDivElement>(null);
   const { chosen: storeId, inStore } = useStoreFilter();
   // The open product as it is now, which there is none of once someone else has deleted it.
   const current =
@@ -39,6 +44,15 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
       : products.data?.find((product) => product.id === open.product.id);
   const close = (): void => {
     setOpen(undefined);
+  };
+  // Scrolls back to where the results start, when the page is scrolled past it.
+  const searchFor = (text: string): void => {
+    setSearch(text);
+    const bar = searchBarRef.current?.getBoundingClientRect();
+    const above = aboveResultsRef.current?.getBoundingClientRect();
+    if (bar && above) {
+      document.documentElement.scrollTop += Math.min(0, above.bottom - bar.bottom);
+    }
   };
   const dialogProps = {
     fallbackFocusRef: headingRef,
@@ -50,8 +64,21 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
   };
 
   return (
-    <section className="space-y-4">
-      <div>
+    <section className="flex flex-col gap-3">
+      {products.data !== undefined && products.data.length > 0 && (
+        <>
+          <SafeAreaCover />
+          <div
+            ref={searchBarRef}
+            data-sticky-bar="search"
+            className="sticky top-[env(safe-area-inset-top)] z-10 -mx-6 -my-2 h-(--search-bar-height) bg-background px-6 py-2"
+          >
+            <NameSearchField noun="product" search={search} onSearchChange={searchFor} />
+          </div>
+        </>
+      )}
+      <StoreFilter stores={stores} chosen={storeId} />
+      <div ref={aboveResultsRef}>
         <Button
           type="button"
           variant="outline"
@@ -62,10 +89,14 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
           {selecting ? 'Stop selecting' : 'Select several'}
         </Button>
       </div>
-      <StoreFilter stores={stores} chosen={storeId} />
       <QueryContent query={products} name="products">
         {(loaded) => (
-          <ProductSearch products={loaded} search={search} onSearchChange={setSearch}>
+          <NameSearchResults
+            items={loaded}
+            noun="product"
+            emptyMessage={noProductsMessage}
+            search={search}
+          >
             {(found) => {
               const shown = inStore(found);
               return (
@@ -93,7 +124,7 @@ export const ProductsSection = ({ stores, headingRef }: ProductsSectionProps) =>
                 </>
               );
             }}
-          </ProductSearch>
+          </NameSearchResults>
         )}
       </QueryContent>
       {/* While selecting, it would only cover rows that are there to be ticked. */}

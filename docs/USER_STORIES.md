@@ -102,6 +102,7 @@ As a household member, I want to describe the products we buy, so that recipes a
 4. A pack size must be greater than zero and measured in a unit compatible with the product's unit.
 5. A product used in a recipe cannot be deleted. The message names the recipes that use it. Deleted recipes do not count.
 6. A member can show only the products of one store, or only those without a store.
+7. The list shows each product's unit, usual store, "Buy fresh", pack size and brand note. A product without a store that is not bought fresh is marked "No store". The search stays in view while the list scrolls.
 
 **Compatible units:** g with kg; ml with l, tsp (5 ml) and tbsp (15 ml); pcs only with pcs.
 

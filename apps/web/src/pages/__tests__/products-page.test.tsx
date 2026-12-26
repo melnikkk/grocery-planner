@@ -114,9 +114,16 @@ describe('products', () => {
     await renderPage();
 
     expect(rows()).toEqual([
-      'Pizza flourg · Aldi · Pack 1.5 kg · Caputo, blue pack',
-      'Tomatoesg · Buy fresh',
+      'Pizza flour, g · Aldi · Pack 1.5 kg · Caputo, blue pack',
+      'Tomatoes, g · Buy fresh',
     ]);
+  });
+
+  it('says which product has no store, unless it is bought fresh', async () => {
+    products = [{ ...tomatoes, buyFresh: false }];
+    await renderPage();
+
+    expect(rows()).toEqual(['Tomatoes, g · No store']);
   });
 
   it('says what belongs there when there are none', async () => {
@@ -125,11 +132,12 @@ describe('products', () => {
 
     expect(screen.getByText(/No products yet/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add product' })).toBeTruthy();
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('finds products by part of the name, whatever the case', async () => {
     await renderPage();
-    const search = screen.getByLabelText('Search products');
+    const search = screen.getByRole('searchbox', { name: 'Search products' });
 
     fireEvent.change(search, { target: { value: ' FLOU ' } });
     expect(rows()).toHaveLength(1);
@@ -179,7 +187,7 @@ describe('filtering by store', () => {
     chooseChip('No store');
 
     expect(chip('No store').getAttribute('aria-current')).toBe('true');
-    expect(rows()).toEqual(['Tomatoesg · Buy fresh']);
+    expect(rows()).toEqual(['Tomatoes, g · Buy fresh']);
   });
 
   it('finds nothing for a store that does not exist', async () => {

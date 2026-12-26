@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { FilterChip } from '@/shared/ui/filter-chip';
+import { SafeAreaCover } from '@/shared/ui/safe-area-cover';
 import type { Chip } from '../group-lines';
 
 interface GroupFilterProps {
@@ -25,11 +26,7 @@ export const GroupFilter = ({ chips, chosen }: GroupFilterProps) => {
 
   return (
     <>
-      {/* Keeps the lines from showing behind the phone’s status bar. It takes no room. */}
-      <div
-        aria-hidden
-        className="sticky top-0 z-10 -mx-6 mb-[calc(-0.75rem-env(safe-area-inset-top))] h-[env(safe-area-inset-top)] bg-background"
-      />
+      <SafeAreaCover />
       <nav
         aria-label="Show"
         className="sticky top-[env(safe-area-inset-top)] z-10 -mx-6 -my-2 bg-background"
