@@ -8,6 +8,11 @@ const days: Record<string, string> = {
   'webkit-iphone': '2046-03-03',
 };
 
+const failedRemovalDays: Record<string, string> = {
+  'chromium-pixel': '2049-06-06',
+  'webkit-iphone': '2050-07-07',
+};
+
 test('a dish whose recipe was deleted is removed only after a confirmation', async ({
   baseURL,
   page,
@@ -45,6 +50,42 @@ test('a dish whose recipe was deleted is removed only after a confirmation', asy
         `${recipe} was removed`,
       );
       await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+    },
+  );
+});
+
+test('focus moves to the message each time removing a dish fails', async ({
+  baseURL,
+  page,
+}, testInfo) => {
+  await withRecipeAndMenu(
+    { page, baseURL },
+    testInfo,
+    { name: 'Clingy stew', days: failedRemovalDays },
+    async ({ recipe, recipeId, menuId, create, deleteResource }) => {
+      await create(`/api/menus/${menuId}/dishes`, { recipeId });
+      expect((await deleteResource(`/api/recipes/${recipeId}`)).ok()).toBe(true);
+      await page.route('**/api/menus/*/dishes/*', (route) => route.abort());
+      await page.goto(`/menus/${menuId}`);
+      const dish = page.getByRole('button', { name: `${recipe} 2 portions` });
+      await activate(dish);
+      await activate(page.getByRole('dialog').getByRole('button', { name: 'Remove from menu' }));
+      const confirmation = page.getByRole('alertdialog');
+      const failure = confirmation.getByRole('alert');
+
+      const failToRemove = async (): Promise<void> => {
+        const failed = page.waitForEvent('requestfailed');
+        await activate(confirmation.getByRole('button', { name: 'Remove' }));
+        await failed;
+        await expect(failure).toHaveText('Not removed. Check your connection and try again.');
+        await expect(failure).toBeFocused();
+      };
+
+      await failToRemove();
+      await failToRemove();
+      await expectNoAccessibilityViolations(page);
+      await activate(confirmation.getByRole('button', { name: 'Cancel' }));
+      await expect(dish).toBeFocused();
     },
   );
 });

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { focusOnMount } from '@/shared/ui/focus-on-mount';
+import { FocusedAlert } from '@/shared/ui/focused-alert';
 import { QueryContent } from '@/shared/ui/query-content';
 import { SheetActions } from '@/shared/ui/sheet-actions';
 import { addDishFailureMessage } from '../add-dish-failure-message';
@@ -69,11 +70,7 @@ export const AddToMenuDialog = ({ recipe, fallbackFocusRef, onClose }: AddToMenu
               );
             }}
           </QueryContent>
-          {error !== null && (
-            <p ref={focusOnMount} tabIndex={-1} role="alert">
-              {addDishFailureMessage(error)}
-            </p>
-          )}
+          {error !== null && <FocusedAlert>{addDishFailureMessage(error)}</FocusedAlert>}
         </SheetActions>
       ) : (
         <div className="flex flex-col gap-3">

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Button } from './button';
 import { Dialog, type DialogProps } from './dialog';
+import { FocusedAlert } from './focused-alert';
 
 interface ConfirmDialogProps extends Pick<DialogProps, 'title' | 'fallbackFocusRef' | 'onCancel'> {
   description: string;
@@ -49,11 +50,7 @@ export const ConfirmDialog = ({
       <p id={descriptionId} className="text-muted-foreground">
         {description}
       </p>
-      {failure !== undefined && (
-        <p role="alert" className="break-words">
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <FocusedAlert>{failure}</FocusedAlert>}
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
