@@ -23,9 +23,7 @@ export const Layout = () => (
               className={({ isActive }) =>
                 cn(
                   'flex h-16 items-center justify-center border-t-4 border-transparent text-sm outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground',
-                  isActive
-                    ? 'border-foreground font-bold underline underline-offset-4'
-                    : 'text-muted-foreground',
+                  isActive ? 'border-foreground font-bold' : 'text-muted-foreground',
                 )
               }
             >
