@@ -4,6 +4,7 @@ import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { focusOnMount } from '@/shared/ui/focus-on-mount';
 import { NameSearch } from '@/shared/ui/name-search';
 import { QueryContent } from '@/shared/ui/query-content';
 import { addDishFailureMessage } from '../add-dish-failure-message';
@@ -69,7 +70,11 @@ export const AddDishDialog = ({
           </>
         )}
       </QueryContent>
-      {error !== null && <p role="alert">{addDishFailureMessage(error)}</p>}
+      {error !== null && (
+        <p ref={focusOnMount} tabIndex={-1} role="alert">
+          {addDishFailureMessage(error)}
+        </p>
+      )}
       <div className="flex justify-end">
         <Button type="button" variant="outline" disabled={isPending} onClick={onDone}>
           Cancel

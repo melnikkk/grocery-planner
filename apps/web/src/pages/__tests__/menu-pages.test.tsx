@@ -232,9 +232,9 @@ describe('adding a dish', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: 'Pizza' }));
 
-    expect((await dialog.findByRole('alert')).textContent).toBe(
-      'Not saved. This recipe was deleted.',
-    );
+    const alert = await dialog.findByRole('alert');
+    expect(alert.textContent).toBe('Not saved. This recipe was deleted.');
+    expect(document.activeElement).toBe(alert);
     await waitFor(() => expect(dialog.queryByRole('button', { name: 'Pizza' })).toBeNull());
   });
 
