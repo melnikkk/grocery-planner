@@ -50,6 +50,11 @@ test('a member adds, renames and deletes a store while another member watches', 
     await expect(benRow(newName)).toBeVisible();
 
     await activate(renamedRow);
+    await field.press('Enter');
+    await expect(sheet).toBeHidden();
+    await expect(renamedRow).toBeFocused();
+
+    await activate(renamedRow);
     await activate(sheet.getByRole('button', { name: 'Delete store' }));
     const warning = page.getByRole('alertdialog');
     await expect(sheet).toHaveCount(0);

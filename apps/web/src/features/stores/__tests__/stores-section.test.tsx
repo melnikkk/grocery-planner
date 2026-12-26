@@ -216,6 +216,32 @@ describe('renaming a store', () => {
     expect(writes).toEqual([`PUT /api/stores/${aldi.id} {"name":"Aldi Nord"}`]);
   });
 
+  it.each([
+    ['as it was', aldi.name],
+    ['with added spaces', ` ${aldi.name} `],
+  ])('closes without saving or announcing when the name is left %s', async (_, name) => {
+    await renderLoaded();
+
+    submitRename(openStore(aldi), name);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText(/was renamed/)).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it('saves and announces a change of letter case', async () => {
+    answerWrite = () => {
+      stores = [{ ...aldi, name: 'ALDI' }, lidl];
+      return json(200, stores[0]);
+    };
+    await renderLoaded();
+
+    submitRename(openStore(aldi), 'ALDI');
+
+    expect(await screen.findByText('Aldi was renamed to ALDI')).toBeTruthy();
+    expect(writes).toEqual([`PUT /api/stores/${aldi.id} {"name":"ALDI"}`]);
+  });
+
   it('keeps the typed name when someone else deleted the store', async () => {
     answerWrite = () => {
       stores = [lidl];
