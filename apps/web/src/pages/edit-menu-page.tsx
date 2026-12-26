@@ -1,13 +1,14 @@
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { MenuForm } from '@/features/menus/components/menu-form';
 import { useMenuToEdit, useUpdateMenu } from '@/features/menus/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const EditMenuPage = () => {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
+  const goBack = useGoBack(`/menus/${id}`);
   const menu = useMenuToEdit(id);
   const { mutateAsync } = useUpdateMenu(id);
   // Once loaded, the form stays, so that typed changes survive when someone else deletes it.
@@ -31,10 +32,8 @@ export const EditMenuPage = () => {
                 key={loaded.id}
                 initialValues={{ startDate: loaded.startDate, endDate: loaded.endDate }}
                 save={(input) => mutateAsync({ id: loaded.id, input })}
-                onSaved={() => {
-                  void navigate(`/menus/${loaded.id}`, { replace: true });
-                }}
-                cancelTo={`/menus/${loaded.id}`}
+                onSaved={goBack}
+                onCancel={goBack}
               />
             </>
           )}

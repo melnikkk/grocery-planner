@@ -1,14 +1,15 @@
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { RecipeForm } from '@/features/recipes/components/recipe-form';
 import { useRecipeToEdit, useUpdateRecipe } from '@/features/recipes/queries';
 import { toFormValues } from '@/features/recipes/recipe-form-values';
 import { isMissingRecord } from '@/shared/api/missing-record';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const EditRecipePage = () => {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
+  const goBack = useGoBack(`/recipes/${id}`);
   const recipe = useRecipeToEdit(id);
   const { mutateAsync } = useUpdateRecipe();
   // Once loaded, the form stays, so that typed changes survive when someone else deletes it.
@@ -28,10 +29,8 @@ export const EditRecipePage = () => {
               key={loaded.id}
               initialValues={toFormValues(loaded)}
               save={(input) => mutateAsync({ id: loaded.id, input })}
-              onSaved={() => {
-                void navigate(`/recipes/${loaded.id}`, { replace: true });
-              }}
-              cancelTo={`/recipes/${loaded.id}`}
+              onSaved={goBack}
+              onCancel={goBack}
             />
           )}
         </QueryContent>

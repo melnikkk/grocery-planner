@@ -493,6 +493,8 @@ describe('editing a recipe', () => {
     const bread = { ...pizza, id: basil.id, name: 'Bread' };
     recipes = [bread, pizza];
     const router = await renderAt(`/recipes/${bread.id}`);
+    await act(() => router.navigate(`/recipes/${pizza.id}`));
+    await screen.findByRole('heading', { name: 'Pizza' });
     await act(() => router.navigate(`/recipes/${pizza.id}/edit`));
     await screen.findByLabelText('Name');
     answerWrite = () => json(200, pizza);
@@ -512,14 +514,6 @@ describe('editing a recipe', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Edit' }));
 
     expect((await screen.findByLabelText<HTMLInputElement>('Name')).value).toBe('Calzone');
-  });
-
-  it('returns to the recipe on cancel', async () => {
-    await editPizza();
-
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
-      `/recipes/${pizza.id}`,
-    );
   });
 
   it('keeps the input when saving fails', async () => {

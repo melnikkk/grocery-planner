@@ -414,6 +414,7 @@ Warnings are calculated when read and never stored, so they are always current.
 - On Menus and Recipes, tapping a row opens it, and its dots button shows its actions in a bottom sheet, the most useful first and Delete last.
 - The stores and the household's members show only their list with a quiet “+ Add” row under it. The row, and a tap on a store, open a bottom sheet with one focused field; a store is deleted from the end of its sheet. A tap on a member opens a sheet to remove them or to leave, which asks first.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.
+- Save and Cancel on the pages that edit a recipe or a menu’s dates go back to the page they were opened from, or to the item’s page if the edit page was the first one opened.
 - Frozen lists show "This menu has ended, so its list no longer updates".
 - Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
 - Dialogs use the native `<dialog>` element, as in `shared/ui/confirm-dialog.tsx`, because shadcn/ui's dialogs inject a `<style>` element that our content security policy blocks.

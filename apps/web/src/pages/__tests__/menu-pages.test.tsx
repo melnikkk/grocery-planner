@@ -321,7 +321,7 @@ describe('changing the dates of a menu', () => {
 
     expect(await screen.findByRole('heading', { name: '24 Dec 2026 – 26 Dec 2026' })).toBeTruthy();
     expect(router.state.location.pathname).toBe(`/menus/${christmas.id}`);
-    expect(router.state.historyAction).toBe('REPLACE');
+    expect(router.state.historyAction).toBe('POP');
     expect(menuServer.writes).toEqual([
       {
         request: `PUT /api/menus/${christmas.id}`,
