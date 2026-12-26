@@ -51,6 +51,15 @@ export const menuSummarySchema = z.object({
 
 export type MenuSummary = z.infer<typeof menuSummarySchema>;
 
+export const menuOverviewSchema = menuSummarySchema.extend({
+  // One for each dish, in the order the menu shows them.
+  dishNames: z.array(z.string().min(1)),
+  // Lines marked as at home are in neither count.
+  shopping: z.object({ taken: z.int().nonnegative(), open: z.int().nonnegative() }),
+});
+
+export type MenuOverview = z.infer<typeof menuOverviewSchema>;
+
 export const menuDishSchema = z.object({
   id: z.uuid(),
   recipe: z.object({ id: z.uuid(), name: z.string().min(1), deleted: z.boolean() }),

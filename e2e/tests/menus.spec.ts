@@ -220,10 +220,13 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await dialog.getByLabel('Search recipes').fill(recipe);
   await activate(dialog.getByRole('button', { name: recipe }));
   await expect(dishes).toHaveCount(1);
+  // The live update can show the dish before the dialog closes.
+  await expect(dialog).toBeHidden();
 
   await activate(page.getByRole('link', { name: 'Back to menus' }));
-  const link = page.getByRole('link', { name: period.title });
-  await expect(link).toBeVisible();
+  const link = page.getByRole('link', { name: new RegExp(`^${range}`) });
+  await expect(link).toContainText(recipe);
+  await expect(link).toContainText('0 of 1 bought');
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
 
@@ -240,6 +243,13 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(dialog.getByRole('link', { name: 'Open shopping list' }));
   await expect(page).toHaveURL(/\/shopping\//);
   await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toBeVisible();
+  const tick = page.waitForResponse((response) => response.request().method() === 'PATCH');
+  await page.getByRole('checkbox', { name: 'Buckwheat' }).check();
+  expect((await tick).status()).toBe(200);
+  await openMenus(page);
+  await expect(link).toContainText('Shopping done');
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
 
   await openRecipes(page);
   const recipeDots = page.getByRole('button', { name: `More actions for ${recipe}` });

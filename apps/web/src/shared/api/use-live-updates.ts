@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { openLiveConnection } from './live-connection';
-import { invalidationKey, sessionQueryKey } from './query-keys';
+import { invalidationKeys, sessionQueryKey } from './query-keys';
 
 // Requests already in flight are restarted: a change saved after such a request
 // was answered, but before this connection opened, sent us no event. React Query
@@ -23,7 +23,9 @@ export const useLiveUpdates = (): { connected: boolean } => {
         void restartActiveQueries(queryClient);
       },
       onChange: (change) => {
-        void queryClient.invalidateQueries({ queryKey: invalidationKey(change) });
+        for (const queryKey of invalidationKeys(change)) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
       },
       onLost: () => {
         setConnected(false);

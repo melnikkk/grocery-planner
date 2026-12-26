@@ -70,6 +70,7 @@ export {
   dishInputSchema,
   menuDishSchema,
   menuInputSchema,
+  menuOverviewSchema,
   menuSchema,
   menuSummarySchema,
   type DishChange,
@@ -77,5 +78,6 @@ export {
   type Menu,
   type MenuDish,
   type MenuInput,
+  type MenuOverview,
   type MenuSummary,
 } from './schemas/menus';

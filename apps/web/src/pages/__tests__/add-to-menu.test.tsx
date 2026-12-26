@@ -3,10 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuSummary, Recipe } from '@grocery-planner/shared';
+import type { MenuOverview, Recipe } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
+import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 import { RecipePage } from '../recipe-page';
 
@@ -19,12 +20,13 @@ const pizza: Recipe = {
   ingredients: [],
 };
 
-const menu = (id: string, startDate: string, endDate: string, ended: boolean): MenuSummary => ({
+const menu = (id: string, startDate: string, endDate: string, ended: boolean): MenuOverview => ({
   id,
   startDate,
   endDate,
   ended,
   current: false,
+  ...emptyOverview,
 });
 
 const summer = menu('22222222-2222-4222-8222-222222222222', '2030-07-01', '2030-07-07', false);
@@ -32,7 +34,7 @@ const spring = menu('33333333-3333-4333-8333-333333333333', '2030-04-01', '2030-
 const past = menu('44444444-4444-4444-8444-444444444444', '2020-01-01', '2020-01-07', true);
 const summerRange = /^1 Jul\w* 2030 – 7 Jul\w* 2030$/;
 
-let menus: Array<MenuSummary> = [];
+let menus: Array<MenuOverview> = [];
 let writes: Array<{ request: string; body: unknown }> = [];
 let answerWrite: () => Response;
 

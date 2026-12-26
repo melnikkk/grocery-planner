@@ -18,11 +18,12 @@ import {
 const menusQueryKey = queryKeys.topic('menus');
 
 export const useMenus = () =>
-  useQuery({ queryKey: menusQueryKey, queryFn: ({ signal }) => fetchMenus(signal) });
+  useQuery({ queryKey: queryKeys.menuList, queryFn: ({ signal }) => fetchMenus(signal) });
 
 const menuQuery = (id: string) =>
   queryOptions({
-    queryKey: [...menusQueryKey, id],
+    // Named, so that no id in the address can match the key of the list.
+    queryKey: [...menusQueryKey, 'menu', id],
     queryFn: ({ signal }) => fetchMenu(id, signal),
     retry: retryUnlessMissing,
   });

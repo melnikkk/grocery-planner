@@ -1,13 +1,14 @@
-import type { MenuSummary } from '@grocery-planner/shared';
+import type { MenuOverview } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { LinkRow } from '@/shared/ui/link-row';
 import { formatDateRange } from '../calendar-days';
 import { useDeleteMenu } from '../queries';
 import { MenuActions } from './menu-actions';
+import { MenuRowContent } from './menu-row-content';
 
 interface MenuListProps {
-  menus: ReadonlyArray<MenuSummary>;
+  menus: ReadonlyArray<MenuOverview>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
 }
 
@@ -38,7 +39,7 @@ export const MenuList = ({ menus, fallbackFocusRef }: MenuListProps) => {
                 setOpenId(menu.id);
               }}
             >
-              {formatDateRange(menu)}
+              <MenuRowContent menu={menu} />
             </LinkRow>
           ))}
         </ul>

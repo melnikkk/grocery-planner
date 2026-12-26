@@ -13,6 +13,7 @@ import { NewMenuPage } from '@/pages/new-menu-page';
 import { queryKeys } from '@/shared/api/query-keys';
 import { settle } from './list-server';
 import { christmas, menuServer } from './menu-server';
+import { receiveEvent } from './receive-event';
 import { session } from './session';
 
 let client = createQueryClient();
@@ -48,6 +49,12 @@ export const openMenu = (menu: Menu = christmas) => {
 // What a live update, or a change made by someone else, does.
 export const refresh = async (): Promise<void> => {
   await act(() => client.invalidateQueries({ queryKey: queryKeys.topic('menus') }));
+  await settle();
+};
+
+// What the live event for a changed shopping list does.
+export const announceListChange = async (menuId: string): Promise<void> => {
+  await receiveEvent(client, { topic: 'list', menuId });
   await settle();
 };
 

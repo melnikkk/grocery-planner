@@ -5,6 +5,7 @@ import type {
   Menu,
   MenuDish,
   MenuInput,
+  MenuOverview,
   MenuSummary,
 } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
@@ -14,6 +15,7 @@ import { currentRecipesOf } from '../../db/not-deleted';
 import { menuDishes, menus, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
 import { recalculateLists } from '../list/recalculation';
+import { countLinesByMenu } from '../list/service';
 
 const summaryColumns = {
   id: menus.id,
@@ -77,12 +79,36 @@ const withDishes = async (reader: Database | Transaction, menu: MenuSummary): Pr
   dishes: await selectDishes(reader, eq(menuDishes.menuId, menu.id)),
 });
 
-export const listMenus = (database: Database, householdId: string): Promise<Array<MenuSummary>> =>
+// In the order of a menu's page: by day, with the dishes for any day last.
+const selectDishNames = (database: Database, householdId: string) =>
   database
-    .select(summaryColumns)
-    .from(menus)
+    .select({ menuId: menuDishes.menuId, name: recipes.name })
+    .from(menuDishes)
+    .innerJoin(menus, eq(menus.id, menuDishes.menuId))
+    .innerJoin(recipes, eq(recipes.id, menuDishes.recipeId))
     .where(eq(menus.householdId, householdId))
-    .orderBy(desc(menus.startDate), desc(menus.endDate), desc(menus.createdAt), desc(menus.id));
+    .orderBy(menuDishes.day, menuDishes.createdAt, menuDishes.id);
+
+export const listMenus = async (
+  database: Database,
+  householdId: string,
+): Promise<Array<MenuOverview>> => {
+  const [summaries, dishes, lineCounts] = await Promise.all([
+    database
+      .select(summaryColumns)
+      .from(menus)
+      .where(eq(menus.householdId, householdId))
+      .orderBy(desc(menus.startDate), desc(menus.endDate), desc(menus.createdAt), desc(menus.id)),
+    selectDishNames(database, householdId),
+    countLinesByMenu(database, householdId),
+  ]);
+  const dishesByMenu = Map.groupBy(dishes, ({ menuId }) => menuId);
+  return summaries.map((menu) => ({
+    ...menu,
+    dishNames: (dishesByMenu.get(menu.id) ?? []).map(({ name }) => name),
+    shopping: lineCounts.get(menu.id) ?? { taken: 0, open: 0 },
+  }));
+};
 
 export const findMenu = async (
   database: Database,
