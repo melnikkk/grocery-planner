@@ -8,7 +8,7 @@ import { MissingListMenu } from '@/features/menus/components/missing-list-menu';
 import { writeLastListMenu } from '@/features/menus/last-list-menu';
 import { useMenu, useMenus } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
-import { useChangeProducts } from '@/features/products/queries';
+import { useAddProduct, useChangeProducts, useProducts } from '@/features/products/queries';
 import { useStores } from '@/features/stores/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -21,6 +21,8 @@ export const ShoppingListPage = () => {
   const list = useList(id);
   const menus = useMenus();
   const stores = useStores();
+  const products = useProducts();
+  const { mutateAsync: createProduct } = useAddProduct();
   const { mutateAsync: changeProducts } = useChangeProducts();
   const missing = isMissingRecord(menu.error);
   const title = useMenuTitle(menu.data, missing);
@@ -64,6 +66,8 @@ export const ShoppingListPage = () => {
                   ended={ended}
                   stores={stores}
                   dishesPath={`/menus/${id}`}
+                  products={products}
+                  createProduct={createProduct}
                   setUsualStore={({ productId, storeId }) =>
                     // A product bought fresh is listed under Buy fresh, whatever its store is.
                     changeProducts({ productIds: [productId], storeId, buyFresh: false })

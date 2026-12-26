@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import {
   coveredBy,
+  coveredForMenu,
   largerNeed,
   noAmounts,
   reopenedNeed,
@@ -11,10 +12,12 @@ import { listItems } from '../../db/schema';
 import {
   coveredColumns,
   coveredOfRow,
-  customQuantityOf,
+  extraColumns,
+  extraOfRow,
   needColumns,
   needOfRow,
   packOf,
+  partsOfRow,
   type LineRow,
 } from './line-amounts';
 import { saveRecalculatedLists } from './recalculation';
@@ -24,16 +27,17 @@ const coverLine = async (
   row: LineRow,
   status: Exclude<LineStatus, 'open'>,
 ): Promise<void> => {
-  // An extra is not calculated, so it covers nothing. A line that switches between taken and at
-  // home never covers less than before, because what was bought is still there.
+  // A one-off item is not calculated, so it covers nothing. A line that switches between taken and
+  // at home never covers less than before, because what was bought is still there.
   const covered =
     row.productId === null
       ? noAmounts
       : coveredBy(status, {
-          need: largerNeed(needOfRow(row), coveredOfRow(row)),
-          customQuantity: customQuantityOf(row),
-          isNeeded: row.isNeeded,
-          extra: null,
+          ...partsOfRow(row),
+          need: largerNeed(
+            needOfRow(row),
+            coveredForMenu({ covered: coveredOfRow(row), extra: extraOfRow(row) }),
+          ),
           pack: packOf(row),
         });
   await transaction
@@ -58,13 +62,11 @@ const takeOverOpenLine = async (transaction: Transaction, row: LineRow, productI
       ),
     )
     .returning();
-  const { need, isNeeded } = reopenedNeed(
-    { need: needOfRow(row), isNeeded: row.isNeeded, extra: null },
-    open === undefined
-      ? undefined
-      : { need: needOfRow(open), isNeeded: open.isNeeded, extra: null },
+  const { need, isNeeded, extra } = reopenedNeed(
+    partsOfRow(row),
+    open === undefined ? undefined : partsOfRow(open),
   );
-  return { ...needColumns(need), isNeeded };
+  return { ...needColumns(need), isNeeded, ...extraColumns(extra) };
 };
 
 const reopenLine = async (transaction: Transaction, row: LineRow): Promise<void> => {

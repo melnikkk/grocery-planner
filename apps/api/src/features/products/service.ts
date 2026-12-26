@@ -12,6 +12,7 @@ import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
+import { keepExtrasAsOneOffs } from '../list/deleted-product';
 import { recalculateListsWithProducts } from '../list/recalculation';
 
 type ProductRow = typeof products.$inferSelect;
@@ -63,7 +64,7 @@ const assertNotInRecipes = async (
 };
 
 // Stores count their products and recipes show product names, so they change together.
-const publishProductChange = (afterCommit: AfterCommit): void => {
+export const publishProductChange = (afterCommit: AfterCommit): void => {
   afterCommit.publish({ topic: 'products' });
   afterCommit.publish({ topic: 'stores' });
   afterCommit.publish({ topic: 'recipes' });
@@ -156,5 +157,6 @@ export const deleteProduct = (
     if (deleted.length === 0) {
       throw notFound();
     }
+    await keepExtrasAsOneOffs(transaction, afterCommit, householdId, productId);
     publishProductChange(afterCommit);
   });

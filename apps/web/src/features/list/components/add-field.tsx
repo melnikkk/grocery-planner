@@ -1,17 +1,27 @@
-import { oneOffInputSchema, groupKeyOf, type ListGroup, type Store } from '@grocery-planner/shared';
+import {
+  groupKeyOf,
+  type ListGroup,
+  type ListLine,
+  type Product,
+  type Store,
+} from '@grocery-planner/shared';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { saveFailureMessage } from '@/shared/api/save-failure-message';
-import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { RadioChip } from '@/shared/ui/radio-chip';
-import { groupTitle } from '../group-lines';
-import { extraGroups, targetOfKey } from '../group-targets';
-import { useAddExtra } from '../queries';
-import { saveFailureMessages } from '../save-failure-messages';
+import { choosableGroups, targetOfKey } from '../group-targets';
+import { linesOfProduct } from '../product-lines';
+import { suggestionsFor } from '../suggestions';
+import { useAddToList, type CreateProduct } from '../use-add-to-list';
+import { AddMoreDialog } from './add-more-dialog';
+import { BuyAtChoice } from './buy-at-choice';
+import { ProductSuggestions } from './product-suggestions';
 
 interface AddFieldProps {
   menuId: string;
+  lines: ReadonlyArray<ListLine>;
   stores: ReadonlyArray<Store>;
+  products: UseQueryResult<ReadonlyArray<Product>>;
+  createProduct: CreateProduct;
   // The key of the group being viewed, or null for every group.
   viewed: string | null;
   announce: (message: string) => void;
@@ -22,78 +32,109 @@ const keepFocus = (event: MouseEvent): void => {
   event.preventDefault();
 };
 
-export const AddField = ({ menuId, stores, viewed, announce }: AddFieldProps) => {
-  const { mutateAsync } = useAddExtra(menuId);
+export const AddField = ({
+  menuId,
+  lines,
+  stores,
+  products,
+  createProduct,
+  viewed,
+  announce,
+}: AddFieldProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const radioName = useId();
   const errorId = useId();
   const [name, setName] = useState('');
-  const [error, setError] = useState<string>();
-  // The mutation reports that it is pending too late to stop a double submit.
-  const [saving, setSaving] = useState(false);
+  const [moreOf, setMoreOf] = useState<Product>();
   const [choice, setChoice] = useState<{ viewed: string | null; key?: string }>({ viewed });
   if (choice.viewed !== viewed) {
     setChoice({ viewed });
   }
-  const groups: Array<ListGroup> = extraGroups(stores);
+  const groups: Array<ListGroup> = choosableGroups(stores);
   const offered = (key: string | null | undefined): string | undefined =>
     groups.map(groupKeyOf).find((offeredKey) => offeredKey === key);
   const chosen = offered(choice.key) ?? offered(viewed) ?? 'any';
+  const group = targetOfKey(chosen);
   const typed = name.trim() !== '';
+  const clear = (): void => {
+    setName('');
+  };
+  const { saving, error, clearError, addProduct, addOneOff, saveAndAdd } = useAddToList({
+    menuId,
+    group,
+    createProduct,
+    announce,
+    onAdded: clear,
+  });
+  const listed = new Set(lines.flatMap((line) => (line.kind === 'product' ? line.productId : [])));
 
-  const submit = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
+  // The buttons of the suggestions go once something is added, so the field takes the focus.
+  const fromField = (add: () => void): void => {
     inputRef.current?.focus();
-    if (saving || !typed) {
+    add();
+  };
+  const choose = (product: Product): void => {
+    fromField(() => {
+      if (saving) {
+        return;
+      }
+      if (listed.has(product.id)) {
+        clearError();
+        setMoreOf(product);
+      } else {
+        void addProduct(product.id);
+      }
+    });
+  };
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    if (!typed) {
       return;
     }
-    const input = oneOffInputSchema.safeParse({ name, quantity: null, group: targetOfKey(chosen) });
-    if (!input.success) {
-      setError(input.error.issues[0]?.message);
-      return;
+    const { exact } = suggestionsFor(products.data ?? [], name);
+    if (exact === undefined) {
+      fromField(() => void addOneOff(name));
+    } else {
+      choose(exact);
     }
-    setError(undefined);
-    setSaving(true);
-    try {
-      const added = await mutateAsync(input.data);
-      setName('');
-      announce(`${added.name} was added to ${groupTitle(added.group)}`);
-    } catch (failure) {
-      setError(saveFailureMessage(failure, saveFailureMessages));
-    }
-    setSaving(false);
   };
 
   return (
-    <form noValidate className="space-y-2 px-6 py-3" onSubmit={(event) => void submit(event)}>
-      {typed && (
-        <fieldset className="min-w-0">
-          <legend className="text-sm text-muted-foreground">Buy at</legend>
+    <>
+      <form noValidate className="space-y-2 px-6 py-3" onSubmit={submit}>
+        {typed && (
           <div
-            className="flex max-h-[25dvh] flex-wrap gap-2 overflow-y-auto p-1"
+            className="flex max-h-[40dvh] flex-col gap-2"
             role="presentation"
             onMouseDown={keepFocus}
           >
-            {groups.map((group) => (
-              <RadioChip
-                key={groupKeyOf(group)}
-                name={radioName}
-                label={groupTitle(group)}
-                chosen={groupKeyOf(group) === chosen}
-                onChoose={() => {
-                  setChoice({ viewed, key: groupKeyOf(group) });
-                }}
-              />
-            ))}
+            <ProductSuggestions
+              typed={name}
+              products={products}
+              stores={stores}
+              listed={listed}
+              saving={saving}
+              onChoose={choose}
+              onAddOnce={() => {
+                fromField(() => void addOneOff(name));
+              }}
+              onSave={() => {
+                fromField(() => void saveAndAdd(name));
+              }}
+            />
+            <BuyAtChoice
+              groups={groups}
+              chosen={chosen}
+              onChoose={(key) => {
+                setChoice({ viewed, key });
+              }}
+            />
           </div>
-        </fieldset>
-      )}
-      {error !== undefined && (
-        <p id={errorId} role="alert" className="text-sm break-words">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
+        )}
+        {error !== undefined && (
+          <p id={errorId} role="alert" className="text-sm break-words">
+            {error}
+          </p>
+        )}
         <Input
           ref={inputRef}
           aria-label="Add to the list"
@@ -105,15 +146,24 @@ export const AddField = ({ menuId, stores, viewed, announce }: AddFieldProps) =>
           value={name}
           onChange={(event) => {
             setName(event.target.value);
-            setError(undefined);
+            clearError();
           }}
         />
-        {typed && (
-          <Button type="submit" onMouseDown={keepFocus}>
-            Add
-          </Button>
-        )}
-      </div>
-    </form>
+      </form>
+      {moreOf !== undefined && (
+        <AddMoreDialog
+          menuId={menuId}
+          product={moreOf}
+          lines={linesOfProduct(lines, moreOf.id)}
+          group={group}
+          fallbackFocusRef={inputRef}
+          announce={announce}
+          onAdded={clear}
+          onClose={() => {
+            setMoreOf(undefined);
+          }}
+        />
+      )}
+    </>
   );
 };

@@ -78,6 +78,13 @@
       "when": 1798197491378,
       "tag": "0010_update-lists-with-the-plan",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798322235146,
+      "tag": "0011_add-product-extras",
+      "breakpoints": true
     }
   ]
 }

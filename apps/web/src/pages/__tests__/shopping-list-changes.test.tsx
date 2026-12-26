@@ -105,13 +105,13 @@ describe('adding to the list', () => {
         body: { name: 'Napkins', quantity: null, group: { kind: 'any' } },
       },
     ]);
-    expect(shownGroups()).toContainEqual(['Any store', [['Napkins', 'Extra']]]);
+    expect(shownGroups()).toContainEqual(['Any store', [['Napkins']]]);
     expect(screen.getByRole('status').textContent).toBe('Napkins was added to Any store');
     expect(field().value).toBe('');
     expect(document.activeElement).toBe(field());
   });
 
-  it('adds with the button, to the chosen store, and keeps the choice', async () => {
+  it('adds to the chosen store, and keeps the choice', async () => {
     listServer.answerWrite = () => save(oneOffLine(3, 'Rice', { group: storeExtra }));
     await openShoppingList();
     type('Rice');
@@ -123,7 +123,7 @@ describe('adding to the list', () => {
     ]);
 
     choose('Store A');
-    click('Add');
+    await enter();
     await settle();
 
     expect(listServer.writes[0]?.body).toEqual({
@@ -251,8 +251,7 @@ describe('adding to the list', () => {
     await openShoppingList();
 
     expect(linesIn('Store A')).toEqual(['Milk', 'Milk']);
-    expect(screen.getByRole('button', { name: 'More actions for Milk' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'More actions for Milk (extra)' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'More actions for Milk' })).toHaveLength(2);
   });
 });
 
@@ -272,7 +271,7 @@ describe('an extra', () => {
     listServer.answerWrite = () => save({ ...rice, name: 'Brown rice', group: { kind: 'any' } });
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Edit');
     expect([valueOf('Name'), valueOf('Amount'), valueOf('Unit'), valueOf('Store')]).toEqual([
       'Rice',
@@ -298,7 +297,7 @@ describe('an extra', () => {
     listServer.answerWrite = () => save({ ...rice, group: { kind: 'fresh' } });
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Edit');
     fill('Amount', '1,5');
     fill('Unit', 'kg');
@@ -316,7 +315,7 @@ describe('an extra', () => {
   it('requires a name', async () => {
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Edit');
     fill('Name', '');
     click('Save');
@@ -332,7 +331,7 @@ describe('an extra', () => {
     };
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Delete');
     await closed();
 
@@ -346,7 +345,7 @@ describe('an extra', () => {
   it('stays, and says so, when it cannot be deleted', async () => {
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Delete');
 
     expect((await screen.findByRole('alert')).textContent).toContain('Check your connection');
@@ -360,10 +359,10 @@ describe('an extra', () => {
     };
     await openShoppingList();
 
-    await open('More actions for Rice (extra)');
+    await open('More actions for Rice');
     click('Delete');
 
-    expect((await screen.findByRole('alert')).textContent).toBe('This extra was already deleted.');
+    expect((await screen.findByRole('alert')).textContent).toBe('This item was already deleted.');
   });
 });
 

@@ -8,28 +8,28 @@ import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
 import { UnitOptions } from '@/shared/ui/unit-options';
-import { extraFormSchema, type ExtraFormValues } from '../extra-form-values';
+import { oneOffFormSchema, type OneOffFormValues } from '../one-off-form-values';
 import { groupTitle } from '../group-lines';
-import { extraGroups } from '../group-targets';
+import { choosableGroups } from '../group-targets';
 import { saveFailureMessages } from '../save-failure-messages';
 
-interface ExtraFormProps {
-  initialValues: ExtraFormValues;
+interface OneOffFormProps {
+  initialValues: OneOffFormValues;
   stores: ReadonlyArray<Store>;
   save: (input: OneOffInput) => Promise<unknown>;
   onSaved: (name: string) => void;
   onCancel: () => void;
 }
 
-export const ExtraForm = ({ initialValues, stores, save, onSaved, onCancel }: ExtraFormProps) => {
+export const OneOffForm = ({ initialValues, stores, save, onSaved, onCancel }: OneOffFormProps) => {
   const {
     register,
     handleSubmit,
     setError,
     setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<ExtraFormValues, unknown, OneOffInput>({
-    resolver: zodResolver(extraFormSchema),
+  } = useForm<OneOffFormValues, unknown, OneOffInput>({
+    resolver: zodResolver(oneOffFormSchema),
     defaultValues: initialValues,
   });
 
@@ -74,7 +74,7 @@ export const ExtraForm = ({ initialValues, stores, save, onSaved, onCancel }: Ex
       <Field label="Store" error={errors.group?.message}>
         {(control) => (
           <Select {...control} {...register('group')}>
-            {extraGroups(stores).map((group) => (
+            {choosableGroups(stores).map((group) => (
               <option key={groupKeyOf(group)} value={groupKeyOf(group)}>
                 {groupTitle(group)}
               </option>

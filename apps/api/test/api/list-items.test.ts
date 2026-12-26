@@ -246,7 +246,7 @@ describe('PUT /api/list-items/:id', () => {
     const other = await putExtra(extra.id, { name: 'Taken over' }, cleo);
     const unknown = await putExtra(unknownId);
 
-    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_AN_EXTRA']);
+    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_A_ONE_OFF']);
     expect([store.status, codeOf(store)]).toEqual([409, 'STORE_NOT_FOUND']);
     expect([other.status, unknown.status]).toEqual([404, 404]);
     expect(await linesOf(ana, menuId)).toContainEqual(extra);
@@ -270,7 +270,7 @@ describe('DELETE /api/list-items/:id', () => {
     const productLine = await deleteThrough(ana, `/api/list-items/${(await flourLine()).id}`);
     const other = await deleteThrough(cleo, `/api/list-items/${extra.id}`);
 
-    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_AN_EXTRA']);
+    expect([productLine.status, codeOf(productLine)]).toEqual([409, 'NOT_A_ONE_OFF']);
     expect([other.status, codeOf(other)]).toEqual([404, 'NOT_FOUND']);
     expect(await linesOf(ana, menuId)).toHaveLength(2);
   });
@@ -364,7 +364,7 @@ describe('PATCH /api/list-items/:id', () => {
     const other = await change(id, { status: 'at_home' }, cleo);
     const unknown = await change(unknownId, { status: 'at_home' });
 
-    expect([onExtra.status, codeOf(onExtra)]).toEqual([409, 'NOT_A_MENU_LINE']);
+    expect([onExtra.status, codeOf(onExtra)]).toEqual([409, 'NOT_A_PRODUCT_LINE']);
     expect([empty.status, gone.status, other.status, unknown.status]).toEqual([400, 400, 404, 404]);
     expect(await linesOf(ana, menuId)).toEqual(before);
   });
@@ -417,8 +417,8 @@ describe('ticking a line', () => {
     expect(answers.map((response) => [response.status, codeOf(response)])).toEqual([
       [409, 'LINE_NOT_OPEN'],
       [409, 'LINE_NOT_OPEN'],
-      [409, 'NOT_A_MENU_LINE'],
-      [409, 'NOT_A_MENU_LINE'],
+      [409, 'NOT_A_PRODUCT_LINE'],
+      [409, 'NOT_A_PRODUCT_LINE'],
     ]);
     expect(await linesOf(ana, menuId)).toEqual(before);
   });

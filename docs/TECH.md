@@ -1,6 +1,6 @@
 # Grocery Planner: Technical Vision
 
-Status: draft v0.6, 2026-12-22. Based on `PRODUCT.md` v1.1 and `USER_STORIES.md` v0.3.
+Status: draft v0.7, 2026-12-26. Based on `PRODUCT.md` v1.2 and `USER_STORIES.md` v0.4.
 
 `PRODUCT.md` explains why, `USER_STORIES.md` defines what, and this document defines how. If they conflict, stop and ask.
 
@@ -34,15 +34,19 @@ Phone (React PWA) ──HTTPS──> Tailscale Funnel ──> Raspberry Pi
 
 ## 2. Story decisions behind this design
 
-These were agreed during the technical discussion and are included in `USER_STORIES.md` v0.3.
+These were agreed during the technical discussion and are included in `USER_STORIES.md` v0.4.
 
-| Story            | Decision                                                                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| US-01            | A member must have an email, which is how they are added. They are listed before their first sign-in. Their name comes from Google at first sign-in; until then the email is shown.                        |
-| US-06.8, US-08.1 | Every menu has a list from the start. There is no "create list" step and a dish is not required, so a list may contain only extras.                                                                        |
-| US-10.7          | A tick shows immediately. If saving fails or takes over 5 seconds, it reverts and the line shows "Not saved" with a retry.                                                                                 |
-| US-12.1          | A list is frozen once its menu's end date has passed: menu, recipe and product changes no longer recalculate it. Ticks and manual edits still work. Moving the end date to today or later recalculates it. |
-| US-15.1          | People who do not use the app, such as a child, are stored separately from members because they have no email.                                                                                             |
+| Story            | Decision                                                                                                                                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| US-01            | A member must have an email, which is how they are added. They are listed before their first sign-in. Their name comes from Google at first sign-in; until then the email is shown.                                  |
+| US-06.8, US-08.1 | Every menu has a list from the start. There is no "create list" step and a dish is not required, so a list may contain only extras.                                                                                  |
+| US-10.7          | A tick shows immediately. If saving fails or takes over 5 seconds, it reverts and the line shows "Not saved" with a retry.                                                                                           |
+| US-12.1          | A list is frozen once its menu's end date has passed: menu, recipe and product changes no longer recalculate it. Ticks and manual edits still work. Moving the end date to today or later recalculates it.           |
+| US-15.1          | People who do not use the app, such as a child, are stored separately from members because they have no email.                                                                                                       |
+| US-18.2          | A line that holds an extra of a product without a usual store, not bought fresh, keeps the group chosen in the add field.                                                                                            |
+| US-18.9          | Extras belong to their line and are never redistributed between lines.                                                                                                                                               |
+| US-18.11         | Saving a one-off item gives the new product the store the item is in.                                                                                                                                                |
+| US-18.14         | Deleting a product leaves its extras as one-off items, because blocking the deletion would let an old list stop people tidying up. An extra marked "at home" becomes taken then, as one-off items cannot be at home. |
 
 Related rules, also in the stories:
 
@@ -191,21 +195,22 @@ Any write that can affect a list runs in one transaction that first locks the ho
 
 JSON under `/api`. Main routes:
 
-| Route                                        | Purpose                                       |
-| -------------------------------------------- | --------------------------------------------- |
-| `GET /me`                                    | User, household and members                   |
-| `POST /members`, `DELETE /members/:id`       | Add by email, remove                          |
-| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete            |
-| `PATCH /products/bulk`                       | Set store or "buy fresh" for several products |
-| `/menus/:id/dishes`                          | Add, change and remove dishes                 |
-| `GET /menus/:id/list`                        | The shopping list                             |
-| `POST /menus/:id/list/items`                 | Add an extra                                  |
-| `PATCH /list-items/:id`                      | Status, move and amount of a menu line        |
-| `PUT`, `DELETE /list-items/:id`              | Edit or delete an extra                       |
-| `POST /menus/:id/copy`                       | US-14                                         |
-| `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                            |
-| `GET /events`                                | SSE                                           |
-| `GET /health`                                | Server and database check, no sign-in         |
+| Route                                        | Purpose                                          |
+| -------------------------------------------- | ------------------------------------------------ |
+| `GET /me`                                    | User, household and members                      |
+| `POST /members`, `DELETE /members/:id`       | Add by email, remove                             |
+| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete               |
+| `PATCH /products/bulk`                       | Set store or "buy fresh" for several products    |
+| `/menus/:id/dishes`                          | Add, change and remove dishes                    |
+| `GET /menus/:id/list`                        | The shopping list                                |
+| `POST /menus/:id/list/items`                 | Add a one-off item or a product extra            |
+| `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line |
+| `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                    |
+| `POST /list-items/:id/product`               | Save a one-off item to Products                  |
+| `POST /menus/:id/copy`                       | US-14                                            |
+| `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                               |
+| `GET /events`                                | SSE                                              |
+| `GET /health`                                | Server and database check, no sign-in            |
 
 Errors share one shape: `{"error":{"code":"PRODUCT_IN_USE","message":"...","details":{}}}`. Use 400 for invalid input, 401 not signed in, 403 not a member, 404 not found and 409 conflicts.
 
@@ -230,27 +235,40 @@ Amounts are entered in any unit and calculated in three base units:
 
 ### Recalculation
 
-Runs when dishes, recipes, products or menu dates change, for every affected menu that is not frozen. For each product:
+Runs when dishes, recipes, products or menu dates change, for every affected menu that is not frozen. A line of a product has up to two parts: what the menu needs and an extra (US-18). Recalculation changes only the menu part. For each product:
 
 1. **Need:** add up all dishes per dimension. "To taste" means needed with no amount.
-2. **Covered:** add up what the product's taken and "at home" lines cover.
+2. **Covered:** add up what the product's taken and "at home" lines cover for the menu, which is what each covers minus its extra.
 3. **Missing:** need minus covered, never below zero.
-4. **Open line:** if something is missing, or the product is needed and has no taken or "at home" line, create or update its one open line. Otherwise delete it. An updated line keeps its manual amount and move.
-5. **Taken and "at home" lines:** distribute the need over them, oldest first, up to what each covers. This is the amount shown.
-6. **No longer needed:** delete open and "at home" lines. Keep taken lines with `is_needed = false`.
+4. **Open line:** if something is missing, or the product is needed and has no taken or "at home" line, create or update its one open line. Otherwise delete it, or, if it has an extra, keep it with only the extra and `is_needed = false`. An updated line keeps its manual amount and move.
+5. **Taken and "at home" lines:** distribute the need over them, oldest first, up to what each covers beyond its extra. This is the menu part shown.
+6. **No longer needed:** delete open and "at home" lines that have no extra. Keep taken lines and every line with an extra, with `is_needed = false`.
 
-Extras are never touched.
+A line counts for its menu part (the manual amount, if set) plus its extra. Amount, packs and coverage all use this total. A line with `is_needed = false` counts only its extra, if it has one, and shows "No longer needed" if it has none.
+
+One-off items are never touched.
 
 ### What a line covers
 
 Stored when the line leaves the open state and cleared when it is reopened:
 
-- **Taken:** the largest of the amount needed, the manual amount, and the packs bought × pack size. Pieces are rounded up.
-- **At home:** the larger of the amount needed and the manual amount. Packs do not count.
+- **Taken:** the larger of what is asked and the packs bought × pack size. What is asked is the larger of the amount needed and the manual amount, plus the extra. Pieces are rounded up.
+- **At home:** what is asked. Packs do not count.
 
 The largest amount is chosen separately for each dimension. A line that switches directly between taken and "at home", for example from a phone with an old list, never covers less than before, and the list is recalculated.
 
-**Reopening a line:** if the product has another open line, add its need to the reopened line and delete it. Then recalculate, unless the list is frozen.
+**Reopening a line:** if the product has another open line, add its need and extra to the reopened line and delete it. Then recalculate, unless the list is frozen.
+
+### Adding an extra
+
+Adding a product extra never changes the recipe, menu or product, and works on frozen lists too.
+
+1. A taken or "at home" line may cover more than its menu part and extra use, for example after a need was lowered. The added amount fills this spare first, oldest line first.
+2. The rest joins the extra of the product's open line, or becomes a new open line.
+
+Without an amount, the open line gets an extra, or else the oldest taken or "at home" line, or else a new open line.
+
+Extras belong to their line and are never redistributed between lines. Only reopening a line combines them.
 
 ### Frozen lists
 
@@ -263,7 +281,7 @@ households ─┬─ members ──── users
             ├─ stores
             ├─ products ──── recipe_ingredients ──── recipes
             ├─ menus ─┬───── menu_dishes ─────────── recipes
-            │         └───── list_items ──────────── products (none for extras)
+            │         └───── list_items ──────────── products (none for one-off items)
             ├─ regular_items                         (milestone 2)
             └─ people, restrictions                  (milestone 3)
 ```
@@ -339,21 +357,23 @@ Recipe names may repeat, as no story forbids it.
 | `portions`  | 1 or more                                      |
 | `day?`      | within the menu's dates; empty means "Any day" |
 
-**`list_items`**: menu lines and extras share a table because both are ticked, moved and edited the same way
+**`list_items`**: product lines and one-off items share a table because both are ticked, moved and edited the same way
 
-| Column                                              | Notes                                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `household_id`                                      | → households                                                                   |
-| `menu_id`                                           | → menus, cascade                                                               |
-| `product_id?`                                       | → products; empty for extras                                                   |
-| `name`, `brand_note?`, `pack_amount?`, `pack_unit?` | copied from the product so frozen lists stay unchanged; extras use only `name` |
-| `need_g?`, `need_ml?`, `need_pcs?`                  | calculated need; all empty means "to taste" or an extra                        |
-| `custom_amount?`, `custom_unit?`                    | manual amount on a menu line, or the typed amount of an extra                  |
-| `status`                                            | `open`, `taken` or `at_home`; extras cannot be `at_home`                       |
-| `covered_g?`, `covered_ml?`, `covered_pcs?`         | see section 6                                                                  |
-| `is_needed`                                         | false shows "No longer needed"                                                 |
-| `group`, `store_id?`                                | normal group: `store`, `fresh` or `any`                                        |
-| `moved_group?`, `moved_store_id?`                   | current group if moved; empty when returned                                    |
+| Column                                              | Notes                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `household_id`                                      | → households                                                                          |
+| `menu_id`                                           | → menus, cascade                                                                      |
+| `product_id?`                                       | → products; empty for one-off items                                                   |
+| `name`, `brand_note?`, `pack_amount?`, `pack_unit?` | copied from the product so frozen lists stay unchanged; one-off items use only `name` |
+| `need_g?`, `need_ml?`, `need_pcs?`                  | calculated need; all empty means "to taste", only an extra or one-off                 |
+| `custom_amount?`, `custom_unit?`                    | manual amount of the menu part, or the typed amount of a one-off item                 |
+| `status`                                            | `open`, `taken` or `at_home`; one-off items cannot be `at_home`                       |
+| `covered_g?`, `covered_ml?`, `covered_pcs?`         | see section 6                                                                         |
+| `is_needed`                                         | false: the menu does not need it; without an extra, shows "No longer needed"          |
+| `is_extra`                                          | a product line has an extra                                                           |
+| `extra_g?`, `extra_ml?`, `extra_pcs?`               | amounts of the extra; all empty with `is_extra` means an extra without an amount      |
+| `group`, `store_id?`                                | normal group: `store`, `fresh` or `any`                                               |
+| `moved_group?`, `moved_store_id?`                   | current group if moved; empty when returned                                           |
 
 - A partial unique index on (`menu_id`, `product_id`) where `status = 'open'` enforces one open line per product.
 - Deleting a store changes lines in that store's group, or moved to it, to `any`, in the same transaction. A move to the line's normal group is removed.
@@ -409,7 +429,7 @@ Warnings are calculated when read and never stored, so they are always current.
 - Removing a dish whose recipe exists does not ask. A notice above the add button offers Undo for the dish removed last until it is dismissed or the page is left. Undo adds the dish again with its recipe, portions and day (any day if that day has left the menu) at the end of its day, but manual changes on list lines that only this dish needed (moved store, changed amount, already at home) do not come back. A dish whose recipe was deleted cannot be put back, so removing it asks first and shows no notice, not even an older one.
 - The whole list row toggles the tick. Less common actions (move, at home, edit amount) open in a bottom sheet.
 - Checking what is at home before a trip has its own page, opened from the list until the first tick, where one tap marks a line. Its rows never change order.
-- Items are added to a list with a field above the tabs that is always there. Typing shows where the item will go.
+- Items are added to a list with a field above the tabs that is always there. Typing suggests products and shows where the item will go.
 - The store filter is one row of chips, each with the number of lines left, that scrolls sideways and stays at the top while the list scrolls. The choice is kept in the URL, so it is personal and survives a refresh. A chosen store also shows the "Any store" lines, first once the store itself is finished.
 - On Menus, Recipes, Products and a menu’s page, the add button floats at the bottom right above the tabs; it is hidden while products are being selected. A menu’s page has the same dots button as its row, beside its dates.
 - A row on Menus shows the dates, a "Now" badge on a current menu, the names of its dishes, each once on at most two lines, and the shopping progress ("3 of 6 bought", "Shopping done" or "Nothing to buy"), which follows other members' changes. Lines marked at home are not counted.

@@ -20,4 +20,5 @@ export const useUpdateProduct = () => useChange(updateProduct, ...editedKeys);
 
 export const useChangeProducts = () => useChange(changeProducts, ...editedKeys);
 
-export const useDeleteProduct = () => useChange(deleteProduct, ...changedKeys);
+// The extras of a deleted product stay on their lists as one-off items.
+export const useDeleteProduct = () => useChange(deleteProduct, ...editedKeys);

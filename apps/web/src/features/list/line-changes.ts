@@ -58,7 +58,7 @@ export const aspectOf = (edit: LineEdit): (typeof aspects)[number] =>
 export const changeRequestOf = (edit: LineEdit): LineChange =>
   'status' in edit ? edit : { group: targetOf(edit.group) };
 
-// An extra cannot be at home.
+// A one-off item cannot be at home.
 const withStatus = (line: ListLine, status: LineStatus): ListLine => {
   if (line.kind === 'product') {
     return { ...line, status };

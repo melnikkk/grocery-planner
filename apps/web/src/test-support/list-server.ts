@@ -9,6 +9,7 @@ import {
   type ListLine,
   type ListedStore,
   type Menu,
+  type Product,
   type ProductLine,
 } from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
@@ -38,6 +39,7 @@ export interface Write {
 interface ListServer {
   menu: Menu;
   lines: Array<ListLine>;
+  products: Array<Product>;
   writes: Array<Write>;
   answerWrite: (write: Write, signal: AbortSignal) => Response | Promise<Response>;
 }
@@ -45,6 +47,7 @@ interface ListServer {
 export const listServer: ListServer = {
   menu,
   lines: [],
+  products: [],
   writes: [],
   answerWrite: () => apiError(500, 'INTERNAL_ERROR'),
 };
@@ -53,6 +56,7 @@ export const listServer: ListServer = {
 export const serveList = (lines: Array<ListLine>): void => {
   listServer.menu = menu;
   listServer.lines = lines;
+  listServer.products = [];
   listServer.writes = [];
   listServer.answerWrite = () => apiError(500, 'INTERNAL_ERROR');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
@@ -63,6 +67,9 @@ export const serveList = (lines: Array<ListLine>): void => {
       };
       listServer.writes.push(write);
       return listServer.answerWrite(write, init.signal ?? new AbortController().signal);
+    }
+    if (path === '/api/products') {
+      return json(200, listServer.products);
     }
     if (path === '/api/stores') {
       return json(200, stores);

@@ -89,10 +89,10 @@ describe('the move options', () => {
     await openMoveOptions('Rice');
     expect(options()).toEqual(['Store B', 'Buy fresh', 'Any store', 'Cancel']);
     await click('Cancel');
-    await openMoveOptions('Soap (extra)');
+    await openMoveOptions('Soap');
     expect(options()).toEqual(['Store A', 'Store B', 'Buy fresh', 'Cancel']);
     await click('Cancel');
-    await click('More actions for Towels (extra)');
+    await click('More actions for Towels');
 
     expect(screen.queryByRole('button', { name: 'Move to another store' })).toBeNull();
   });
@@ -147,7 +147,7 @@ describe('moving a line', () => {
     await openShoppingList();
     unfoldAtHome();
 
-    await move('Soap (extra)', 'Buy fresh');
+    await move('Soap', 'Buy fresh');
     await move('Rice', 'Any store');
 
     expect(detailsOf('Soap')).toContain('Moved from Any store');
@@ -305,7 +305,7 @@ describe('moving a line with a filter on', () => {
     const { router } = await openShoppingList();
     await act(() => router.navigate(`/shopping/${menu.id}?group=any`));
 
-    await move('Soap (extra)', 'Store B');
+    await move('Soap', 'Store B');
 
     expect(screen.getByText('This group has no lines.')).toBeTruthy();
     expect(chips()).toEqual(['All 3', 'Store A 2', 'Store B 1']);
@@ -361,7 +361,7 @@ describe('the sheet of a line during live updates', () => {
 
   it('keeps a typed name when the extra changes', async () => {
     const { client } = await openShoppingList();
-    await click('More actions for Soap (extra)');
+    await click('More actions for Soap');
     await click('Edit');
     fill('Name', 'Liquid soap');
 
@@ -390,7 +390,7 @@ describe('a sheet whose stores are not loaded', () => {
 
     await openMoveOptions('Eggs');
     await cancel();
-    await click('More actions for Soap (extra)');
+    await click('More actions for Soap');
     await click('Edit');
     await cancel();
   });

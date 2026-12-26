@@ -164,12 +164,12 @@ test('a tick that cannot be saved is undone and can be retried', async ({ baseUR
   await addExtra(soap);
   await page.setViewportSize(viewport);
   await openShoppingList(page, menuId);
-  const retry = page.getByRole('button', { name: `Try again to save ${soap} (extra)` });
+  const retry = page.getByRole('button', { name: `Try again to save ${soap}` });
 
   await page.route('**/api/list-items/*', (route) => route.abort());
   await box(page, soap).click();
   const alert = page.getByRole('alert');
-  await expect(alert).toHaveText(`${soap} (extra) was not saved`);
+  await expect(alert).toHaveText(`${soap} was not saved`);
   await expect(box(page, soap)).not.toBeChecked();
   await expectAccessibleAndNarrow(page);
   await page.unroute('**/api/list-items/*');
@@ -180,7 +180,7 @@ test('a tick that cannot be saved is undone and can be retried', async ({ baseUR
   // Never answered, so the app has to give up by itself.
   await page.route('**/api/list-items/*', () => undefined);
   await box(page, soap).uncheck();
-  await expect(alert).toHaveText(`${soap} (extra) was not saved`, { timeout: 8_000 });
+  await expect(alert).toHaveText(`${soap} was not saved`, { timeout: 8_000 });
   await expect(box(page, soap)).toBeChecked();
   await page.unroute('**/api/list-items/*');
   await activate(retry);
@@ -240,7 +240,7 @@ test('a member moves a line to the store of the other one, and it is returned', 
   await openShoppingList(page, menuId);
   const other = await openAsBen(browser, menuId);
   const moveTo = async (member: Page, target: string): Promise<void> => {
-    await activate(member.getByRole('button', { name: `More actions for ${yeast} (extra)` }));
+    await activate(member.getByRole('button', { name: `More actions for ${yeast}` }));
     const dialog = member.getByRole('dialog');
     await activate(dialog.getByRole('button', { name: 'Move to another store' }));
     await expect(dialog.getByRole('button', { name: target })).toBeVisible();

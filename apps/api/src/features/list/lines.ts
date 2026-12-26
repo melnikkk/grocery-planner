@@ -10,7 +10,7 @@ import { alphabetical } from '../../db/alphabetical';
 import type { Database, Transaction } from '../../db/client';
 import { listItems, menus, stores } from '../../db/schema';
 import { notFound } from '../../platform/domain-error';
-import { customQuantityOf, needOfRow, packOf, type LineRow } from './line-amounts';
+import { customQuantityOf, extraOfRow, needOfRow, packOf, type LineRow } from './line-amounts';
 
 type LineStore = { id: string; name: string } | null;
 
@@ -42,7 +42,7 @@ const groupOf = (group: LineRow['group'], store: LineStore): ListGroup => {
 
 const oneOffStatusOf = (status: LineRow['status']): OneOffLine['status'] => {
   if (status === 'at_home') {
-    throw new Error('An extra is marked as at home');
+    throw new Error('A one-off item is marked as at home');
   }
   return status;
 };
@@ -71,7 +71,7 @@ const toListLine = (line: LineRow, store: LineStore, movedStore: LineStore): Lis
     pack: packOf(line),
     need: needOfRow(line),
     isNeeded: line.isNeeded,
-    extra: null,
+    extra: extraOfRow(line),
     customQuantity: customQuantityOf(line),
     status: line.status,
     ...placement,
@@ -95,6 +95,61 @@ export const selectLines = async (
     .orderBy(alphabetical(listItems.name), listItems.id);
   return rows.map(({ line, store, movedStore }) => toListLine(line, store, movedStore));
 };
+
+export const ownLine = (householdId: string, lineId: string) =>
+  and(eq(listItems.id, lineId), eq(listItems.householdId, householdId));
+
+export const findOwnRow = async (
+  transaction: Transaction,
+  householdId: string,
+  lineId: string,
+): Promise<LineRow> => {
+  const [row] = await transaction.select().from(listItems).where(ownLine(householdId, lineId));
+  if (row === undefined) {
+    throw notFound();
+  }
+  return row;
+};
+
+export const selectLine = async (
+  transaction: Transaction,
+  householdId: string,
+  lineId: string,
+): Promise<ListLine | undefined> => {
+  const [line] = await selectLines(transaction, ownLine(householdId, lineId));
+  return line;
+};
+
+export const findLine = async (
+  transaction: Transaction,
+  householdId: string,
+  lineId: string,
+): Promise<ListLine> => {
+  const line = await selectLine(transaction, householdId, lineId);
+  if (line === undefined) {
+    throw notFound();
+  }
+  return line;
+};
+
+// Oldest first, which is the order in which amounts are handed out over the lines.
+export const selectProductRows = (
+  transaction: Transaction,
+  householdId: string,
+  menuId: string,
+  productId: string,
+): Promise<Array<LineRow>> =>
+  transaction
+    .select()
+    .from(listItems)
+    .where(
+      and(
+        eq(listItems.menuId, menuId),
+        eq(listItems.householdId, householdId),
+        eq(listItems.productId, productId),
+      ),
+    )
+    .orderBy(listItems.createdAt, listItems.id);
 
 export const menusWithLines = async (
   transaction: Transaction,

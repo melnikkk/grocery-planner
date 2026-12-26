@@ -80,7 +80,7 @@ describe('ticking a line', () => {
     await tick('Soap');
 
     expect(box('Soap').checked).toBe(true);
-    expect(screen.getByRole('button', { name: 'More actions for Soap (extra)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More actions for Soap' })).toBeTruthy();
   });
 
   it('offers no more actions for a taken menu line', async () => {

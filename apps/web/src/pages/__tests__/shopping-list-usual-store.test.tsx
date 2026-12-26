@@ -66,7 +66,7 @@ describe('the offer to make a move permanent', () => {
   });
 
   it.each([
-    ['an extra', 'Soap (extra)', 'Store B'],
+    ['an extra', 'Soap', 'Store B'],
     ['a move to Buy fresh', 'Eggs', 'Buy fresh'],
     ['a move to Any store', 'Eggs', 'Any store'],
   ])('is not made for %s', async (_case, name, target) => {

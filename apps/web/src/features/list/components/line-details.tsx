@@ -1,6 +1,7 @@
 import {
   amountText,
   countedNeed,
+  partsText,
   quantityNeed,
   type ListLine,
   type ProductLine,
@@ -27,6 +28,13 @@ export const LineDetails = ({ id, line }: LineDetailsProps) => {
       : { need: quantityNeed(line.quantity), pack: null },
   );
 
+  const parts = line.kind === 'product' ? partsText(line) : null;
+  // A manual amount counts for nothing on a line that only holds an extra.
+  const edited =
+    line.kind === 'product' &&
+    line.customQuantity !== null &&
+    (line.isNeeded || line.extra === null);
+
   return (
     <span
       id={id}
@@ -37,16 +45,14 @@ export const LineDetails = ({ id, line }: LineDetailsProps) => {
     >
       <span className="font-medium">{line.name}</span>
       {amount !== null && <span>{amount}</span>}
+      {parts !== null && <span className="text-sm text-muted-foreground">{parts}</span>}
       {line.kind === 'product' && line.brandNote !== null && (
         <span className="text-sm text-muted-foreground">{line.brandNote}</span>
       )}
-      {line.kind === 'product' && line.customQuantity !== null && (
-        <span className="text-sm text-muted-foreground">{editedText(line)}</span>
-      )}
-      {line.kind === 'product' && !line.isNeeded && (
+      {edited && <span className="text-sm text-muted-foreground">{editedText(line)}</span>}
+      {line.kind === 'product' && !line.isNeeded && line.extra === null && (
         <span className="text-sm text-muted-foreground">No longer needed</span>
       )}
-      {line.kind === 'one_off' && <span className="text-sm text-muted-foreground">Extra</span>}
       {line.movedFrom !== null && (
         <span className="text-sm text-muted-foreground">
           Moved from {groupTitle(line.movedFrom)}

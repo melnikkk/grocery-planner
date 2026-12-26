@@ -3,25 +3,17 @@ import {
   needOf,
   recalculatedLines,
   type IngredientUse,
+  type Need,
   type Quantity,
   type Unit,
 } from '@grocery-planner/shared';
 import type { listItems } from '../../db/schema';
-import { coveredOfRow, needColumns, needOfRow, type LineRow } from './line-amounts';
-
-interface ListedProduct {
-  id: string;
-  name: string;
-  brandNote: string | null;
-  packAmount: number | null;
-  packUnit: Unit | null;
-  storeId: string | null;
-  buyFresh: boolean;
-}
+import { needColumns, partsOfRow, type LineRow } from './line-amounts';
+import { detailsOf, usualPlacementOf, type ListedProduct } from './product-details';
 
 export interface IngredientUseRow {
   menuId: string;
-  product: ListedProduct;
+  productId: string;
   amount: Quantity['amount'] | null;
   unit: Unit | null;
   portions: number;
@@ -31,8 +23,7 @@ export interface IngredientUseRow {
 interface ProductOnMenu {
   menuId: string;
   productId: string;
-  // Null when no dish of the menu needs the product.
-  product: ListedProduct | null;
+  // Empty when no dish of the menu needs the product.
   uses: Array<IngredientUse>;
   lines: Array<LineRow>;
 }
@@ -49,14 +40,12 @@ const productsOnMenus = (
   const found = new Map<string, ProductOnMenu>();
   const entryOf = (menuId: string, productId: string): ProductOnMenu => {
     const key = `${menuId} ${productId}`;
-    const entry = found.get(key) ?? { menuId, productId, product: null, uses: [], lines: [] };
+    const entry = found.get(key) ?? { menuId, productId, uses: [], lines: [] };
     found.set(key, entry);
     return entry;
   };
-  for (const { menuId, product, amount, unit, portions, recipePortions } of uses) {
-    const entry = entryOf(menuId, product.id);
-    entry.product = product;
-    entry.uses.push({
+  for (const { menuId, productId, amount, unit, portions, recipePortions } of uses) {
+    entryOf(menuId, productId).uses.push({
       quantity: amount === null || unit === null ? null : { amount, unit },
       portions,
       recipePortions,
@@ -70,50 +59,60 @@ const productsOnMenus = (
   return [...found.values()];
 };
 
-// What every line of a needed product copies from it.
-const detailsOf = (product: ListedProduct) => ({
-  name: product.name,
-  brandNote: product.brandNote,
-  packAmount: product.packAmount,
-  packUnit: product.packUnit,
-  ...listPlacementOf(product),
+// A line holding an extra keeps its group, chosen when it was added, unless the product has one.
+const copiedFrom = (product: ListedProduct, extra: Need | null) => ({
+  ...detailsOf(product),
+  ...(extra === null ? listPlacementOf(product) : usualPlacementOf(product)),
 });
 
 const planProduct = (
   householdId: string,
-  { menuId, productId, product, uses, lines }: ProductOnMenu,
+  product: ListedProduct,
+  { menuId, uses, lines }: ProductOnMenu,
 ): LinePlan => {
-  const details = product === null ? null : detailsOf(product);
+  const menuNeed = uses.length === 0 ? null : needOf(uses);
   const { kept, removed, added } = recalculatedLines(
-    details === null ? null : needOf(uses),
-    lines.map((row) => ({
-      row,
-      status: row.status,
-      need: needOfRow(row),
-      covered: coveredOfRow(row),
-      isNeeded: row.isNeeded,
-      extra: null,
-    })),
+    menuNeed,
+    lines.map((row) => Object.assign(partsOfRow(row), { row })),
   );
-  const saved: LinePlan['saved'] = kept.map(({ row, need, isNeeded }) => ({
-    ...row,
-    ...details,
-    ...needColumns(need),
-    isNeeded,
-  }));
-  if (details !== null && added !== null) {
-    saved.push({ householdId, menuId, productId, ...details, ...needColumns(added) });
+  const saved: LinePlan['saved'] = kept.map(({ row, need, isNeeded, extra }) =>
+    Object.assign(
+      {},
+      row,
+      // A line that nothing asks for any more keeps what it last showed.
+      menuNeed === null && extra === null ? {} : copiedFrom(product, extra),
+      needColumns(need),
+      { isNeeded },
+    ),
+  );
+  if (added !== null) {
+    saved.push({
+      householdId,
+      menuId,
+      productId: product.id,
+      ...detailsOf(product),
+      ...listPlacementOf(product),
+      ...needColumns(added),
+    });
   }
   return { saved, removedIds: removed.map(({ row }) => row.id) };
 };
 
-// The lines must come oldest first.
+// The lines must come oldest first, and the products must include all of the uses and lines.
 export const planLines = (
   householdId: string,
+  products: ReadonlyArray<ListedProduct>,
   uses: ReadonlyArray<IngredientUseRow>,
   lines: ReadonlyArray<LineRow>,
 ): LinePlan => {
-  const plans = productsOnMenus(uses, lines).map((entry) => planProduct(householdId, entry));
+  const productsById = new Map(products.map((product) => [product.id, product]));
+  const plans = productsOnMenus(uses, lines).map((entry) => {
+    const product = productsById.get(entry.productId);
+    if (product === undefined) {
+      throw new Error('A product on a list was not loaded');
+    }
+    return planProduct(householdId, product, entry);
+  });
   return {
     saved: plans.flatMap(({ saved }) => saved),
     removedIds: plans.flatMap(({ removedIds }) => removedIds),

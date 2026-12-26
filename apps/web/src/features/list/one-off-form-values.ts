@@ -10,15 +10,15 @@ import { toQuantity } from '@/shared/quantity';
 import { targetOfKey } from './group-targets';
 
 // What the inputs hold: text, with an empty amount for "none".
-const extraFormValuesSchema = z.object({
+const oneOffFormValuesSchema = z.object({
   name: z.string(),
   quantity: z.object({ amount: z.string(), unit: z.enum(units) }),
   group: z.string(),
 });
 
-export type ExtraFormValues = z.infer<typeof extraFormValuesSchema>;
+export type OneOffFormValues = z.infer<typeof oneOffFormValuesSchema>;
 
-export const extraFormSchema = extraFormValuesSchema
+export const oneOffFormSchema = oneOffFormValuesSchema
   .transform(({ name, quantity, group }) => ({
     name,
     quantity: toQuantity(quantity),
@@ -26,8 +26,8 @@ export const extraFormSchema = extraFormValuesSchema
   }))
   .pipe(oneOffInputSchema);
 
-// The form edits the extra's own group, which is not where a moved line is.
-export const toExtraFormValues = (line: OneOffLine): ExtraFormValues => {
+// The form edits the item's own group, which is not where a moved line is.
+export const toOneOffFormValues = (line: OneOffLine): OneOffFormValues => {
   const { name, quantity } = line;
   return {
     name,
