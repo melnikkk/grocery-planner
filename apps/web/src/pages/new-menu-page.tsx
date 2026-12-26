@@ -14,7 +14,9 @@ export const NewMenuPage = () => {
       <MenuForm
         initialValues={{ startDate: '', endDate: '' }}
         save={mutateAsync}
-        cancelTo="/menus"
+        onCancel={() => {
+          void navigate('/menus');
+        }}
         onSaved={({ id }) => {
           void navigate(`/menus/${id}`, { replace: true });
         }}

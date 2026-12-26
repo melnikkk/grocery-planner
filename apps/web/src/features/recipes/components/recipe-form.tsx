@@ -2,8 +2,7 @@ import type { Product, Recipe, RecipeInput } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { Link } from 'react-router';
-import { Button, buttonVariants } from '@/shared/ui/button';
+import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
@@ -17,10 +16,10 @@ interface RecipeFormProps {
   initialValues: RecipeFormValues;
   save: (input: RecipeInput) => Promise<Recipe>;
   onSaved: (recipe: Recipe) => void;
-  cancelTo: string;
+  onCancel: () => void;
 }
 
-export const RecipeForm = ({ initialValues, save, onSaved, cancelTo }: RecipeFormProps) => {
+export const RecipeForm = ({ initialValues, save, onSaved, onCancel }: RecipeFormProps) => {
   const {
     register,
     control,
@@ -108,9 +107,9 @@ export const RecipeForm = ({ initialValues, save, onSaved, cancelTo }: RecipeFor
           <Button type="submit" disabled={isSubmitting}>
             Save
           </Button>
-          <Link to={cancelTo} className={buttonVariants({ variant: 'outline' })}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
-          </Link>
+          </Button>
         </div>
       </form>
       {adding && (

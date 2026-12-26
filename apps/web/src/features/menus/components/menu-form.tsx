@@ -1,9 +1,8 @@
 import { menuInputSchema, type Menu, type MenuInput } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
-import { Button, buttonVariants } from '@/shared/ui/button';
+import { Button } from '@/shared/ui/button';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
@@ -11,10 +10,10 @@ interface MenuFormProps {
   initialValues: MenuInput;
   save: (input: MenuInput) => Promise<Menu>;
   onSaved: (menu: Menu) => void;
-  cancelTo: string;
+  onCancel: () => void;
 }
 
-export const MenuForm = ({ initialValues, save, onSaved, cancelTo }: MenuFormProps) => {
+export const MenuForm = ({ initialValues, save, onSaved, onCancel }: MenuFormProps) => {
   const {
     register,
     handleSubmit,
@@ -48,9 +47,9 @@ export const MenuForm = ({ initialValues, save, onSaved, cancelTo }: MenuFormPro
         <Button type="submit" disabled={isSubmitting}>
           Save
         </Button>
-        <Link to={cancelTo} className={buttonVariants({ variant: 'outline' })}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
-        </Link>
+        </Button>
       </div>
     </form>
   );

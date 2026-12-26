@@ -15,7 +15,9 @@ export const NewRecipePage = () => {
       <RecipeForm
         initialValues={emptyRecipe}
         save={mutateAsync}
-        cancelTo="/recipes"
+        onCancel={() => {
+          void navigate('/recipes');
+        }}
         onSaved={({ id }) => {
           void navigate(`/recipes/${id}`, { replace: true });
         }}
