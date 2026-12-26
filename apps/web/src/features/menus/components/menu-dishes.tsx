@@ -6,9 +6,10 @@ import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { FloatingAction } from '@/shared/ui/floating-action';
 import { cn } from '@/shared/ui/utils';
-import { daysOfRange, formatWeekday } from '../calendar-days';
-import { groupDishesByDay } from '../group-dishes-by-day';
+import { daysOfRange } from '../calendar-days';
+import { groupDishesByDay, hasDatedDish } from '../group-dishes-by-day';
 import { AddDishDialog } from './add-dish-dialog';
+import { DayHeading } from './day-heading';
 import { DishRow } from './dish-row';
 import { RemovedDishNotice } from './removed-dish-notice';
 
@@ -18,9 +19,11 @@ interface MenuDishesProps {
 }
 
 export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
-  const [adding, setAdding] = useState(false);
+  // The dish being added, which has no day when added with the main button.
+  const [adding, setAdding] = useState<{ day?: string }>();
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const days = daysOfRange(menu);
+  const showHeadings = hasDatedDish(menu.dishes);
   // Only the dish removed last can be put back.
   const [removed, setRemoved] = useState<MenuDish>();
   const { announce, liveRegion } = useAnnouncer();
@@ -40,27 +43,34 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
           removed !== undefined && '[&_button]:scroll-mb-(--notice-max-height)',
         )}
       >
-        {groupDishesByDay(menu.dishes).flatMap(({ day, dishes }) =>
-          [
-            <h2 key={day ?? 'any-day'} className="pt-4 pb-2 font-semibold">
-              {day === null ? 'Any day' : formatWeekday(day)}
-            </h2>,
-          ].concat(
-            dishes.map((dish) => (
-              <DishRow
-                key={dish.id}
-                menuId={menu.id}
-                dish={dish}
-                days={days}
-                fallbackFocusRef={addButtonRef}
-                onRemoved={(removedDish) => {
-                  setRemoved(removedDish.recipe.deleted ? undefined : removedDish);
-                  announce(`${removedDish.recipe.name} was removed`);
-                }}
-              />
-            )),
-          ),
-        )}
+        {groupDishesByDay(menu.dishes, days).flatMap(({ day, dishes }) => {
+          const rows = dishes.map((dish) => (
+            <DishRow
+              key={dish.id}
+              menuId={menu.id}
+              dish={dish}
+              days={days}
+              fallbackFocusRef={addButtonRef}
+              onRemoved={(removedDish) => {
+                setRemoved(removedDish.recipe.deleted ? undefined : removedDish);
+                announce(`${removedDish.recipe.name} was removed`);
+              }}
+            />
+          ));
+          return showHeadings
+            ? [
+                <DayHeading
+                  key={day ?? 'any-day'}
+                  day={day}
+                  empty={dishes.length === 0}
+                  fallbackFocusRef={addButtonRef}
+                  onAdd={(chosen) => {
+                    setAdding({ day: chosen });
+                  }}
+                />,
+              ].concat(rows)
+            : rows;
+        })}
       </div>
       {removed !== undefined && (
         <RemovedDishNotice
@@ -85,20 +95,21 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
           ref={addButtonRef}
           size="floating"
           onClick={() => {
-            setAdding(true);
+            setAdding({});
           }}
         >
           <Plus aria-hidden className="size-5" />
           Add dish
         </DialogTrigger>
       </FloatingAction>
-      {adding && (
+      {adding !== undefined && (
         <AddDishDialog
           menuId={menu.id}
+          day={adding.day}
           recipes={recipes}
           fallbackFocusRef={addButtonRef}
           onDone={() => {
-            setAdding(false);
+            setAdding(undefined);
           }}
         />
       )}

@@ -9,11 +9,13 @@ const dish = (id: string, day: string | null): MenuDish => ({
   day,
 });
 
+const days = ['2026-12-31', '2027-01-01', '2027-01-02'];
+
 const grouped = (dishes: Array<MenuDish>) =>
-  groupDishesByDay(dishes).map((group) => [group.day, group.dishes.map(({ id }) => id)]);
+  groupDishesByDay(dishes, days).map((group) => [group.day, group.dishes.map(({ id }) => id)]);
 
 describe('groupDishesByDay', () => {
-  it('orders the days by date, puts any day last and keeps the order within a day', () => {
+  it('gives every day in order, empty ones too, then any day, keeping the order within', () => {
     const dishes = [
       dish('a', null),
       dish('b', '2027-01-01'),
@@ -25,12 +27,24 @@ describe('groupDishesByDay', () => {
     expect(grouped(dishes)).toEqual([
       ['2026-12-31', ['c']],
       ['2027-01-01', ['b', 'd']],
+      ['2027-01-02', []],
       [null, ['a', 'e']],
     ]);
   });
 
-  it('leaves out groups without dishes', () => {
-    expect(grouped([dish('a', '2026-12-24')])).toEqual([['2026-12-24', ['a']]]);
+  it('leaves out any day when every dish has a day', () => {
+    expect(grouped([dish('a', '2027-01-01')])).toEqual([
+      ['2026-12-31', []],
+      ['2027-01-01', ['a']],
+      ['2027-01-02', []],
+    ]);
+  });
+
+  it('gives only any day when no dish has a day', () => {
+    expect(grouped([dish('a', null), dish('b', null)])).toEqual([[null, ['a', 'b']]]);
+  });
+
+  it('gives no groups without dishes', () => {
     expect(grouped([])).toEqual([]);
   });
 });

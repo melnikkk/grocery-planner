@@ -16,9 +16,25 @@ const periods: Record<string, { start: string; end: string; title: RegExp }> = {
   },
 };
 
-const periodDays: Record<string, [string, string]> = {
-  'chromium-pixel': ['Sun 2 Mar 2031', 'Sat 8 Mar 2031'],
-  'webkit-iphone': ['Mon 5 Apr 2032', 'Sun 11 Apr 2032'],
+const periodDays: Record<string, Array<string>> = {
+  'chromium-pixel': [
+    'Sun 2 Mar 2031',
+    'Mon 3 Mar 2031',
+    'Tue 4 Mar 2031',
+    'Wed 5 Mar 2031',
+    'Thu 6 Mar 2031',
+    'Fri 7 Mar 2031',
+    'Sat 8 Mar 2031',
+  ],
+  'webkit-iphone': [
+    'Mon 5 Apr 2032',
+    'Tue 6 Apr 2032',
+    'Wed 7 Apr 2032',
+    'Thu 8 Apr 2032',
+    'Fri 9 Apr 2032',
+    'Sat 10 Apr 2032',
+    'Sun 11 Apr 2032',
+  ],
 };
 
 const edgesOf = async (locator: Locator) => {
@@ -105,8 +121,10 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
 
   const anyDay = page.getByRole('heading', { level: 2, name: 'Any day' });
   const dayHeadings = page.getByRole('heading', { level: 2 });
-  const [firstDay, lastDay] = periodDays[testInfo.project.name] ?? [];
-  if (firstDay === undefined || lastDay === undefined) {
+  const allDays = periodDays[testInfo.project.name] ?? [];
+  const [firstDay, freeDay] = allDays;
+  const lastDay = allDays.at(-1);
+  if (firstDay === undefined || freeDay === undefined || lastDay === undefined) {
     throw new Error(`No days for the project ${testInfo.project.name}`);
   }
   const chooseDay = async (name: string): Promise<void> => {
@@ -114,7 +132,8 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   };
   // The sheet must stay modal, also while its dish moves among the rows.
   const modal = page.locator('dialog:modal');
-  await expect(dayHeadings).toHaveText(['Any day']);
+  // No dish has a day yet, so the list has no headings.
+  await expect(dayHeadings).toHaveCount(0);
   // Another member moves the second dish above the one whose sheet is open here.
   const other = await page.context().newPage();
   await other.goto(page.url());
@@ -123,14 +142,14 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await other.getByRole('dialog').getByRole('radio', { name: lastDay }).press('Space');
   await expect(
     page.getByRole('main').getByRole('heading', { level: 2, includeHidden: true }),
-  ).toHaveText([lastDay, 'Any day']);
+  ).toHaveText([...allDays, 'Any day']);
   await expect(modal).toBeVisible();
   await other.close();
 
   await chooseDay(firstDay);
   await expect(
     page.getByRole('main').getByRole('heading', { level: 2, includeHidden: true }),
-  ).toHaveText([firstDay, lastDay]);
+  ).toHaveText(allDays);
   await expect(modal).toBeVisible();
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
@@ -140,14 +159,32 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(dishes.first());
   await chooseDay('Any day');
   await activate(dialog.getByRole('button', { name: 'Done' }));
-  await expect(dayHeadings).toHaveText([lastDay, 'Any day']);
+  await expect(dayHeadings).toHaveText([...allDays, 'Any day']);
   await expect(dishes.last()).toBeFocused();
   await activate(dishes.last());
   await chooseDay(firstDay);
   await activate(dialog.getByRole('button', { name: 'Done' }));
-  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
+  await expect(dayHeadings).toHaveText(allDays);
   await page.reload();
-  await expect(dayHeadings).toHaveText([firstDay, lastDay]);
+  await expect(dayHeadings).toHaveText(allDays);
+
+  // A free day is filled from its own plus.
+  const plus = page.getByRole('button', { name: `Add a dish on ${freeDay}` });
+  await activate(plus);
+  await expect(dialog.getByRole('heading', { name: `Add a dish on ${freeDay}` })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await dialog.getByLabel('Search recipes').fill(recipe);
+  await activate(dialog.getByRole('button', { name: recipe }));
+  await expect(dialog).toBeHidden();
+  await expect(plus).toBeFocused();
+  await expect(dishes).toHaveCount(3);
+  await expectNoAccessibilityViolations(page);
+  await expectNoHorizontalScroll();
+  await activate(dishes.nth(1));
+  await expect(dialog.getByRole('radio', { name: freeDay })).toBeChecked();
+  await activate(dialog.getByRole('button', { name: 'Remove from menu' }));
+  await activate(page.getByRole('button', { name: 'Dismiss' }));
+  await expect(dishes).toHaveCount(2);
 
   // The dates in its name change along the way.
   const menuDots = page.getByRole('button', { name: /^More actions for / });
@@ -167,6 +204,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await page.getByLabel('End date').fill(period.end);
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: period.title })).toBeVisible();
+  await expect(dayHeadings).toHaveText([...allDays, 'Any day']);
 
   const addDish = page.getByRole('button', { name: 'Add dish' });
   const remove = dialog.getByRole('button', { name: 'Remove from menu' });
@@ -178,11 +216,12 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(notice).toBeVisible();
   await expectNoAccessibilityViolations(page);
   await expectNoHorizontalScroll();
-  // On a low screen the notice stays above the button, and the last dish can clear it.
+  // On a low screen the notice stays above the button, and the end of the list can clear it.
+  const lastPlus = page.getByRole('button', { name: `Add a dish on ${lastDay}` });
   await page.setViewportSize({ width: 360, height: 420 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const noticeBox = await edgesOf(notice.locator('..'));
-  expect((await edgesOf(dishes.last())).bottom).toBeLessThanOrEqual(noticeBox.top);
+  expect((await edgesOf(lastPlus)).bottom).toBeLessThanOrEqual(noticeBox.top);
   expect(noticeBox.bottom).toBeLessThanOrEqual((await edgesOf(addDish)).top);
   await page.evaluate(() => window.scrollTo(0, 0));
   const atTop = await edgesOf(notice.locator('..'));
@@ -196,7 +235,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
   await expect(addDish).toBeFocused();
   await expect(dishes).toHaveText([`${recipe}5 portions`, `${recipe}3 portions`]);
-  await expect(dayHeadings).toHaveText([firstDay, 'Any day']);
+  await expect(dayHeadings).toHaveText([...allDays, 'Any day']);
 
   // Without dishes the list has nothing to buy, and undoing brings the ingredient back.
   const listLink = page.getByRole('link', { name: /^Shopping list/ });
