@@ -44,10 +44,12 @@ export const DishRow = ({ menuId, dish, days, fallbackFocusRef, onRemoved }: Dis
       {open &&
         createPortal(
           <DishSheet
+            menuId={menuId}
             dish={dish}
             days={days}
             changes={changes}
             fallbackFocusRef={fallbackFocusRef}
+            onRemoved={onRemoved}
             onClose={() => {
               setOpen(false);
             }}

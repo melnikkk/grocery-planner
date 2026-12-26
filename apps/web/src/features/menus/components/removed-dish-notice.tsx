@@ -4,7 +4,6 @@ import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { addDishFailureMessage } from '../add-dish-failure-message';
 import { useAddDish } from '../queries';
-import { removedDishMessage } from '../removed-dish-message';
 
 interface RemovedDishNoticeProps {
   menuId: string;
@@ -26,7 +25,6 @@ export const RemovedDishNotice = ({
   const noticeRef = useRef<HTMLDivElement>(null);
   const { mutate, isPending, error } = useAddDish();
   useFocusFallback(noticeRef, fallbackFocusRef);
-  const { title, explanation } = removedDishMessage(dish);
 
   const undo = (): void => {
     if (isPending) {
@@ -49,8 +47,7 @@ export const RemovedDishNotice = ({
       ref={noticeRef}
       className="sticky bottom-(--floating-action-clearance) max-h-(--notice-max-height) space-y-2 overflow-y-auto rounded-lg border border-muted-foreground bg-background p-3 shadow-lg"
     >
-      <p className="line-clamp-2 break-words">{title}</p>
-      {explanation !== undefined && <p>{explanation}</p>}
+      <p className="line-clamp-2 break-words">{dish.recipe.name} was removed</p>
       {error !== null && <p role="alert">{addDishFailureMessage(error)}</p>}
       <div className="flex justify-end gap-3">
         <DialogTrigger
@@ -64,11 +61,9 @@ export const RemovedDishNotice = ({
         >
           Dismiss
         </DialogTrigger>
-        {explanation === undefined && (
-          <DialogTrigger aria-disabled={isPending} onClick={undo}>
-            Undo
-          </DialogTrigger>
-        )}
+        <DialogTrigger aria-disabled={isPending} onClick={undo}>
+          Undo
+        </DialogTrigger>
       </div>
     </div>
   );

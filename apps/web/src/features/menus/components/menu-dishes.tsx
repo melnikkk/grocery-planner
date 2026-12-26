@@ -8,7 +8,6 @@ import { FloatingAction } from '@/shared/ui/floating-action';
 import { cn } from '@/shared/ui/utils';
 import { daysOfRange, formatWeekday } from '../calendar-days';
 import { groupDishesByDay } from '../group-dishes-by-day';
-import { removedDishMessage } from '../removed-dish-message';
 import { AddDishDialog } from './add-dish-dialog';
 import { DishRow } from './dish-row';
 import { RemovedDishNotice } from './removed-dish-notice';
@@ -55,9 +54,8 @@ export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
                 days={days}
                 fallbackFocusRef={addButtonRef}
                 onRemoved={(removedDish) => {
-                  setRemoved(removedDish);
-                  const { title, explanation } = removedDishMessage(removedDish);
-                  announce(explanation === undefined ? title : `${title}. ${explanation}`);
+                  setRemoved(removedDish.recipe.deleted ? undefined : removedDish);
+                  announce(`${removedDish.recipe.name} was removed`);
                 }}
               />
             )),
