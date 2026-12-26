@@ -1,5 +1,6 @@
 import type { Product } from '@grocery-planner/shared';
-import { ProductSearch } from '@/features/products/components/product-search';
+import { noProductsMessage } from '@/features/products/no-products-message';
+import { NameSearch } from '@/shared/ui/name-search';
 
 interface IngredientPickerProps {
   products: ReadonlyArray<Product>;
@@ -16,7 +17,13 @@ export const IngredientPicker = ({
   onSearchChange,
   onPick,
 }: IngredientPickerProps) => (
-  <ProductSearch products={products} search={search} onSearchChange={onSearchChange}>
+  <NameSearch
+    items={products}
+    noun="product"
+    emptyMessage={noProductsMessage}
+    search={search}
+    onSearchChange={onSearchChange}
+  >
     {(found) => (
       <ul className="max-h-[40dvh] divide-y overflow-y-auto border-y empty:hidden">
         {found.map((product) => (
@@ -36,5 +43,5 @@ export const IngredientPicker = ({
         ))}
       </ul>
     )}
-  </ProductSearch>
+  </NameSearch>
 );

@@ -419,6 +419,9 @@ Warnings are calculated when read and never stored, so they are always current.
 - On Menus and Recipes, tapping a row opens it, and its dots button shows its actions in a bottom sheet, the most useful first and Delete last.
 - The stores and the household's members show only their list with a quiet “+ Add” row under it. The row, and a tap on a store, open a bottom sheet with one focused field; a store is deleted from the end of its sheet. A tap on a member opens a sheet to remove them or to leave, which asks first.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.
+- A row on Products shows the unit, the usual store, "Buy fresh", the pack and the brand note. Without a store, and unless it is bought fresh, the store's place says "No store" in a colour of its own.
+- The search on Products stays at the top while the list scrolls, with the bar of a selection under it. Typing in it while the list is scrolled goes back to the first results.
+- A search field has its name inside it instead of a label above.
 - Save and Cancel on the pages that edit a recipe or a menu’s dates go back to the page they were opened from, or to the item’s page if the edit page was the first one opened.
 - Frozen lists show "This menu has ended, so its list no longer updates".
 - Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
