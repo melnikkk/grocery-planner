@@ -1,4 +1,5 @@
 import type { Product } from '@grocery-planner/shared';
+import { countText } from '@/shared/count-text';
 import { Dialog } from '@/shared/ui/dialog';
 import { useChangeProducts } from '../queries';
 import { BulkChangeForm } from './bulk-change-form';
@@ -12,7 +13,7 @@ export const ChangeProductsDialog = ({
   onCancel,
 }: ProductFormDialogProps & { products: ReadonlyArray<Product> }) => {
   const { mutateAsync, isPending } = useChangeProducts();
-  const label = products.length === 1 ? '1 product' : `${products.length} products`;
+  const label = countText(products.length, 'product');
   return (
     <Dialog
       title={`Change ${label}`}

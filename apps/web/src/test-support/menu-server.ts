@@ -1,17 +1,19 @@
 import { vi } from 'vitest';
-import type { Menu, MenuDish, MenuOverview, RecipeSummary } from '@grocery-planner/shared';
+import type { Menu, MenuDish, MenuOverview, RecipeOverview } from '@grocery-planner/shared';
 import { apiError, json } from './api-responses';
 import type { Write } from './list-server';
 
-export const pizza: RecipeSummary = {
+export const pizza: RecipeOverview = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Pizza',
   portions: 4,
+  ingredientCount: 3,
 };
-export const soup: RecipeSummary = {
+export const soup: RecipeOverview = {
   id: '22222222-2222-4222-8222-222222222222',
   name: 'Soup',
   portions: 2,
+  ingredientCount: 1,
 };
 
 export const pizzaDish: MenuDish = {
@@ -43,7 +45,7 @@ interface MenuServer {
   menus: Array<Menu>;
   // By menu; a menu without an entry has no lines.
   shopping: Map<string, MenuOverview['shopping']>;
-  recipes: Array<RecipeSummary>;
+  recipes: Array<RecipeOverview>;
   writes: Array<Write>;
   answerList: () => Response | Promise<Response>;
   answerWrite: () => Response | Promise<Response>;

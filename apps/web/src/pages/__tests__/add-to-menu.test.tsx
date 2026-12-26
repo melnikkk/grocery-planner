@@ -1,11 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MenuOverview, Recipe } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
+import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
 import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
@@ -32,11 +33,17 @@ const menu = (id: string, startDate: string, endDate: string, ended: boolean): M
 const summer = menu('22222222-2222-4222-8222-222222222222', '2030-07-01', '2030-07-07', false);
 const spring = menu('33333333-3333-4333-8333-333333333333', '2030-04-01', '2030-04-07', false);
 const past = menu('44444444-4444-4444-8444-444444444444', '2020-01-01', '2020-01-07', true);
-const summerRange = /^1 Jul\w* 2030 – 7 Jul\w* 2030$/;
+const addedDish = {
+  id: '55555555-5555-4555-8555-555555555555',
+  recipe: { id: pizza.id, name: pizza.name, deleted: false },
+  portions: 4,
+  day: null,
+};
 
 let menus: Array<MenuOverview> = [];
 let writes: Array<{ request: string; body: unknown }> = [];
 let answerWrite: () => Response;
+let client: ReturnType<typeof createQueryClient>;
 
 beforeEach(() => {
   menus = [summer, past, spring];
@@ -58,8 +65,9 @@ const openSheet = async () => {
   const router = createMemoryRouter([{ path: '/recipes/:id', element: <RecipePage /> }], {
     initialEntries: [`/recipes/${pizza.id}`],
   });
+  client = createQueryClient();
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <SessionContext value={session}>
         <RouterProvider router={router} />
       </SessionContext>
@@ -71,41 +79,158 @@ const openSheet = async () => {
   return sheet;
 };
 
+type Sheet = Awaited<ReturnType<typeof openSheet>>;
+
+const menuSelect = (sheet: Sheet) => sheet.getByLabelText<HTMLSelectElement>('Menu');
+
+const statusOf = (sheet: Sheet): string => {
+  const id = menuSelect(sheet).getAttribute('aria-describedby') ?? '';
+  return document.getElementById(id)?.textContent ?? '';
+};
+
+const chosenDay = (sheet: Sheet): string =>
+  sheet.getAllByRole<HTMLInputElement>('radio').find((radio) => radio.checked)?.parentElement
+    ?.textContent ?? '';
+
+const shownPortions = (sheet: Sheet): string =>
+  within(sheet.getByRole('group', { name: 'Portions' })).getByRole('status').textContent;
+
+const click = (sheet: Sheet, role: 'button' | 'radio', name: string | RegExp): void => {
+  fireEvent.click(sheet.getByRole(role, { name }));
+};
+
+const choose = (sheet: Sheet, menuId: string): void => {
+  fireEvent.change(menuSelect(sheet), { target: { value: menuId } });
+};
+
+// What a live update does.
+const refresh = (): Promise<void> =>
+  act(async () => {
+    await client.invalidateQueries({ queryKey: queryKeys.topic('menus') });
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+
 describe('adding a recipe to a menu', () => {
-  it('lists the menus that have not ended, in the order of the list', async () => {
+  it('offers the menus that have not ended, in the order of the list', async () => {
     const sheet = await openSheet();
 
-    expect(sheet.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      expect.stringMatching(summerRange),
-      expect.stringMatching(/Apr/),
-      'Cancel',
+    expect(Array.from(menuSelect(sheet).options, (option) => option.value)).toEqual([
+      summer.id,
+      spring.id,
     ]);
   });
 
-  it('takes one tap, says where the dish went and focuses Done', async () => {
-    answerWrite = () =>
-      json(201, {
-        id: '55555555-5555-4555-8555-555555555555',
-        recipe: { id: pizza.id, name: pizza.name, deleted: false },
-        portions: 4,
-        day: null,
-      });
+  it('starts with the coming menu that starts first, the portions and any day', async () => {
     const sheet = await openSheet();
 
-    fireEvent.click(sheet.getByRole('button', { name: summerRange }));
+    expect(menuSelect(sheet).value).toBe(spring.id);
+    expect(shownPortions(sheet)).toBe('4');
+    expect(chosenDay(sheet)).toBe('Any day');
+    expect(statusOf(sheet)).toBe('No dishes yet');
+  });
+
+  it('starts with the current menu, the first in the list when several are', async () => {
+    menus = [
+      summer,
+      { ...spring, current: true, dishNames: ['Soup', 'Soup'] },
+      { ...menu(past.id, '2030-03-01', '2030-04-30', false), current: true },
+    ];
+
+    const sheet = await openSheet();
+
+    expect(menuSelect(sheet).value).toBe(spring.id);
+    expect(statusOf(sheet)).toBe('On now, 2 dishes');
+  });
+
+  it.each([
+    [false, [], 'No dishes yet'],
+    [false, ['Soup'], '1 dish'],
+    [true, [], 'On now, no dishes yet'],
+    [true, ['Soup'], 'On now, 1 dish'],
+  ])('describes the menu, current %s with dishes %j', async (current, dishNames, text) => {
+    menus = [{ ...spring, current, dishNames }];
+
+    const sheet = await openSheet();
+
+    expect(statusOf(sheet)).toBe(text);
+  });
+
+  it('goes back to any day when another menu is chosen', async () => {
+    const sheet = await openSheet();
+    click(sheet, 'radio', /2 Apr/);
+
+    choose(sheet, summer.id);
+    choose(sheet, spring.id);
+
+    expect(chosenDay(sheet)).toBe('Any day');
+  });
+
+  it('takes one tap, says where the dish went and focuses Done', async () => {
+    answerWrite = () => json(201, addedDish);
+    const sheet = await openSheet();
+
+    click(sheet, 'button', 'Add to menu');
 
     const done = await sheet.findByRole('button', { name: 'Done' });
     expect(document.activeElement).toBe(done);
-    expect(sheet.getByRole('status').textContent).toMatch(/^Added to 1 Jul.* 2030\.$/);
+    expect(sheet.getByText(/^Added to/).textContent).toMatch(/^Added to 1 Apr.* 2030\.$/);
     expect(sheet.getByRole('link', { name: 'Open menu' }).getAttribute('href')).toBe(
-      `/menus/${summer.id}`,
+      `/menus/${spring.id}`,
     );
     expect(writes).toEqual([
-      { request: `POST /api/menus/${summer.id}/dishes`, body: { recipeId: pizza.id } },
+      {
+        request: `POST /api/menus/${spring.id}/dishes`,
+        body: { recipeId: pizza.id, portions: 4, day: null },
+      },
     ]);
 
     fireEvent.click(done);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add to a menu' }));
+  });
+
+  it('sends the chosen menu, portions and day', async () => {
+    answerWrite = () => json(201, addedDish);
+    const sheet = await openSheet();
+
+    choose(sheet, summer.id);
+    click(sheet, 'button', 'More portions');
+    click(sheet, 'radio', /3 Jul/);
+    click(sheet, 'button', 'Add to menu');
+
+    await sheet.findByRole('button', { name: 'Done' });
+    expect(writes).toEqual([
+      {
+        request: `POST /api/menus/${summer.id}/dishes`,
+        body: { recipeId: pizza.id, portions: 5, day: '2030-07-03' },
+      },
+    ]);
+  });
+
+  it('counts a day that has left the menu as any day', async () => {
+    const sheet = await openSheet();
+    click(sheet, 'radio', /2 Apr/);
+    menus = [summer, { ...spring, startDate: '2030-04-03' }];
+
+    await refresh();
+
+    expect(menuSelect(sheet).value).toBe(spring.id);
+    expect(chosenDay(sheet)).toBe('Any day');
+  });
+
+  it.each([
+    ['is deleted', []],
+    ['has ended', [{ ...summer, ended: true }]],
+  ])('falls back to another menu when the chosen one %s', async (_case, left) => {
+    const sheet = await openSheet();
+    choose(sheet, summer.id);
+    click(sheet, 'radio', /3 Jul/);
+    menus = [...left, spring];
+
+    await refresh();
+
+    expect(menuSelect(sheet).value).toBe(spring.id);
+    expect(chosenDay(sheet)).toBe('Any day');
   });
 
   it.each([
@@ -116,7 +241,7 @@ describe('adding a recipe to a menu', () => {
     answerWrite = () => apiError(status, code);
     const sheet = await openSheet();
 
-    fireEvent.click(sheet.getByRole('button', { name: summerRange }));
+    click(sheet, 'button', 'Add to menu');
 
     const alert = await sheet.findByRole('alert');
     expect(alert.textContent).toBe(message);
@@ -131,6 +256,7 @@ describe('adding a recipe to a menu', () => {
 
     expect(sheet.getByText('No current or coming menus. Add one first.')).toBeTruthy();
     expect(sheet.getByRole('link', { name: 'Add menu' }).getAttribute('href')).toBe('/menus/new');
+    expect(sheet.queryByRole('button', { name: 'Add to menu' })).toBeNull();
     expect(sheet.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
 });

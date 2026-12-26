@@ -1,13 +1,15 @@
-import type { RecipeSummary } from '@grocery-planner/shared';
+import type { RecipeOverview, RecipeSummary } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
+import { countText } from '@/shared/count-text';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { LinkRow } from '@/shared/ui/link-row';
 import { NameSearch } from '@/shared/ui/name-search';
+import { SpokenPause } from '@/shared/ui/spoken-pause';
 import { useDeleteRecipe } from '../queries';
 import { RecipeActions } from './recipe-actions';
 
 interface RecipeListProps {
-  recipes: ReadonlyArray<RecipeSummary>;
+  recipes: ReadonlyArray<RecipeOverview>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onAddToMenu: (recipe: RecipeSummary) => void;
 }
@@ -43,7 +45,12 @@ export const RecipeList = ({ recipes, fallbackFocusRef, onAddToMenu }: RecipeLis
                   setOpenId(recipe.id);
                 }}
               >
-                {recipe.name}
+                <span className="block">{recipe.name}</span>
+                <SpokenPause />
+                <span className="block text-sm font-normal text-muted-foreground">
+                  {countText(recipe.portions, 'portion')} ·{' '}
+                  {countText(recipe.ingredientCount, 'ingredient')}
+                </span>
               </LinkRow>
             ))}
           </ul>

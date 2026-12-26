@@ -1,12 +1,14 @@
 import { useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ShoppingListLink } from '@/features/list/components/shopping-list-link';
-import { MenuActionsButton } from '@/features/menus/components/menu-actions-button';
+import { formatDateRange } from '@/features/menus/calendar-days';
+import { MenuActions } from '@/features/menus/components/menu-actions';
 import { MenuDishes } from '@/features/menus/components/menu-dishes';
 import { useDeleteMenu, useMenu } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
 import { useRecipes } from '@/features/recipes/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
+import { ActionsButton } from '@/shared/ui/actions-button';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
 
@@ -29,14 +31,19 @@ export const MenuPage = () => {
       </Link>
       <PageHeader title={title} headingRef={headingRef}>
         {menu.data !== undefined && !missing && (
-          <MenuActionsButton
-            menu={menu.data}
-            remove={() => deletion.mutateAsync(id)}
-            onRemoved={() => {
-              void navigate('/menus', { replace: true });
-            }}
-            fallbackFocusRef={headingRef}
-          />
+          <ActionsButton label={`More actions for ${formatDateRange(menu.data)}`}>
+            {(close) => (
+              <MenuActions
+                menu={menu.data}
+                remove={() => deletion.mutateAsync(id)}
+                onRemoved={() => {
+                  void navigate('/menus', { replace: true });
+                }}
+                fallbackFocusRef={headingRef}
+                onClose={close}
+              />
+            )}
+          </ActionsButton>
         )}
       </PageHeader>
       {missing ? (
