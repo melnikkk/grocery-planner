@@ -1,5 +1,5 @@
-import { and, eq, inArray } from 'drizzle-orm';
-import type { Recipe, RecipeInput, RecipeSummary } from '@grocery-planner/shared';
+import { and, count, eq, inArray } from 'drizzle-orm';
+import type { Recipe, RecipeInput, RecipeOverview } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
@@ -54,11 +54,13 @@ const ingredientsOf = async (
 export const listRecipes = (
   database: Database,
   householdId: string,
-): Promise<Array<RecipeSummary>> =>
+): Promise<Array<RecipeOverview>> =>
   database
-    .select(summaryColumns)
+    .select({ ...summaryColumns, ingredientCount: count(recipeIngredients.productId) })
     .from(recipes)
+    .leftJoin(recipeIngredients, eq(recipeIngredients.recipeId, recipes.id))
     .where(currentRecipesOf(householdId))
+    .groupBy(recipes.id)
     .orderBy(alphabetical(recipes.name));
 
 export const findRecipe = async (

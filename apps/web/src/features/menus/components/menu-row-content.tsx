@@ -1,4 +1,5 @@
 import type { MenuOverview } from '@grocery-planner/shared';
+import { SpokenPause } from '@/shared/ui/spoken-pause';
 import { formatDateRange } from '../calendar-days';
 
 const progressText = ({ taken, open }: MenuOverview['shopping']): string => {
@@ -8,27 +9,24 @@ const progressText = ({ taken, open }: MenuOverview['shopping']): string => {
   return taken > 0 ? 'Shopping done' : 'Nothing to buy';
 };
 
-// Screen readers join the parts of a link, so a hidden comma keeps them apart.
-const pause = <span className="sr-only">, </span>;
-
 export const MenuRowContent = ({ menu }: { menu: MenuOverview }) => (
   <>
     <span className="block">
       {formatDateRange(menu)}
       {menu.current && (
         <>
-          {pause}
+          <SpokenPause />
           <span className="ml-2 inline-block rounded-full border border-foreground px-2 text-xs">
             Now
           </span>
         </>
       )}
     </span>
-    {pause}
+    <SpokenPause />
     <span className="line-clamp-2 text-sm font-normal text-muted-foreground">
       {menu.dishNames.length === 0 ? 'No dishes yet' : [...new Set(menu.dishNames)].join(', ')}
     </span>
-    {pause}
+    <SpokenPause />
     <span className="block text-sm font-normal text-muted-foreground">
       {progressText(menu.shopping)}
     </span>

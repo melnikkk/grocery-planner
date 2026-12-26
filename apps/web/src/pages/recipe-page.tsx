@@ -1,11 +1,16 @@
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AddToMenuDialog } from '@/features/menus/components/add-to-menu-dialog';
-import { RecipeButtons } from '@/features/recipes/components/recipe-buttons';
+import { RecipeActions } from '@/features/recipes/components/recipe-actions';
 import { RecipeDetails } from '@/features/recipes/components/recipe-details';
 import { useDeleteRecipe, useRecipe } from '@/features/recipes/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { ActionsButton } from '@/shared/ui/actions-button';
+import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { FloatingAction } from '@/shared/ui/floating-action';
+import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const RecipePage = () => {
@@ -20,6 +25,9 @@ export const RecipePage = () => {
   usePageTitle(title);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [adding, setAdding] = useState(false);
+  const openAddToMenu = (): void => {
+    setAdding(true);
+  };
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-6">
@@ -29,9 +37,24 @@ export const RecipePage = () => {
       >
         Back to recipes
       </Link>
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold break-words">
-        {title}
-      </h1>
+      <PageHeader title={title} headingRef={headingRef}>
+        {recipe.data !== undefined && !missing && (
+          <ActionsButton label={`More actions for ${recipe.data.name}`}>
+            {(close) => (
+              <RecipeActions
+                recipe={recipe.data}
+                remove={() => deletion.mutateAsync(id)}
+                onRemoved={() => {
+                  void navigate('/recipes', { replace: true });
+                }}
+                onAddToMenu={openAddToMenu}
+                fallbackFocusRef={headingRef}
+                onClose={close}
+              />
+            )}
+          </ActionsButton>
+        )}
+      </PageHeader>
       {missing ? (
         <p role="alert">This recipe does not exist.</p>
       ) : (
@@ -39,16 +62,12 @@ export const RecipePage = () => {
           {(loaded) => (
             <>
               <RecipeDetails recipe={loaded} />
-              <RecipeButtons
-                recipe={loaded}
-                remove={() => deletion.mutateAsync(loaded.id)}
-                onRemoved={() => {
-                  void navigate('/recipes', { replace: true });
-                }}
-                onAddToMenu={() => {
-                  setAdding(true);
-                }}
-              />
+              <FloatingAction>
+                <DialogTrigger size="floating" onClick={openAddToMenu}>
+                  <Plus aria-hidden className="size-5" />
+                  Add to a menu
+                </DialogTrigger>
+              </FloatingAction>
               {adding && (
                 <AddToMenuDialog
                   recipe={loaded}

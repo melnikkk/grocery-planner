@@ -1,8 +1,9 @@
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import {
   demoUser,
   recipeSchema,
-  recipeSummarySchema,
+  recipeOverviewSchema,
   type Product,
   type Recipe,
 } from '@grocery-planner/shared';
@@ -50,7 +51,7 @@ const addedRecipe = async (agent: Agent, overrides?: Record<string, unknown>): P
   recipeSchema.parse((await addRecipe(agent, overrides)).body);
 
 const recipesOf = async (agent: Agent) =>
-  recipeSummarySchema.array().parse((await agent.get('/api/recipes')).body);
+  recipeOverviewSchema.array().parse((await agent.get('/api/recipes')).body);
 
 const removeProduct = (agent: Agent, id: string) => deleteThrough(agent, `/api/products/${id}`);
 
@@ -189,6 +190,40 @@ describe('GET /api/recipes', () => {
 
     expect(list.map((recipe) => recipe.name)).toEqual(['apple pie', 'Zoo cake', 'Żurek']);
     expect(list[0]?.portions).toBe(8);
+  });
+
+  it('counts the ingredients of each recipe, also those whose product was deleted', async () => {
+    await addedRecipe(ana, { name: 'Bread' });
+    await addedRecipe(ana, {
+      name: 'Pizza',
+      ingredients: [
+        { productId: flour.id, quantity: null },
+        { productId: salt.id, quantity: null },
+      ],
+    });
+    // The API refuses to delete a product in use, so the row is marked here.
+    await database.update(products).set({ deletedAt: new Date() }).where(eq(products.id, salt.id));
+
+    const list = await recipesOf(ana);
+
+    expect(list.map((recipe) => [recipe.name, recipe.ingredientCount])).toEqual([
+      ['Bread', 1],
+      ['Pizza', 2],
+    ]);
+  });
+
+  it('counts only the recipes of the household that asks', async () => {
+    await addedRecipe(ana);
+    const cleo = await signInAs(app, cleoEmail);
+    const rice = await addedProduct(cleo, { name: 'Rice' });
+    await addedRecipe(cleo, {
+      name: 'Risotto',
+      ingredients: [{ productId: rice.id, quantity: null }],
+    });
+
+    const list = await recipesOf(cleo);
+
+    expect(list.map((recipe) => [recipe.name, recipe.ingredientCount])).toEqual([['Risotto', 1]]);
   });
 });
 

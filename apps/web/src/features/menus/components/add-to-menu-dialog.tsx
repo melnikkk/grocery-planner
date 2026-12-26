@@ -10,9 +10,10 @@ import { SheetActions } from '@/shared/ui/sheet-actions';
 import { addDishFailureMessage } from '../add-dish-failure-message';
 import { formatDateRange } from '../calendar-days';
 import { useAddDish, useMenus } from '../queries';
+import { AddToMenuForm } from './add-to-menu-form';
 
 interface AddToMenuDialogProps {
-  recipe: Pick<RecipeSummary, 'id' | 'name'>;
+  recipe: Pick<RecipeSummary, 'id' | 'name' | 'portions'>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
@@ -37,38 +38,23 @@ export const AddToMenuDialog = ({ recipe, fallbackFocusRef, onClose }: AddToMenu
       {added === undefined ? (
         <SheetActions busy={isPending} onCancel={onClose}>
           <QueryContent query={menus} name="menus">
-            {(loaded) => {
-              const coming = loaded.filter((menu) => !menu.ended);
-              return coming.length === 0 ? (
-                <>
-                  <p>No current or coming menus. Add one first.</p>
-                  <Link to="/menus/new" className={buttonVariants()}>
-                    Add menu
-                  </Link>
-                </>
-              ) : (
-                coming.map((menu) => (
-                  <Button
-                    key={menu.id}
-                    type="button"
-                    variant="outline"
-                    disabled={isPending}
-                    onClick={() => {
-                      mutate(
-                        { menuId: menu.id, input: { recipeId: recipe.id } },
-                        {
-                          onSuccess: () => {
-                            setAdded(menu);
-                          },
-                        },
-                      );
-                    }}
-                  >
-                    {formatDateRange(menu)}
-                  </Button>
-                ))
-              );
-            }}
+            {(loaded) => (
+              <AddToMenuForm
+                menus={loaded.filter((menu) => !menu.ended)}
+                recipePortions={recipe.portions}
+                busy={isPending}
+                onAdd={(menu, dish) => {
+                  mutate(
+                    { menuId: menu.id, input: { recipeId: recipe.id, ...dish } },
+                    {
+                      onSuccess: () => {
+                        setAdded(menu);
+                      },
+                    },
+                  );
+                }}
+              />
+            )}
           </QueryContent>
           {error !== null && <FocusedAlert>{addDishFailureMessage(error)}</FocusedAlert>}
         </SheetActions>

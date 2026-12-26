@@ -299,7 +299,8 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(recipeDots).toBeFocused();
   await activate(recipeDots);
   await activate(dialog.getByRole('button', { name: 'Add to a menu' }));
-  await activate(dialog.getByRole('button', { name: period.title }));
+  await dialog.getByLabel('Menu').selectOption({ label: range });
+  await activate(dialog.getByRole('button', { name: 'Add to menu' }));
   await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
   await expect(dialog.getByRole('status')).toContainText('Added to');
   await expectNoAccessibilityViolations(page);

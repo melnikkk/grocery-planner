@@ -36,7 +36,7 @@ let answerSave: (record: Recipe | Menu) => Response | Promise<Response>;
 beforeEach(() => {
   answerSave = (record) => json(200, record);
   const answers = new Map<string, unknown>([
-    ['/api/recipes', [pizza]],
+    ['/api/recipes', [{ ...pizza, ingredientCount: 1 }]],
     [`/api/recipes/${pizza.id}`, pizza],
     ['/api/menus', [{ ...menu, ...emptyOverview }]],
     [`/api/menus/${menu.id}`, menu],
@@ -82,36 +82,26 @@ const finish = async (name: 'Save' | 'Cancel'): Promise<void> => {
 };
 
 const edited = [
-  {
-    what: 'a recipe',
-    list: '/recipes',
-    item: `/recipes/${pizza.id}`,
-    openFromList: async () => {
-      openSheet();
-      await follow('Edit');
-    },
-    openFromItem: () => follow('Edit'),
-  },
+  { what: 'a recipe', list: '/recipes', item: `/recipes/${pizza.id}`, editLink: 'Edit' },
   {
     what: 'the dates of a menu',
     list: '/menus',
     item: `/menus/${menu.id}`,
-    openFromList: async () => {
-      openSheet();
-      await follow('Change dates');
-    },
-    openFromItem: async () => {
-      openSheet();
-      await follow('Change dates');
-    },
+    editLink: 'Change dates',
   },
 ];
 
-describe.each(edited)('after editing $what', ({ list, item, openFromList, openFromItem }) => {
+// A list row and the item’s own page offer the same actions.
+const openEditor = async (editLink: string): Promise<void> => {
+  openSheet();
+  await follow(editLink);
+};
+
+describe.each(edited)('after editing $what', ({ list, item, editLink }) => {
   describe.each(['Save', 'Cancel'] as const)('%s', (button) => {
     it('returns to the list it was opened from', async () => {
       const router = await renderAt(list);
-      await openFromList();
+      await openEditor(editLink);
 
       await finish(button);
 
@@ -121,7 +111,7 @@ describe.each(edited)('after editing $what', ({ list, item, openFromList, openFr
 
     it('returns to the page of the item it was opened from', async () => {
       const router = await renderAt(item);
-      await openFromItem();
+      await openEditor(editLink);
 
       await finish(button);
 
@@ -148,7 +138,7 @@ describe.each(edited)('after editing $what', ({ list, item, openFromList, openFr
     const router = await renderAt('/household');
     await act(() => router.navigate(list));
     await loaded();
-    await openFromList();
+    await openEditor(editLink);
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
     await finish('Cancel');
 

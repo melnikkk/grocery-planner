@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { activate, openProducts, openRecipes } from '../support/pages';
+import { withRecipeAndMenu } from '../support/recipe-and-menu';
+
+// Both browsers share a household, so each one plans its own days.
+const days: Record<string, string> = {
+  'chromium-pixel': '2053-05-05',
+  'webkit-iphone': '2054-06-06',
+};
+
+const weeks: Record<string, { start: string; end: string; day: string }> = {
+  'chromium-pixel': { start: '2053-07-07', end: '2053-07-13', day: 'Wed 9 Jul 2053' },
+  'webkit-iphone': { start: '2054-08-03', end: '2054-08-09', day: 'Wed 5 Aug 2054' },
+};
 
 test('a member saves a recipe, creating a missing product on the way', async ({
   baseURL,
@@ -81,11 +93,16 @@ test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) =>
 
   await activate(page.getByRole('link', { name: 'Back to recipes' }));
   await page.getByLabel('Search recipes').fill(recipe.slice(2).toUpperCase());
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([recipe]);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
+    `${recipe}, 2 portions · 1 ingredient`,
+  ]);
   await expectNoAccessibilityViolations(page);
   await activate(page.getByRole('link', { name: recipe }));
+  // The list has a button of the same name, so wait for the recipe’s page.
+  await expect(page.getByRole('heading', { level: 1, name: recipe })).toBeVisible();
 
-  await activate(page.getByRole('link', { name: 'Edit' }));
+  await activate(page.getByRole('button', { name: `More actions for ${recipe}` }));
+  await activate(dialog.getByRole('link', { name: 'Edit' }));
   await expect(page.getByLabel('Name')).toHaveValue(recipe);
   await expectNoAccessibilityViolations(page);
   await page.getByLabel('Name').fill(renamed);
@@ -98,6 +115,7 @@ test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) =>
   await expect(page.getByRole('listitem').filter({ hasText: 'Buckwheat' })).toContainText('200 g');
 
   await activate(page.getByRole('link', { name: 'Back to recipes' }));
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
   await activate(page.getByRole('button', { name: `More actions for ${renamed}` }));
   await activate(dialog.getByRole('button', { name: 'Delete' }));
   const warning = page.getByRole('alertdialog');
@@ -110,4 +128,50 @@ test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) =>
     `${renamed} was deleted`,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('a member adds a recipe to a day of a menu from its page', async ({
+  baseURL,
+  page,
+}, testInfo) => {
+  const week = weeks[testInfo.project.name];
+  if (week === undefined) {
+    throw new Error(`No week for the project ${testInfo.project.name}`);
+  }
+  await page.setViewportSize({ width: 375, height: 667 });
+  await withRecipeAndMenu(
+    { page, baseURL },
+    testInfo,
+    { name: 'Page plan pie', days },
+    async ({ recipe, recipeId, create, deleteResource }) => {
+      const menuId = await create('/api/menus', { startDate: week.start, endDate: week.end });
+      try {
+        await page.goto(`/recipes/${recipeId}`);
+        const dialog = page.getByRole('dialog');
+        const add = page.getByRole('button', { name: 'Add to a menu' });
+        await activate(add);
+        await dialog.getByLabel('Menu').selectOption(menuId);
+        await dialog.getByRole('radio', { name: week.day }).press('Space');
+        await expectNoAccessibilityViolations(page);
+        await activate(dialog.getByRole('button', { name: 'Cancel' }));
+        await expect(add).toBeFocused();
+
+        await activate(add);
+        await dialog.getByLabel('Menu').selectOption(menuId);
+        await dialog.getByRole('radio', { name: week.day }).press('Space');
+        const save = dialog.getByRole('button', { name: 'Add to menu' });
+        await save.focus();
+        await expect(save).toBeInViewport({ ratio: 1 });
+        await activate(save);
+        await activate(dialog.getByRole('link', { name: 'Open menu' }));
+
+        await expect(page.getByRole('heading', { level: 2, name: week.day })).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: new RegExp(`^${recipe} 2 portions$`) }),
+        ).toBeVisible();
+      } finally {
+        await deleteResource(`/api/menus/${menuId}`);
+      }
+    },
+  );
 });

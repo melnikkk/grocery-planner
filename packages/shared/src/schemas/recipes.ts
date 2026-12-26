@@ -43,6 +43,12 @@ export const recipeSummarySchema = z.object({
 
 export type RecipeSummary = z.infer<typeof recipeSummarySchema>;
 
+export const recipeOverviewSchema = recipeSummarySchema.extend({
+  ingredientCount: z.int().nonnegative(),
+});
+
+export type RecipeOverview = z.infer<typeof recipeOverviewSchema>;
+
 export const recipeSchema = recipeSummarySchema.extend({
   sourceUrl: z.string().min(1).nullable(),
   note: z.string().min(1).nullable(),

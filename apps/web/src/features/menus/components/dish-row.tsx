@@ -1,6 +1,7 @@
 import type { MenuDish } from '@grocery-planner/shared';
 import { useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { countText } from '@/shared/count-text';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { OpenButton } from '@/shared/ui/open-button';
 import { useDishChanges } from '../use-dish-changes';
@@ -36,7 +37,7 @@ export const DishRow = ({ menuId, dish, days, fallbackFocusRef, onRemoved }: Dis
       >
         <span className="block font-medium">{dish.recipe.name}</span>
         <span className="block text-sm text-muted-foreground">
-          {changes.portions.shown === 1 ? '1 portion' : `${changes.portions.shown} portions`}
+          {countText(changes.portions.shown, 'portion')}
         </span>
       </OpenButton>
       {!open && <DishFailures dishName={dish.recipe.name} changes={changes} focusRef={rowRef} />}

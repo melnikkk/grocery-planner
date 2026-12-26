@@ -3,20 +3,21 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RecipeSummary } from '@grocery-planner/shared';
+import type { RecipeOverview } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { apiError, json } from '@/test-support/api-responses';
 import { session } from '@/test-support/session';
 import { RecipesPage } from '../recipes-page';
 
-const pizza: RecipeSummary = {
+const pizza: RecipeOverview = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Pizza',
   portions: 4,
+  ingredientCount: 2,
 };
 
-let recipes: Array<RecipeSummary> = [];
+let recipes: Array<RecipeOverview> = [];
 let writes: Array<string> = [];
 let answerWrite: () => Response;
 
@@ -33,7 +34,7 @@ beforeEach(() => {
   });
 });
 
-const openActions = async () => {
+const renderPage = (): void => {
   const router = createMemoryRouter([{ path: '/recipes', element: <RecipesPage /> }], {
     initialEntries: ['/recipes'],
   });
@@ -44,6 +45,10 @@ const openActions = async () => {
       </SessionContext>
     </QueryClientProvider>,
   );
+};
+
+const openActions = async () => {
+  renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'More actions for Pizza' }));
   return within(screen.getByRole('dialog', { name: 'Pizza' }));
 };
@@ -54,6 +59,18 @@ const confirmDeletion = async () => {
   const warning = within(screen.getByRole('alertdialog', { name: 'Delete Pizza?' }));
   fireEvent.click(warning.getByRole('button', { name: 'Delete' }));
 };
+
+describe('a recipe row', () => {
+  it.each([
+    [1, 1, 'Pizza, 1 portion · 1 ingredient'],
+    [4, 2, 'Pizza, 4 portions · 2 ingredients'],
+  ])('shows %i and %i under the name', async (portions, ingredientCount, text) => {
+    recipes = [{ ...pizza, portions, ingredientCount }];
+    renderPage();
+
+    expect((await screen.findByRole('link', { name: /^Pizza/ })).textContent).toBe(text);
+  });
+});
 
 describe('the actions of a recipe row', () => {
   it('offers to add it to a menu, edit and delete it, in that order', async () => {
@@ -97,7 +114,7 @@ describe('the actions of a recipe row', () => {
     await confirmDeletion();
 
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Pizza was deleted'));
-    expect(screen.queryByRole('link', { name: 'Pizza' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Pizza/ })).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(writes).toEqual([`DELETE /api/recipes/${pizza.id}`]);
   });
@@ -106,7 +123,7 @@ describe('the actions of a recipe row', () => {
     await confirmDeletion();
 
     expect((await screen.findByRole('alert')).textContent).toContain('Not deleted');
-    expect(screen.getByRole('link', { name: 'Pizza', hidden: true })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Pizza/, hidden: true })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
   });
 });

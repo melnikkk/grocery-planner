@@ -145,8 +145,8 @@ As a household member, I want to browse our recipes and keep them correct, so th
 
 **Acceptance criteria**
 
-1. All recipes are listed alphabetically and can be searched by part of the name.
-2. Opening a recipe shows its portions, ingredients, note and source link.
+1. All recipes are listed alphabetically, each with its portions and number of ingredients, and can be searched by part of the name.
+2. Opening a recipe shows its portions, ingredients, note and source link. It can be added to a current or coming menu from there, with the menu, portions and day already filled in.
 3. Every field can be edited under the same rules as in US-04.
 4. A recipe can be deleted. It can then no longer be added to menus, but menus that already contain it still show it and still count its ingredients.
 
@@ -175,7 +175,7 @@ As a household member, I want to optionally give a dish a day, so that I can pla
 
 **Acceptance criteria**
 
-1. A dish added with the main button starts unassigned, and one added from a day starts on that day. A menu is complete and usable with no days assigned.
+1. A dish added with the main button starts unassigned, and one added from a day starts on that day. One added from a recipe starts unassigned unless a day is chosen. A menu is complete and usable with no days assigned.
 2. A dish can be assigned to any one day within the menu's dates, moved to another day, or made unassigned again.
 3. Several dishes can share a day.
 4. Once a dish has a day, the menu shows every one of its days in date order, with the dishes of each day and an "Any day" group for unassigned dishes. A dish can be added straight to any day. While no dish has a day, the menu shows only the list of dishes.

@@ -57,10 +57,12 @@ export {
 export {
   productNotFoundDetailsSchema,
   recipeInputSchema,
+  recipeOverviewSchema,
   recipeSchema,
   recipeSummarySchema,
   type Recipe,
   type RecipeInput,
+  type RecipeOverview,
   type RecipeSummary,
 } from './schemas/recipes';
 export { quantitySchema } from './schemas/quantity';

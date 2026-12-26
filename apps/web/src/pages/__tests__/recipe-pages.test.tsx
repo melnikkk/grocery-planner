@@ -69,7 +69,10 @@ beforeEach(() => {
       return json(200, products);
     }
     if (path === '/api/recipes') {
-      return json(200, recipes);
+      return json(
+        200,
+        recipes.map((recipe) => ({ ...recipe, ingredientCount: recipe.ingredients.length })),
+      );
     }
     const found = recipes.find((recipe) => path === `/api/recipes/${recipe.id}`);
     return found === undefined ? apiError(404, 'NOT_FOUND') : json(200, found);
@@ -146,9 +149,14 @@ const editPizza = async () => {
   return router;
 };
 
+const openActions = (): void => {
+  click('More actions for Pizza');
+};
+
 const confirmDeletion = async () => {
   recipes = [pizza];
   const router = await renderAt(`/recipes/${pizza.id}`);
+  openActions();
   click('Delete');
   const dialog = within(screen.getByRole('alertdialog'));
   expect(dialog.getByText('It will be deleted for everyone in the household.')).toBeTruthy();
@@ -177,7 +185,7 @@ describe('the recipe list', () => {
     recipes = [pizza];
     await renderAt('/recipes');
 
-    expect(screen.getByRole('link', { name: 'Pizza' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /^Pizza/ }).getAttribute('href')).toBe(
       `/recipes/${pizza.id}`,
     );
   });
@@ -189,7 +197,7 @@ describe('searching the recipes', () => {
     await renderAt('/recipes');
 
     fill('Search recipes', ' IZZ ');
-    expect(listed()).toEqual(['Pizza']);
+    expect(listed()).toEqual(['Pizza, 4 portions · 2 ingredients']);
 
     fill('Search recipes', 'soup');
     expect(listed()).toEqual([]);
@@ -214,6 +222,34 @@ describe('a saved recipe', () => {
       '_blank',
       'noopener noreferrer',
     ]);
+  });
+
+  it('offers adding it to a menu as the main action, and the rest behind the dots', async () => {
+    recipes = [pizza];
+    await renderAt(`/recipes/${pizza.id}`);
+    expect(screen.getByRole('button', { name: 'Add to a menu' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+
+    openActions();
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Pizza' }));
+    expect(sheet.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      `/recipes/${pizza.id}/edit`,
+    );
+    expect(sheet.getByRole('button', { name: 'Delete' })).toBeTruthy();
+  });
+
+  it('returns the focus to the dots after the actions are closed', async () => {
+    recipes = [pizza];
+    await renderAt(`/recipes/${pizza.id}`);
+    openActions();
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'More actions for Pizza' }),
+    );
   });
 
   it('says when it does not exist', async () => {
@@ -471,6 +507,7 @@ describe('editing a recipe', () => {
   it('never shows the old values on the recipe that was open before', async () => {
     recipes = [pizza];
     const router = await renderAt(`/recipes/${pizza.id}`);
+    openActions();
     fireEvent.click(screen.getByRole('link', { name: 'Edit' }));
     await screen.findByLabelText('Name');
     answerWrite = () => {
@@ -511,6 +548,7 @@ describe('editing a recipe', () => {
     await renderAt(`/recipes/${pizza.id}`);
     recipes = [{ ...pizza, name: 'Calzone' }];
 
+    openActions();
     fireEvent.click(screen.getByRole('link', { name: 'Edit' }));
 
     expect((await screen.findByLabelText<HTMLInputElement>('Name')).value).toBe('Calzone');
@@ -578,20 +616,21 @@ describe('deleting a recipe', () => {
   it('never shows the deleted recipe in the list that was open before', async () => {
     recipes = [pizza];
     const router = await renderAt('/recipes');
-    fireEvent.click(screen.getByRole('link', { name: 'Pizza' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Pizza/ }));
     answerWrite = () => {
       recipes = [];
       return new Response(null, { status: 204 });
     };
     holdReadsFrom(router, '/recipes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Pizza' }));
+    click('Delete');
 
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
     );
 
     expect(await screen.findByText('Loading the recipes…')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Pizza' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Pizza/ })).toBeNull();
     heldReads?.resolve();
     expect(await screen.findByText(/No recipes yet/)).toBeTruthy();
   });
