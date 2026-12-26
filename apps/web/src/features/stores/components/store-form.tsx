@@ -25,6 +25,11 @@ export const StoreForm = ({ initialName = '', save, onSaved, onCancel }: StoreFo
   });
 
   const submit = handleSubmit(async (input) => {
+    // Sending an unchanged name would undo a rename made by someone else in the meantime.
+    if (input.name === initialName) {
+      onCancel();
+      return;
+    }
     try {
       onSaved(await save(input));
     } catch (error) {
