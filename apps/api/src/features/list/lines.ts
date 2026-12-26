@@ -132,6 +132,21 @@ export const findLine = async (
   return line;
 };
 
+export const updateLine = async (
+  transaction: Transaction,
+  { householdId, id }: Pick<LineRow, 'householdId' | 'id'>,
+  columns: Partial<typeof listItems.$inferInsert>,
+): Promise<void> => {
+  await transaction.update(listItems).set(columns).where(ownLine(householdId, id));
+};
+
+export const productLinesOf = (householdId: string, menuId: string, productId: string) =>
+  and(
+    eq(listItems.menuId, menuId),
+    eq(listItems.householdId, householdId),
+    eq(listItems.productId, productId),
+  );
+
 // Oldest first, which is the order in which amounts are handed out over the lines.
 export const selectProductRows = (
   transaction: Transaction,
@@ -142,13 +157,7 @@ export const selectProductRows = (
   transaction
     .select()
     .from(listItems)
-    .where(
-      and(
-        eq(listItems.menuId, menuId),
-        eq(listItems.householdId, householdId),
-        eq(listItems.productId, productId),
-      ),
-    )
+    .where(productLinesOf(householdId, menuId, productId))
     .orderBy(listItems.createdAt, listItems.id);
 
 export const menusWithLines = async (

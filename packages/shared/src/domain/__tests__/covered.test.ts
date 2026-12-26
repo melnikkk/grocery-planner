@@ -10,7 +10,14 @@ const line = (
   need: Partial<Need>,
   customQuantity: Quantity | null = null,
   pack: Quantity | null = null,
-) => ({ need: amounts(need), customQuantity, isNeeded: true, extra: null, pack });
+) => ({
+  need: amounts(need),
+  covered: noAmounts,
+  customQuantity,
+  isNeeded: true,
+  extra: null,
+  pack,
+});
 
 describe('what a taken line covers', () => {
   it('is the need without a pack or an edited amount', () => {

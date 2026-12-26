@@ -3,11 +3,13 @@ import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { SheetActions } from '@/shared/ui/sheet-actions';
 import { isTaken } from '../line-changes';
+import type { PartsWording } from '../line-parts-wording';
 import { saveFailureMessages } from '../save-failure-messages';
 import { MoveButton } from './move-button';
 
 interface ProductLineActionsProps {
   line: ProductLine;
+  parts: PartsWording;
   busy: boolean;
   failure: Error | null;
   onAtHome: () => void;
@@ -20,6 +22,7 @@ interface ProductLineActionsProps {
 
 export const ProductLineActions = ({
   line,
+  parts: { menu, extra, removes },
   busy,
   failure,
   onAtHome,
@@ -30,9 +33,6 @@ export const ProductLineActions = ({
   onClose,
 }: ProductLineActionsProps) => {
   const open = line.status === 'open';
-  const hasExtra = line.extra !== null;
-  const extraOnly = hasExtra && !line.isNeeded;
-  const bothParts = hasExtra && line.isNeeded;
 
   return (
     <SheetActions busy={busy} onCancel={onClose}>
@@ -41,17 +41,17 @@ export const ProductLineActions = ({
           <Button type="button" variant="outline" disabled={busy} onClick={onAtHome}>
             Already at home
           </Button>
-          {!extraOnly && (
+          {menu.isPresent && (
             <Button type="button" variant="outline" disabled={busy} onClick={onChangeMenuAmount}>
-              {bothParts ? 'Change menu amount' : 'Change amount'}
+              {menu.label}
             </Button>
           )}
-          {hasExtra && (
+          {extra.isPresent && (
             <Button type="button" variant="outline" disabled={busy} onClick={onChangeExtraAmount}>
-              {bothParts ? 'Change extra amount' : 'Change amount'}
+              {extra.label}
             </Button>
           )}
-          {bothParts && (
+          {removes === 'extra' && (
             <Button type="button" variant="outline" disabled={busy} onClick={onRemoveExtra}>
               Remove the extra
             </Button>
@@ -59,7 +59,7 @@ export const ProductLineActions = ({
         </>
       )}
       {!isTaken(line) && <MoveButton onClick={onMove} />}
-      {open && extraOnly && (
+      {open && removes === 'line' && (
         <Button type="button" variant="destructive" disabled={busy} onClick={onRemoveExtra}>
           Delete
         </Button>

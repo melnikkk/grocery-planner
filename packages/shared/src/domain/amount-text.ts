@@ -1,4 +1,5 @@
 import { menuPartOf } from './counted-need';
+import type { CountedLine } from './line-parts';
 import type { Need } from './need';
 import { packsToBuy } from './packs';
 import { toSteps } from './to-steps';
@@ -36,7 +37,7 @@ export const amountText = ({ need, pack }: ShownAmount): string | null => {
 };
 
 // Both parts of a line, for example "20 g menu + 250 g extra". Null unless both have amounts.
-export const partsText = (line: Parameters<typeof menuPartOf>[0]): string | null => {
+export const partsText = (line: CountedLine): string | null => {
   const menu = needText(menuPartOf(line));
   const extra = line.extra === null ? null : needText(line.extra);
   return menu === null || extra === null ? null : `${menu} menu + ${extra} extra`;

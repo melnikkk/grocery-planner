@@ -7,7 +7,6 @@ import { buttonVariants } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/utils';
 import { useListWithChanges } from '../queries';
 import { isTaken, linesToCheck } from '../line-changes';
-import type { CreateProduct } from '../use-add-to-list';
 import { useGroupFilter } from '../use-group-filter';
 import { AddField } from './add-field';
 import { AtHomeSection } from './at-home-section';
@@ -27,7 +26,6 @@ interface ShoppingListProps {
   stores: UseQueryResult<ReadonlyArray<Store>>;
   dishesPath: string;
   products: UseQueryResult<ReadonlyArray<Product>>;
-  createProduct: CreateProduct;
   setUsualStore: SetUsualStore;
 }
 
@@ -37,7 +35,6 @@ export const ShoppingList = ({
   stores,
   dishesPath,
   products,
-  createProduct,
   setUsualStore,
 }: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
@@ -150,7 +147,6 @@ export const ShoppingList = ({
           lines={shown}
           stores={stores.data ?? []}
           products={products}
-          createProduct={createProduct}
           viewed={chosen}
           announce={announce}
         />

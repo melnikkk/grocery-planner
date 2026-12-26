@@ -1,10 +1,5 @@
-import { noAmounts, summedNeed, type Need } from './need';
-
-interface LineNeed {
-  need: Need;
-  isNeeded: boolean;
-  extra: Need | null;
-}
+import type { LineNeed } from './line-parts';
+import { noAmounts, summedNeed } from './need';
 
 // A reopened line takes over the need and the extra of the other open line of its product. A line
 // that was no longer needed adds no menu amount of its own.

@@ -5,6 +5,7 @@ import type { Transaction } from '../../db/client';
 import { listItems } from '../../db/schema';
 import { DomainError } from '../../platform/domain-error';
 import { customColumns, type LineRow } from './line-amounts';
+import { isProductLine } from './line-guards';
 import { assertOwnMenu, findLine, findOwnRow, ownLine } from './lines';
 import { noMove, storeIdOf } from './moves';
 
@@ -21,7 +22,7 @@ export const findOwnOneOff = async (
   lineId: string,
 ): Promise<LineRow> => {
   const row = await findOwnRow(transaction, householdId, lineId);
-  if (row.productId !== null) {
+  if (isProductLine(row)) {
     throw new DomainError('conflict', 'NOT_A_ONE_OFF', 'This line is linked to a product');
   }
   return row;

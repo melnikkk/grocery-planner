@@ -24,6 +24,15 @@ export const addListItem = (
 ): Promise<ListLine> =>
   apiRequest({ path: `${listPath(menuId)}/items`, method: 'POST', body, schema: listLineSchema });
 
+// Creates the product, or uses the one of that name, and adds it as an extra.
+export const addAsProduct = (menuId: string, body: OneOffInput): Promise<ListLine> =>
+  apiRequest({
+    path: `${listPath(menuId)}/products`,
+    method: 'POST',
+    body,
+    schema: listLineSchema,
+  });
+
 interface OneOffUpdate {
   id: string;
   input: OneOffInput;

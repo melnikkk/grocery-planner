@@ -1,11 +1,15 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { bulkProductChangeSchema, productInputSchema } from '@grocery-planner/shared';
+import {
+  bulkProductChangeSchema,
+  oneOffInputSchema,
+  productInputSchema,
+} from '@grocery-planner/shared';
 import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
 import { validate } from '../../platform/http/errors';
-import { saveItemAsProduct } from './save-item';
+import { addAndSaveProduct, saveItemAsProduct } from './save-item';
 import { addProduct, changeProducts, deleteProduct, listProducts, updateProduct } from './service';
 
 const idParamsSchema = z.object({ id: z.uuid() });
@@ -54,6 +58,15 @@ const saveItemHandler =
     res.json(await saveItemAsProduct(dependencies, accessOf(res).householdId, id));
   };
 
+const addAndSaveHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(idParamsSchema, req.params);
+    const input = validate(oneOffInputSchema, req.body);
+    const line = await addAndSaveProduct(dependencies, accessOf(res).householdId, id, input);
+    res.status(201).json(line);
+  };
+
 export const productRoutes = (dependencies: ChangeDependencies): Router => {
   const router = Router();
   router.get('/products', listProductsHandler(dependencies.database));
@@ -62,5 +75,6 @@ export const productRoutes = (dependencies: ChangeDependencies): Router => {
   router.put('/products/:id', updateProductHandler(dependencies));
   router.delete('/products/:id', deleteProductHandler(dependencies));
   router.post('/list-items/:id/product', saveItemHandler(dependencies));
+  router.post('/menus/:id/list/products', addAndSaveHandler(dependencies));
   return router;
 };

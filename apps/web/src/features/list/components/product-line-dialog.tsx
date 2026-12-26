@@ -10,6 +10,7 @@ import {
 } from '../amount-form-values';
 import { calculatedText } from '../calculated-text';
 import { isTaken } from '../line-changes';
+import { partsWording } from '../line-parts-wording';
 import { useChangeLine, useChangeLineAmount, useChangeLineExtra } from '../queries';
 import { AmountForm } from './amount-form';
 import type { LineDialogProps } from './line-dialog-props';
@@ -30,11 +31,11 @@ export const ProductLineDialog = (props: ProductLineDialogProps) => {
   const busy = amount.isPending || extra.isPending;
   // A line that has been taken in the meantime can no longer be moved.
   const shownView = view === 'move' && isTaken(line) ? 'actions' : view;
-  const bothParts = line.extra !== null && line.isNeeded;
+  const parts = partsWording(line);
   const titles = {
     actions: line.name,
-    amount: `${bothParts ? 'Menu amount' : 'Amount'} of ${line.name}`,
-    extraAmount: `${bothParts ? 'Extra amount' : 'Amount'} of ${line.name}`,
+    amount: parts.menu.title,
+    extraAmount: parts.extra.title,
     move: `Move ${line.name}`,
   };
   const calculated = calculatedText(line);
@@ -63,7 +64,7 @@ export const ProductLineDialog = (props: ProductLineDialogProps) => {
           resetLabel={line.customQuantity === null ? undefined : 'Use calculated amount'}
           save={amount.mutateAsync}
           onSaved={() => {
-            saved(`The amount of ${line.name} was saved`);
+            saved(parts.menu.saved);
           }}
           onCancel={onClose}
         />
@@ -74,7 +75,7 @@ export const ProductLineDialog = (props: ProductLineDialogProps) => {
           schema={optionalAmountFormSchema}
           save={(quantity) => extra.mutateAsync({ quantity })}
           onSaved={() => {
-            saved(`The ${bothParts ? 'extra amount' : 'amount'} of ${line.name} was saved`);
+            saved(parts.extra.saved);
           }}
           onCancel={onClose}
         />
@@ -83,6 +84,7 @@ export const ProductLineDialog = (props: ProductLineDialogProps) => {
       {shownView === 'actions' && (
         <ProductLineActions
           line={line}
+          parts={parts}
           busy={busy}
           failure={extra.error}
           onAtHome={() => {

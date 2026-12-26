@@ -129,6 +129,7 @@ describe('a needed product', () => {
       status: 'taken',
       covered: coveredBy('taken', {
         need: open.need,
+        covered: noAmounts,
         customQuantity: null,
         isNeeded: true,
         extra: null,

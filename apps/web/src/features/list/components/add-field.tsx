@@ -11,7 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { choosableGroups, targetOfKey } from '../group-targets';
 import { linesOfProduct } from '../product-lines';
 import { suggestionsFor } from '../suggestions';
-import { useAddToList, type CreateProduct } from '../use-add-to-list';
+import { useAddToList } from '../use-add-to-list';
 import { AddMoreDialog } from './add-more-dialog';
 import { BuyAtChoice } from './buy-at-choice';
 import { ProductSuggestions } from './product-suggestions';
@@ -21,7 +21,6 @@ interface AddFieldProps {
   lines: ReadonlyArray<ListLine>;
   stores: ReadonlyArray<Store>;
   products: UseQueryResult<ReadonlyArray<Product>>;
-  createProduct: CreateProduct;
   // The key of the group being viewed, or null for every group.
   viewed: string | null;
   announce: (message: string) => void;
@@ -32,15 +31,7 @@ const keepFocus = (event: MouseEvent): void => {
   event.preventDefault();
 };
 
-export const AddField = ({
-  menuId,
-  lines,
-  stores,
-  products,
-  createProduct,
-  viewed,
-  announce,
-}: AddFieldProps) => {
+export const AddField = ({ menuId, lines, stores, products, viewed, announce }: AddFieldProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const [name, setName] = useState('');
@@ -55,13 +46,13 @@ export const AddField = ({
   const chosen = offered(choice.key) ?? offered(viewed) ?? 'any';
   const group = targetOfKey(chosen);
   const typed = name.trim() !== '';
+  const suggestions = suggestionsFor(products.data ?? [], name);
   const clear = (): void => {
     setName('');
   };
   const { saving, error, clearError, addProduct, addOneOff, saveAndAdd } = useAddToList({
     menuId,
     group,
-    createProduct,
     announce,
     onAdded: clear,
   });
@@ -90,7 +81,7 @@ export const AddField = ({
     if (!typed) {
       return;
     }
-    const { exact } = suggestionsFor(products.data ?? [], name);
+    const { exact } = suggestions;
     if (exact === undefined) {
       fromField(() => void addOneOff(name));
     } else {
@@ -109,6 +100,7 @@ export const AddField = ({
           >
             <ProductSuggestions
               typed={name}
+              suggestions={suggestions}
               products={products}
               stores={stores}
               listed={listed}

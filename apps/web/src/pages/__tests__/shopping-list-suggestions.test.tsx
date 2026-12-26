@@ -8,7 +8,7 @@ import {
   suggestionNames,
   typeName,
 } from '@/test-support/add-field';
-import { apiError, json } from '@/test-support/api-responses';
+import { apiError } from '@/test-support/api-responses';
 import {
   discounter,
   holdWrites,
@@ -18,7 +18,6 @@ import {
   save,
   serveList,
   settle,
-  type Write,
 } from '@/test-support/list-server';
 import { product } from '@/test-support/products';
 import { oneOffLine, openShoppingList, productLine } from '@/test-support/shopping-list';
@@ -193,11 +192,8 @@ describe('the suggestions of the add field', () => {
 
 describe('adding and saving to Products', () => {
   const napkinsLine = productLine(4, 'Napkins', {}, { isNeeded: false, extra: noAmount });
-  const saveBoth = (write: Write): Response => {
-    if (write.request === 'POST /api/products') {
-      listServer.products = [napkins];
-      return json(201, napkins);
-    }
+  const saveBoth = (): Response => {
+    listServer.products = [napkins];
     return save(napkinsLine);
   };
 
@@ -211,23 +207,8 @@ describe('adding and saving to Products', () => {
 
     expect(listServer.writes).toEqual([
       {
-        request: 'POST /api/products',
-        body: {
-          name: 'Napkins',
-          unit: 'pcs',
-          storeId: market.id,
-          buyFresh: false,
-          pack: null,
-          brandNote: null,
-        },
-      },
-      {
-        request: `POST ${listPath}/items`,
-        body: {
-          productId: napkins.id,
-          quantity: null,
-          group: { kind: 'store', storeId: market.id },
-        },
+        request: `POST ${listPath}/products`,
+        body: { name: 'Napkins', quantity: null, group: { kind: 'store', storeId: market.id } },
       },
     ]);
     expect(announced()).toBe(`Napkins was added to ${market.name}`);
@@ -235,7 +216,7 @@ describe('adding and saving to Products', () => {
     expect(document.activeElement).toBe(addField());
   });
 
-  it('creates a product without a store for buy fresh', async () => {
+  it('sends buy fresh as the chosen group', async () => {
     listServer.answerWrite = saveBoth;
     await openShoppingList();
     typeName('Napkins');
@@ -243,15 +224,13 @@ describe('adding and saving to Products', () => {
 
     await click(andSave('Napkins'));
 
-    expect(listServer.writes[0]?.body).toMatchObject({ storeId: null, buyFresh: false });
-    expect(listServer.writes[1]?.body).toMatchObject({ group: { kind: 'fresh' } });
+    expect(listServer.writes[0]?.body).toMatchObject({ group: { kind: 'fresh' } });
   });
 
   it.each([
-    ['PRODUCT_NAME_TAKEN', 409, 'Not saved. Products already has this name.'],
     ['STORE_NOT_FOUND', 404, 'Not saved. This store was deleted.'],
     ['INTERNAL_ERROR', 500, 'Not saved. Check your connection and try again.'],
-  ])('adds nothing when the product is refused with %s', async (code, status, message) => {
+  ])('adds nothing when it is refused with %s', async (code, status, message) => {
     listServer.answerWrite = () => apiError(status, code);
     await openShoppingList();
     typeName('Napkins');
@@ -261,23 +240,5 @@ describe('adding and saving to Products', () => {
     expect(screen.getByRole('alert').textContent).toBe(message);
     expect(listServer.writes).toHaveLength(1);
     expect(addField().value).toBe('Napkins');
-  });
-
-  it('says when only the product was saved, and lets Enter add it', async () => {
-    listServer.answerWrite = (write) =>
-      write.request === 'POST /api/products' ? saveBoth(write) : apiError(500, 'INTERNAL_ERROR');
-    await openShoppingList();
-    typeName('Napkins');
-
-    await click(andSave('Napkins'));
-
-    expect(screen.getByRole('alert').textContent).toBe(
-      'Napkins was saved to Products, but not added to the list. Press Enter to add it.',
-    );
-    expect(addField().value).toBe('Napkins');
-    listServer.answerWrite = saveBoth;
-    await pressEnter();
-    expect(listServer.writes.at(-1)?.body).toMatchObject({ productId: napkins.id });
-    expect(addField().value).toBe('');
   });
 });

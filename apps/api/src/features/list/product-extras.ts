@@ -17,7 +17,8 @@ import { listItems, products } from '../../db/schema';
 import { DomainError } from '../../platform/domain-error';
 import { inSequence } from '../../platform/in-sequence';
 import { extraColumns, needColumns, partsOfRow, type LineRow } from './line-amounts';
-import { assertOwnMenu, findLine, ownLine, selectProductRows } from './lines';
+import { assertOpen, assertProductLine } from './line-guards';
+import { assertOwnMenu, findLine, ownLine, selectProductRows, updateLine } from './lines';
 import { storeIdOf } from './moves';
 import { detailsOf, usualPlacementOf, type ListedProduct } from './product-details';
 import { saveRecalculatedLists } from './recalculation';
@@ -65,24 +66,21 @@ const insertExtraLine = async (
 };
 
 // Answers the line that got the extra, or the last of it.
-const saveAddedExtra = async (
+export const saveAddedExtra = async (
   transaction: Transaction,
   householdId: string,
   menuId: string,
   product: ListedProduct,
-  { quantity, group }: ProductExtraInput,
+  { quantity, group }: Pick<ProductExtraInput, 'quantity' | 'group'>,
 ): Promise<string> => {
   const rows = await selectProductRows(transaction, householdId, menuId, product.id);
   const { changed, added } = withAddedExtra(
     quantity,
     rows.map((row) => Object.assign(partsOfRow(row), { id: row.id })),
   );
-  await inSequence(changed, async ({ id, need, extra }) => {
-    await transaction
-      .update(listItems)
-      .set({ ...needColumns(need), ...extraColumns(extra) })
-      .where(ownLine(householdId, id));
-  });
+  await inSequence(changed, ({ id, need, extra }) =>
+    updateLine(transaction, { householdId, id }, { ...needColumns(need), ...extraColumns(extra) }),
+  );
   if (added !== null) {
     return insertExtraLine(transaction, householdId, menuId, product, group, added);
   }
@@ -108,14 +106,10 @@ export const addProductExtra = (
     return findLine(transaction, householdId, lineId);
   });
 
-const assertHasOpenExtra = ({ productId, status, isExtra }: LineRow): void => {
-  if (productId === null) {
-    throw new DomainError('conflict', 'NOT_A_PRODUCT_LINE', 'This line is a one-off item');
-  }
-  if (status !== 'open') {
-    throw new DomainError('conflict', 'LINE_NOT_OPEN', 'Untick or put back this line first');
-  }
-  if (!isExtra) {
+const assertHasOpenExtra = (row: LineRow): void => {
+  assertProductLine(row);
+  assertOpen(row);
+  if (!row.isExtra) {
     throw new DomainError('conflict', 'NO_EXTRA', 'This line has no extra');
   }
 };
@@ -126,19 +120,15 @@ export const changeExtra = async (
   change: Extract<LineChange, { extra: unknown }>['extra'],
 ): Promise<void> => {
   assertHasOpenExtra(row);
-  const line = ownLine(row.householdId, row.id);
   if (change !== null) {
-    await transaction
-      .update(listItems)
-      .set(extraColumns(quantityNeed(change.quantity)))
-      .where(line);
+    await updateLine(transaction, row, extraColumns(quantityNeed(change.quantity)));
     return;
   }
   if (!row.isNeeded) {
-    await transaction.delete(listItems).where(line);
+    await transaction.delete(listItems).where(ownLine(row.householdId, row.id));
     return;
   }
-  await transaction.update(listItems).set(extraColumns(null)).where(line);
+  await updateLine(transaction, row, extraColumns(null));
   // Without its extra, the line may belong to another group.
   await saveRecalculatedLists(transaction, row.householdId, [row.menuId]);
 };

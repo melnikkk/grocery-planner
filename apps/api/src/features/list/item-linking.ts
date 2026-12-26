@@ -33,6 +33,7 @@ const coveredByItem = (item: LineRow) =>
     ? noAmounts
     : coveredBy('taken', {
         need: noAmounts,
+        covered: noAmounts,
         customQuantity: null,
         isNeeded: false,
         extra: quantityNeed(customQuantityOf(item)),

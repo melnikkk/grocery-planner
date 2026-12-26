@@ -2,8 +2,13 @@ import type { Product, Store } from '@grocery-planner/shared';
 
 const comparable = (name: string): string => name.trim().toLocaleLowerCase();
 
+export interface Suggestions {
+  matches: ReadonlyArray<Product>;
+  exact: Product | undefined;
+}
+
 // The product with exactly the typed name comes first.
-export const suggestionsFor = (products: ReadonlyArray<Product>, typed: string) => {
+export const suggestionsFor = (products: ReadonlyArray<Product>, typed: string): Suggestions => {
   const part = comparable(typed);
   const matches = part === '' ? [] : products.filter(({ name }) => comparable(name).includes(part));
   const exact = matches.find(({ name }) => comparable(name) === part);

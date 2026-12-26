@@ -10,9 +10,10 @@ import {
 import { useEffect } from 'react';
 import { ApiClientError } from '@/shared/api/api-client-error';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
-import { queryKeys } from '@/shared/api/query-keys';
+import { productChangeKeys, queryKeys } from '@/shared/api/query-keys';
 import { useChange, useChangeOptions } from '@/shared/api/use-change';
 import {
+  addAsProduct,
   addListItem,
   changeLine,
   changeLineAmount,
@@ -66,14 +67,16 @@ export const useUpdateOneOff = (menuId: string) => useSaveItem(updateOneOff, men
 
 export const useDeleteOneOff = (menuId: string) => useChange(deleteOneOff, queryKeys.list(menuId));
 
-export const useSaveToProducts = (menuId: string) =>
-  useChange(
-    saveToProducts,
-    queryKeys.list(menuId),
-    queryKeys.topic('products'),
-    queryKeys.topic('stores'),
-    queryKeys.topic('recipes'),
-  );
+// For the changes of a list that can also create a product.
+const useProductSave = <Input, Result>(
+  mutationFn: (input: Input) => Promise<Result>,
+  menuId: string,
+) => useChange(mutationFn, queryKeys.list(menuId), ...productChangeKeys);
+
+export const useAddAsProduct = (menuId: string) =>
+  useProductSave((input: OneOffInput) => addAsProduct(menuId, input), menuId);
+
+export const useSaveToProducts = (menuId: string) => useProductSave(saveToProducts, menuId);
 
 // Sends the changes of one line in the order they were made.
 const lineScope = (lineId: string) => ({ id: `line-${lineId}` });

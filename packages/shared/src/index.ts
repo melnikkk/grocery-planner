@@ -20,12 +20,12 @@ export {
   type StoreInput,
 } from './schemas/stores';
 export { units, type Quantity, type Unit } from './domain/units';
-export { largerNeed, needOf, noAmounts, type IngredientUse, type Need } from './domain/need';
+export { needOf, noAmounts, type IngredientUse, type Need } from './domain/need';
 export { coveredBy, coveredForMenu } from './domain/covered';
 export { withAddedExtra } from './domain/added-extra';
 export { recalculatedLines } from './domain/recalculation';
 export { reopenedNeed } from './domain/reopening';
-export { countedNeed, quantityNeed } from './domain/counted-need';
+export { countedNeed, hasManualAmount, quantityNeed } from './domain/counted-need';
 export { suggestedQuantity } from './domain/suggested-quantity';
 export { lineStatuses } from './domain/line-status';
 export { amountText, needText, partsText } from './domain/amount-text';

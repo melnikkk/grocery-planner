@@ -11,10 +11,7 @@ interface LinkRowProps {
 
 export const LinkRow = ({ to, actionsLabel, onActions, children }: LinkRowProps) => (
   <li className="flex items-center gap-1">
-    <Link
-      to={to}
-      className="flex min-h-14 min-w-0 flex-1 items-center py-2 font-medium underline-offset-4 hover:underline"
-    >
+    <Link to={to} className="flex min-h-14 min-w-0 flex-1 items-center py-2 font-medium">
       <span className="min-w-0 break-words">{children}</span>
     </Link>
     <MoreButton label={actionsLabel} onOpen={onActions} />

@@ -1,12 +1,8 @@
 import { quantityNeed, withExtra } from './counted-need';
 import { coveredForMenu, coveredMenuPart } from './covered';
-import type { LineParts } from './line-parts';
+import type { EditableLine, LineParts } from './line-parts';
 import { eachDimension, hasAmounts, missingNeed, noAmounts, type Need } from './need';
 import type { Quantity } from './units';
-
-interface EditableLine extends LineParts {
-  customQuantity: Quantity | null;
-}
 
 interface AddedExtra<Line> {
   // The lines to save. Without a new line, the last one got the last of the amount.

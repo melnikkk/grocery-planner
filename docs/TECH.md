@@ -207,6 +207,7 @@ JSON under `/api`. Main routes:
 | `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line |
 | `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                    |
 | `POST /list-items/:id/product`               | Save a one-off item to Products                  |
+| `POST /menus/:id/list/products`              | Add a name and save it to Products               |
 | `POST /menus/:id/copy`                       | US-14                                            |
 | `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                               |
 | `GET /events`                                | SSE                                              |
