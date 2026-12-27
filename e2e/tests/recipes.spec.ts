@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { activate, openProducts, openRecipes } from '../support/pages';
+import { activate, openProducts, openRecipes, typeText } from '../support/pages';
 import { withRecipeAndMenu } from '../support/recipe-and-menu';
 
 // Both browsers share a household, so each one plans its own days.
@@ -30,13 +30,13 @@ test('a member saves a recipe, creating a missing product on the way', async ({
 
   const dialog = page.getByRole('dialog');
   await activate(page.getByRole('button', { name: 'Add ingredient' }));
-  await dialog.getByLabel('Search products').fill('buckwheat');
+  await typeText(dialog.getByLabel('Search products'), 'buckwheat');
   await activate(dialog.getByRole('button', { name: 'Buckwheat', exact: true }));
   await expect(page.getByRole('group', { name: 'Buckwheat' }).getByLabel('Amount')).toBeFocused();
 
   await activate(page.getByRole('button', { name: 'Add ingredient' }));
   await expectNoAccessibilityViolations(page);
-  await dialog.getByLabel('Search products').fill(product);
+  await typeText(dialog.getByLabel('Search products'), product);
   await activate(dialog.getByRole('button', { name: 'Create a new product' }));
   await expect(dialog.getByLabel('Name')).toHaveValue(product);
   await expectNoAccessibilityViolations(page);
@@ -67,7 +67,7 @@ test('a member saves a recipe, creating a missing product on the way', async ({
   await expect(page.getByRole('link', { name: recipe })).toBeVisible();
 
   await openProducts(page);
-  await page.getByLabel('Search products').fill(product);
+  await typeText(page.getByLabel('Search products'), product);
   await activate(page.getByRole('button', { name: new RegExp(`^${product}`) }));
   await activate(page.getByRole('dialog').getByRole('button', { name: 'Delete product' }));
   const warning = page.getByRole('alertdialog');
@@ -86,13 +86,13 @@ test('a member finds, edits and deletes a recipe', async ({ page }, testInfo) =>
   await page.getByLabel('Portions').fill('2');
   const dialog = page.getByRole('dialog');
   await activate(page.getByRole('button', { name: 'Add ingredient' }));
-  await dialog.getByLabel('Search products').fill('buckwheat');
+  await typeText(dialog.getByLabel('Search products'), 'buckwheat');
   await activate(dialog.getByRole('button', { name: 'Buckwheat', exact: true }));
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: recipe })).toBeVisible();
 
   await activate(page.getByRole('link', { name: 'Back to recipes' }));
-  await page.getByLabel('Search recipes').fill(recipe.slice(2).toUpperCase());
+  await typeText(page.getByLabel('Search recipes'), recipe.slice(2).toUpperCase());
   await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
     `${recipe}, 2 portions · 1 ingredient`,
   ]);

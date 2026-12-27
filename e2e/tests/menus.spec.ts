@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { activate, openMenus, openRecipes } from '../support/pages';
+import { activate, openMenus, openRecipes, typeText } from '../support/pages';
 
 // Both browsers share a household, so each one plans its own days.
 const periods: Record<string, { start: string; end: string; title: RegExp }> = {
@@ -62,7 +62,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await page.getByLabel('Portions').fill('3');
   const dialog = page.getByRole('dialog');
   await activate(page.getByRole('button', { name: 'Add ingredient' }));
-  await dialog.getByLabel('Search products').fill('buckwheat');
+  await typeText(dialog.getByLabel('Search products'), 'buckwheat');
   await activate(dialog.getByRole('button', { name: 'Buckwheat', exact: true }));
   await activate(page.getByRole('button', { name: 'Save' }));
   await expect(page.getByRole('heading', { name: recipe })).toBeVisible();
@@ -83,7 +83,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
 
   const addToMenu = async (): Promise<void> => {
     await activate(page.getByRole('button', { name: 'Add dish' }));
-    await dialog.getByLabel('Search recipes').fill(recipe);
+    await typeText(dialog.getByLabel('Search recipes'), recipe);
     await activate(dialog.getByRole('button', { name: recipe }));
     await expect(dialog).toBeHidden();
   };
@@ -173,7 +173,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await activate(plus);
   await expect(dialog.getByRole('heading', { name: `Add a dish on ${freeDay}` })).toBeVisible();
   await expectNoAccessibilityViolations(page);
-  await dialog.getByLabel('Search recipes').fill(recipe);
+  await typeText(dialog.getByLabel('Search recipes'), recipe);
   await activate(dialog.getByRole('button', { name: recipe }));
   await expect(dialog).toBeHidden();
   await expect(plus).toBeFocused();
@@ -256,7 +256,7 @@ test('a member plans a menu, changes it and deletes it', async ({ page }, testIn
   await expect(addDish).toBeFocused();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
   await activate(addDish);
-  await dialog.getByLabel('Search recipes').fill(recipe);
+  await typeText(dialog.getByLabel('Search recipes'), recipe);
   await activate(dialog.getByRole('button', { name: recipe }));
   await expect(dishes).toHaveCount(1);
   // The live update can show the dish before the dialog closes.

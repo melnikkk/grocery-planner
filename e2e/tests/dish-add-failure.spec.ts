@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { activate } from '../support/pages';
+import { activate, typeText } from '../support/pages';
 import { withRecipeAndMenu } from '../support/recipe-and-menu';
 
 const days: Record<string, string> = {
@@ -22,7 +22,7 @@ test('focus moves to the message each time adding a dish fails', async ({
       await page.goto(`/menus/${menuId}`);
       await activate(page.getByRole('button', { name: 'Add dish' }));
       const dialog = page.getByRole('dialog');
-      await dialog.getByLabel('Search recipes').fill(recipe);
+      await typeText(dialog.getByLabel('Search recipes'), recipe);
       const choice = dialog.getByRole('button', { name: recipe });
       const failure = dialog.getByRole('alert');
 
