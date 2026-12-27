@@ -10,13 +10,14 @@ import { isTaken, linesToCheck } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
 import { AddField } from './add-field';
 import { AtHomeSection } from './at-home-section';
+import { BuyOftenButton } from './buy-often-button';
 import { FilterNote } from './filter-note';
 import { GroupFilter } from './group-filter';
 import { GroupProgress } from './group-progress';
 import { LineRow } from './line-row';
 import { ListSection } from './list-section';
 import { OneOffDialog } from './one-off-dialog';
-import { ProductLineDialog } from './product-line-dialog';
+import { ProductLineDialog, type SetBuyOften } from './product-line-dialog';
 import { UsualStoreOffer, type SetUsualStore } from './usual-store-offer';
 
 interface ShoppingListProps {
@@ -27,6 +28,7 @@ interface ShoppingListProps {
   dishesPath: string;
   products: UseQueryResult<ReadonlyArray<Product>>;
   setUsualStore: SetUsualStore;
+  setBuyOften: SetBuyOften;
 }
 
 export const ShoppingList = ({
@@ -36,6 +38,7 @@ export const ShoppingList = ({
   dishesPath,
   products,
   setUsualStore,
+  setBuyOften,
 }: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,14 +103,25 @@ export const ShoppingList = ({
           Go to the dishes
         </Link>
       )}
-      {canCheck && (
-        <Link
-          to={{ pathname: `/shopping/${menuId}/at-home`, search }}
-          className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
-        >
-          Check what’s at home
-        </Link>
-      )}
+      <div className="flex flex-wrap gap-3">
+        {canCheck && (
+          <Link
+            to={{ pathname: `/shopping/${menuId}/at-home`, search }}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Check what’s at home
+          </Link>
+        )}
+        <BuyOftenButton
+          menuId={menuId}
+          lines={shown}
+          stores={stores.data ?? []}
+          products={products}
+          viewed={chosen}
+          fallbackFocusRef={listRef}
+          announce={announce}
+        />
+      </div>
       {shown.length > 0 && <GroupFilter chips={chips} chosen={chosen} />}
       {shown.length > 0 && <FilterNote note={note} />}
       {groups.map((group) => (
@@ -152,7 +166,13 @@ export const ShoppingList = ({
         />
       </div>
       {current?.kind === 'product' && (
-        <ProductLineDialog line={current} stores={stores} {...dialogProps} />
+        <ProductLineDialog
+          line={current}
+          stores={stores}
+          products={products}
+          setBuyOften={setBuyOften}
+          {...dialogProps}
+        />
       )}
       {current?.kind === 'one_off' && (
         <OneOffDialog line={current} stores={stores} {...dialogProps} />

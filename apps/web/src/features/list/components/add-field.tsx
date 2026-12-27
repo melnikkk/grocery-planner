@@ -1,15 +1,9 @@
-import {
-  groupKeyOf,
-  type ListGroup,
-  type ListLine,
-  type Product,
-  type Store,
-} from '@grocery-planner/shared';
+import { type ListGroup, type ListLine, type Product, type Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { Input } from '@/shared/ui/input';
-import { choosableGroups, targetOfKey } from '../group-targets';
-import { linesOfProduct } from '../product-lines';
+import { choosableGroups, offeredKey, targetOfKey } from '../group-targets';
+import { linesOfProduct, listedProductIds } from '../product-lines';
 import { suggestionsFor } from '../suggestions';
 import { useAddToList } from '../use-add-to-list';
 import { AddMoreDialog } from './add-more-dialog';
@@ -41,9 +35,7 @@ export const AddField = ({ menuId, lines, stores, products, viewed, announce }: 
     setChoice({ viewed });
   }
   const groups: Array<ListGroup> = choosableGroups(stores);
-  const offered = (key: string | null | undefined): string | undefined =>
-    groups.map(groupKeyOf).find((offeredKey) => offeredKey === key);
-  const chosen = offered(choice.key) ?? offered(viewed) ?? 'any';
+  const chosen = offeredKey(groups, choice.key) ?? offeredKey(groups, viewed) ?? 'any';
   const group = targetOfKey(chosen);
   const typed = name.trim() !== '';
   const suggestions = suggestionsFor(products.data ?? [], name);
@@ -56,7 +48,7 @@ export const AddField = ({ menuId, lines, stores, products, viewed, announce }: 
     announce,
     onAdded: clear,
   });
-  const listed = new Set(lines.flatMap((line) => (line.kind === 'product' ? line.productId : [])));
+  const listed = listedProductIds(lines);
 
   // The buttons of the suggestions go once something is added, so the field takes the focus.
   const fromField = (add: () => void): void => {

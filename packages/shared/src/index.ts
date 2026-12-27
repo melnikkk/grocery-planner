@@ -32,6 +32,7 @@ export { amountText, needText, partsText } from './domain/amount-text';
 export { listGroups, listPlacementOf } from './domain/list-placement';
 export { groupKeyOf, normalGroupOf, placedLine } from './domain/line-group';
 export {
+  itemSaveSchema,
   oneOffInputSchema,
   lineChangeSchema,
   listGroupSchema,
@@ -39,8 +40,11 @@ export {
   listLineSchema,
   lineStatusSchema,
   productExtraInputSchema,
+  productExtrasInputSchema,
+  type ItemSave,
   type OneOffInput,
   type ProductExtraInput,
+  type ProductExtrasInput,
   type OneOffLine,
   type GroupTarget,
   type LineChange,

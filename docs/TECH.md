@@ -42,8 +42,9 @@ These were agreed during the technical discussion and are included in `USER_STOR
 | US-06.8, US-08.1 | Every menu has a list from the start. There is no "create list" step and a dish is not required, so a list may contain only extras.                                                                                  |
 | US-10.7          | A tick shows immediately. If saving fails or takes over 5 seconds, it reverts and the line shows "Not saved" with a retry.                                                                                           |
 | US-12.1          | A list is frozen once its menu's end date has passed: menu, recipe and product changes no longer recalculate it. Ticks and manual edits still work. Moving the end date to today or later recalculates it.           |
+| US-13            | A "buy often" mark on products replaces a table of regular items: an extra can already be a product, so a second list of names would only repeat it.                                                                 |
 | US-15.1          | People who do not use the app, such as a child, are stored separately from members because they have no email.                                                                                                       |
-| US-18.2          | A line that holds an extra of a product without a usual store, not bought fresh, keeps the group chosen in the add field.                                                                                            |
+| US-18.2          | A line that holds an extra of a product without a usual store, not bought fresh, keeps the group chosen in the add field, or the one viewed when it was added from "buy often".                                      |
 | US-18.9          | Extras belong to their line and are never redistributed between lines.                                                                                                                                               |
 | US-18.11         | Saving a one-off item gives the new product the store the item is in.                                                                                                                                                |
 | US-18.14         | Deleting a product leaves its extras as one-off items, because blocking the deletion would let an old list stop people tidying up. An extra marked "at home" becomes taken then, as one-off items cannot be at home. |
@@ -158,7 +159,7 @@ event: changed
 data: {"topic":"list","menuId":"..."}
 ```
 
-Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household`, `regular-items` and `restrictions`.
+Topics are `list`, `menus`, `recipes`, `products`, `stores`, `household` and `restrictions`.
 
 **Server**
 
@@ -195,23 +196,24 @@ Any write that can affect a list runs in one transaction that first locks the ho
 
 JSON under `/api`. Main routes:
 
-| Route                                        | Purpose                                          |
-| -------------------------------------------- | ------------------------------------------------ |
-| `GET /me`                                    | User, household and members                      |
-| `POST /members`, `DELETE /members/:id`       | Add by email, remove                             |
-| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete               |
-| `PATCH /products/bulk`                       | Set store or "buy fresh" for several products    |
-| `/menus/:id/dishes`                          | Add, change and remove dishes                    |
-| `GET /menus/:id/list`                        | The shopping list                                |
-| `POST /menus/:id/list/items`                 | Add a one-off item or a product extra            |
-| `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line |
-| `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                    |
-| `POST /list-items/:id/product`               | Save a one-off item to Products                  |
-| `POST /menus/:id/list/products`              | Add a name and save it to Products               |
-| `POST /menus/:id/copy`                       | US-14                                            |
-| `/regular-items`, `/people`, `/restrictions` | Milestones 2 and 3                               |
-| `GET /events`                                | SSE                                              |
-| `GET /health`                                | Server and database check, no sign-in            |
+| Route                                        | Purpose                                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| `GET /me`                                    | User, household and members                                |
+| `POST /members`, `DELETE /members/:id`       | Add by email, remove                                       |
+| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete                         |
+| `PATCH /products/bulk`                       | Set store, "buy fresh" or "buy often" for several products |
+| `/menus/:id/dishes`                          | Add, change and remove dishes                              |
+| `GET /menus/:id/list`                        | The shopping list                                          |
+| `POST /menus/:id/list/items`                 | Add a one-off item or a product extra                      |
+| `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line           |
+| `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                              |
+| `POST /list-items/:id/product`               | Save a one-off item to Products, also as "buy often"       |
+| `POST /menus/:id/list/products`              | Add a name and save it to Products                         |
+| `POST /menus/:id/list/extras`                | Add several products that are not on the list              |
+| `POST /menus/:id/copy`                       | US-14                                                      |
+| `/people`, `/restrictions`                   | Milestone 3                                                |
+| `GET /events`                                | SSE                                                        |
+| `GET /health`                                | Server and database check, no sign-in                      |
 
 Errors share one shape: `{"error":{"code":"PRODUCT_IN_USE","message":"...","details":{}}}`. Use 400 for invalid input, 401 not signed in, 403 not a member, 404 not found and 409 conflicts.
 
@@ -283,7 +285,6 @@ households ─┬─ members ──── users
             ├─ products ──── recipe_ingredients ──── recipes
             ├─ menus ─┬───── menu_dishes ─────────── recipes
             │         └───── list_items ──────────── products (none for one-off items)
-            ├─ regular_items                         (milestone 2)
             └─ people, restrictions                  (milestone 3)
 ```
 
@@ -381,9 +382,7 @@ Recipe names may repeat, as no story forbids it.
 
 ### Milestone 2
 
-**`regular_items`**: `household_id`, `name`, `amount?`, `unit?`, `store_id?`
-
-Also adds `list_items.regular_item_id?`, set to null on delete, so the list can show which items were already added.
+**`products`** also gets `buy_often`, default false. A list shows a marked product as added when it has a line of that product, so nothing else is stored.
 
 ### Milestone 3
 

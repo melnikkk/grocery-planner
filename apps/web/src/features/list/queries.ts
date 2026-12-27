@@ -1,4 +1,11 @@
-import type { ListLine, OneOffInput, ProductExtraInput, Quantity } from '@grocery-planner/shared';
+import type {
+  ItemSave,
+  ListLine,
+  OneOffInput,
+  ProductExtraInput,
+  ProductExtrasInput,
+  Quantity,
+} from '@grocery-planner/shared';
 import {
   useMutation,
   useMutationState,
@@ -15,6 +22,7 @@ import { useChange, useChangeOptions } from '@/shared/api/use-change';
 import {
   addAsProduct,
   addListItem,
+  addMissingProducts,
   changeLine,
   changeLineAmount,
   changeLineExtra,
@@ -63,6 +71,9 @@ const useSaveItem = <Input, Result>(
 export const useAddListItem = (menuId: string) =>
   useSaveItem((input: OneOffInput | ProductExtraInput) => addListItem(menuId, input), menuId);
 
+export const useAddMissingProducts = (menuId: string) =>
+  useSaveItem((input: ProductExtrasInput) => addMissingProducts(menuId, input), menuId);
+
 export const useUpdateOneOff = (menuId: string) => useSaveItem(updateOneOff, menuId);
 
 export const useDeleteOneOff = (menuId: string) => useChange(deleteOneOff, queryKeys.list(menuId));
@@ -76,7 +87,8 @@ const useProductSave = <Input, Result>(
 export const useAddAsProduct = (menuId: string) =>
   useProductSave((input: OneOffInput) => addAsProduct(menuId, input), menuId);
 
-export const useSaveToProducts = (menuId: string) => useProductSave(saveToProducts, menuId);
+export const useSaveToProducts = (menuId: string, lineId: string) =>
+  useProductSave((save: ItemSave) => saveToProducts(lineId, save), menuId);
 
 // Sends the changes of one line in the order they were made.
 const lineScope = (lineId: string) => ({ id: `line-${lineId}` });

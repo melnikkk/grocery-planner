@@ -6,7 +6,6 @@ const plainTopics = [
   'products',
   'stores',
   'household',
-  'regular-items',
   'restrictions',
 ] as const;
 

@@ -50,6 +50,7 @@ const household = (page: Page, baseURL: string | undefined) => {
         unit: 'g',
         storeId: null,
         buyFresh: false,
+        buyOften: false,
         pack: null,
         brandNote: null,
         ...data,

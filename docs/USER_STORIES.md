@@ -19,7 +19,7 @@ Status: draft v0.4, 2026-12-26. Based on `PRODUCT.md` v1.2.
 - **Phone first:** every screen is fully usable on a phone.
 - **Simple forms:** only fields marked required block saving. Optional fields never do.
 - **Failed saves are visible:** if a change is not saved, the user is told and what they typed is kept.
-- **Deleting asks first:** deleting a store, product, recipe, menu or regular item, and removing a member, needs confirmation. Removing a dish from a menu does not ask and can be undone, unless its recipe was deleted: then it cannot be put back, so it asks first.
+- **Deleting asks first:** deleting a store, product, recipe or menu, and removing a member, needs confirmation. Removing a dish from a menu does not ask and can be undone, unless its recipe was deleted: then it cannot be put back, so it asks first.
 - **Empty screens help:** an empty screen says what belongs there and offers the action to add it.
 
 ## Overview
@@ -42,7 +42,7 @@ Status: draft v0.4, 2026-12-26. Based on `PRODUCT.md` v1.2.
 | US-12           | Update the list when the plan changes   | US-10        |
 | US-18           | Add products to the list as extras      | US-10, US-12 |
 | **Milestone 2** | **Faster repeat planning**              |              |
-| US-13           | Reuse regular items                     | US-09        |
+| US-13           | Reuse what we buy often                 | US-18        |
 | US-14           | Copy a past menu                        | US-07        |
 | **Milestone 3** | **Food warnings**                       |              |
 | US-15           | Record allergies and dislikes           | US-03        |
@@ -92,6 +92,7 @@ As a household member, I want to describe the products we buy, so that recipes a
 | Unit        | yes      | Usual unit: g, kg, ml, l, tsp, tbsp or pcs |
 | Usual store | no       | One of the household's stores              |
 | Buy fresh   | no       | Off by default                             |
+| Buy often   | no       | Off by default, see US-13                  |
 | Pack size   | no       | Amount and unit, for example 1 kg          |
 | Brand note  | no       | Free text, for example "Caputo, blue pack" |
 
@@ -103,7 +104,7 @@ As a household member, I want to describe the products we buy, so that recipes a
 4. A pack size must be greater than zero and measured in a unit compatible with the product's unit.
 5. A product used in a recipe cannot be deleted. The message names the recipes that use it. Deleted recipes do not count.
 6. A member can show only the products of one store, or only those without a store.
-7. The list shows each product's unit, usual store, "Buy fresh", pack size and brand note. A product without a store that is not bought fresh is marked "No store". The search stays in view while the list scrolls.
+7. The list shows each product's unit, usual store, "Buy fresh", "Buy often", pack size and brand note. A product without a store that is not bought fresh is marked "No store". The search stays in view while the list scrolls.
 
 **Compatible units:** g with kg; ml with l, tsp (5 ml) and tbsp (15 ml); pcs only with pcs.
 
@@ -116,11 +117,11 @@ As a new household, I want a ready list of common products, so that I can enter 
 **Acceptance criteria**
 
 1. A new household starts with every product in `STARTER_PRODUCTS.md`, with the name and usual unit given there.
-2. Store, pack size and brand note start empty, and "buy fresh" starts off.
+2. Store, pack size and brand note start empty, and "buy fresh" and "buy often" start off.
 3. The products belong to the household. Editing or deleting one follows US-03 and does not affect other households.
 4. Starter products and products the household adds look and behave the same.
 5. A deleted starter product does not come back by itself.
-6. A member can select several products and set their usual store or "buy fresh" in one action.
+6. A member can select several products and set their usual store, "buy fresh" or "buy often" in one action.
 
 **Not included:** product categories, several languages, updating existing households when the starter list changes, converting between weight and pieces.
 
@@ -236,7 +237,7 @@ As a household member, I want to add other things and skip what we already have,
 7. The amount on a menu line can be changed for this list only. The line shows it was edited, packs are recalculated, and the calculated amount can be restored.
 8. These changes never alter the recipe, menu or product.
 
-**Not included:** tracking stock at home, saved regular items (US-13).
+**Not included:** tracking stock at home, products we buy often (US-13).
 
 ### US-10: Shop in parallel
 
@@ -359,22 +360,22 @@ _General_
 
 ## Milestone 2: Faster repeat planning
 
-### US-13: Reuse regular items
+### US-13: Reuse what we buy often
 
-As a household member, I want to save things we buy often, so that I do not type coffee and snacks every time.
+As a household member, I want to mark products we buy often, so that I do not type coffee and snacks every time.
 
-**Review before milestone 2:** a "buy often" mark on products (US-18) could replace the separate list of regular items.
+**Decided on 2026-12-27:** a "buy often" mark on products replaces the separate list of regular items, because an extra can already be a product (US-18).
 
 **Acceptance criteria**
 
-1. A member can add, edit and delete regular items. The name is required; amount, unit and store are optional.
-2. An extra on a list can be saved as a regular item in one action.
-3. While working on a list, a member can select several regular items and add them together.
-4. Added items become normal extras. Changing them on the list does not change the regular item, and the reverse is also true.
-5. Regular items already added to the list are shown as added, so they are not added twice by accident.
-6. Regular items are never added to a list automatically.
+1. A product can be marked "buy often", in its form or for several products in one action. It is off by default. The product list shows it.
+2. An extra on a list can be marked in one action from its dots menu. A one-off item is saved to Products (US-18.11, US-18.12) and marked. A product extra marks its product, and the mark can be removed there too.
+3. While working on a list, a member can select several marked products and add them together.
+4. Added products become normal product extras without an amount, placed as in US-18.2. What has neither "buy fresh" nor a usual store goes to the group being viewed. Changing them on the list does not change the product, and changing the mark does not change any list.
+5. Marked products already on the list are shown as added and cannot be selected, so they are not added twice by accident. This also holds when the other member has just added them.
+6. Products are never added to a list automatically.
 
-**Not included:** schedules such as "every month", predicting what is running out.
+**Not included:** a usual amount, schedules such as "every month", predicting what is running out.
 
 ### US-14: Copy a past menu
 

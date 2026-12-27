@@ -71,6 +71,7 @@ test('two members shop one list at the same time', async ({ baseURL, browser, pa
     unit: 'g',
     storeId,
     buyFresh: false,
+    buyOften: false,
     pack: null,
     brandNote: null,
   });

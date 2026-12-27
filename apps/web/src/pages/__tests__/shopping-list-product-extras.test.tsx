@@ -247,6 +247,7 @@ describe('the actions of a line with an extra', () => {
       'Change menu amount',
       'Change extra amount',
       'Remove the extra',
+      'Mark as “buy often”',
       'Move to another store',
       'Cancel',
     ]);
@@ -261,6 +262,7 @@ describe('the actions of a line with an extra', () => {
     expect(dialogButtons()).toEqual([
       'Already at home',
       'Change amount',
+      'Mark as “buy often”',
       'Move to another store',
       'Delete',
       'Cancel',
@@ -368,14 +370,14 @@ describe('the actions of a line with an extra', () => {
     expect(within(dialog()).getByRole('alert').textContent).toContain('Not saved');
   });
 
-  it('are only Move for a line at home', async () => {
+  it('are only the mark and Move for a line at home', async () => {
     serveButter({ ...bothButter, status: 'at_home' });
     await openShoppingList();
     unfoldAtHome();
 
     await openActions();
 
-    expect(dialogButtons()).toEqual(['Move to another store', 'Cancel']);
+    expect(dialogButtons()).toEqual(['Mark as “buy often”', 'Move to another store', 'Cancel']);
   });
 });
 
@@ -407,7 +409,7 @@ describe('saving a one-off item to Products', () => {
     await click('Save to Products');
 
     expect(listServer.writes).toEqual([
-      { request: `POST /api/list-items/${soap.id}/product`, body: undefined },
+      { request: `POST /api/list-items/${soap.id}/product`, body: { buyOften: false } },
     ]);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(announced()).toBe('Soap was saved to Products');

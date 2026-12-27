@@ -160,6 +160,18 @@ export const selectProductRows = (
     .where(productLinesOf(householdId, menuId, productId))
     .orderBy(listItems.createdAt, listItems.id);
 
+export const selectListedProductIds = async (
+  transaction: Transaction,
+  householdId: string,
+  menuId: string,
+): Promise<ReadonlySet<string>> => {
+  const lines = await transaction
+    .selectDistinct({ productId: listItems.productId })
+    .from(listItems)
+    .where(and(eq(listItems.menuId, menuId), eq(listItems.householdId, householdId)));
+  return new Set(lines.flatMap(({ productId }) => productId ?? []));
+};
+
 export const menusWithLines = async (
   transaction: Transaction,
   householdId: string,

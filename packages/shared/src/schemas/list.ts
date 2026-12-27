@@ -84,6 +84,17 @@ export const productExtraInputSchema = z.strictObject({
 
 export type ProductExtraInput = z.output<typeof productExtraInputSchema>;
 
+export const productExtrasInputSchema = z.strictObject({
+  productIds: z.array(z.uuid()).min(1),
+  group: groupTargetSchema,
+});
+
+export type ProductExtrasInput = z.output<typeof productExtrasInputSchema>;
+
+export const itemSaveSchema = z.strictObject({ buyOften: z.boolean() });
+
+export type ItemSave = z.output<typeof itemSaveSchema>;
+
 export const listItemInputSchema = z.union([oneOffInputSchema, productExtraInputSchema]);
 
 export const lineChangeSchema = z.union([

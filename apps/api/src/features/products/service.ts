@@ -23,6 +23,7 @@ const toProduct = (row: ProductRow): Product => ({
   unit: row.unit,
   storeId: row.storeId,
   buyFresh: row.buyFresh,
+  buyOften: row.buyOften,
   pack:
     row.packAmount === null || row.packUnit === null
       ? null
@@ -126,13 +127,13 @@ export const updateProduct = (
 export const changeProducts = (
   dependencies: ChangeDependencies,
   householdId: string,
-  { productIds, storeId, buyFresh }: BulkProductChange,
+  { productIds, ...change }: BulkProductChange,
 ): Promise<void> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    await assertOwnStore(transaction, householdId, storeId ?? null);
+    await assertOwnStore(transaction, householdId, change.storeId ?? null);
     const changed = await transaction
       .update(products)
-      .set({ storeId, buyFresh })
+      .set(change)
       .where(and(inArray(products.id, productIds), currentProductsOf(householdId)))
       .returning({ id: products.id });
     if (changed.length !== new Set(productIds).size) {

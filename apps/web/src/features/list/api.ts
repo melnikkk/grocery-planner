@@ -1,9 +1,11 @@
 import {
   listLineSchema,
+  type ItemSave,
   type OneOffInput,
   type LineChange,
   type ListLine,
   type ProductExtraInput,
+  type ProductExtrasInput,
   type Quantity,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
@@ -23,6 +25,10 @@ export const addListItem = (
   body: OneOffInput | ProductExtraInput,
 ): Promise<ListLine> =>
   apiRequest({ path: `${listPath(menuId)}/items`, method: 'POST', body, schema: listLineSchema });
+
+// Leaves out the products that are already on the list.
+export const addMissingProducts = (menuId: string, body: ProductExtrasInput): Promise<void> =>
+  apiRequest({ path: `${listPath(menuId)}/extras`, method: 'POST', body, schema: z.void() });
 
 // Creates the product, or uses the one of that name, and adds it as an extra.
 export const addAsProduct = (menuId: string, body: OneOffInput): Promise<ListLine> =>
@@ -70,5 +76,5 @@ export const changeLineExtra = (
     schema: listLineSchema.nullable(),
   });
 
-export const saveToProducts = (id: string): Promise<ListLine> =>
-  apiRequest({ path: `${linePath(id)}/product`, method: 'POST', schema: listLineSchema });
+export const saveToProducts = (id: string, body: ItemSave): Promise<ListLine> =>
+  apiRequest({ path: `${linePath(id)}/product`, method: 'POST', body, schema: listLineSchema });

@@ -24,7 +24,7 @@ export const OneOffDialog = (props: OneOffDialogProps) => {
   const { menuId, line, stores, fallbackFocusRef, announce, onClose } = props;
   const update = useUpdateOneOff(menuId);
   const deletion = useDeleteOneOff(menuId);
-  const productSave = useSaveToProducts(menuId);
+  const productSave = useSaveToProducts(menuId, line.id);
   const [view, setView] = useState<'actions' | 'edit' | 'move'>('actions');
   const busy = update.isPending || deletion.isPending || productSave.isPending;
   // A line that has been taken in the meantime can no longer be moved.
@@ -32,18 +32,16 @@ export const OneOffDialog = (props: OneOffDialogProps) => {
   const titles = { actions: line.name, edit: `Edit ${line.name}`, move: `Move ${line.name}` };
 
   // The dialog can be gone by the time the save is done, as the line is then a product's.
-  const saveAsProduct = async (): Promise<void> => {
+  const saveAsProduct = async (buyOften: boolean): Promise<void> => {
     let saved: ListLine;
     try {
-      saved = await productSave.mutateAsync(line.id);
+      saved = await productSave.mutateAsync({ buyOften });
     } catch {
       return;
     }
-    announce(
-      saved.id === line.id
-        ? `${line.name} was saved to Products`
-        : `${line.name} was saved to Products and joined with its line`,
-    );
+    const place = buyOften ? 'Products as “buy often”' : 'Products';
+    const joined = saved.id === line.id ? '' : ' and joined with its line';
+    announce(`${line.name} was saved to ${place}${joined}`);
     onClose();
   };
 
@@ -78,9 +76,17 @@ export const OneOffDialog = (props: OneOffDialogProps) => {
             type="button"
             variant="outline"
             disabled={busy}
-            onClick={() => void saveAsProduct()}
+            onClick={() => void saveAsProduct(false)}
           >
             Save to Products
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void saveAsProduct(true)}
+          >
+            Save as “buy often”
           </Button>
           <Button
             type="button"

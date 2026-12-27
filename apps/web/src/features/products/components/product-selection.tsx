@@ -1,6 +1,8 @@
 import type { Product, Store } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
+import { toggled } from '@/shared/toggled';
 import { Button } from '@/shared/ui/button';
+import { CheckRow } from '@/shared/ui/check-row';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
 import { ChangeProductsDialog } from './change-products-dialog';
 import { ProductSummary } from './product-summary';
@@ -24,14 +26,6 @@ export const ProductSelection = ({
   const [changing, setChanging] = useState(false);
   // Taken from all products, so that a search does not drop what was selected earlier.
   const selected = products.filter((product) => selectedIds.has(product.id));
-
-  const toggle = (id: string): void => {
-    const next = new Set(selectedIds);
-    if (!next.delete(id)) {
-      next.add(id);
-    }
-    setSelectedIds(next);
-  };
 
   return (
     <>
@@ -60,21 +54,15 @@ export const ProductSelection = ({
       </div>
       <ul className="divide-y border-y empty:hidden">
         {found.map((product) => (
-          <li key={product.id}>
-            <label className="flex min-h-16 cursor-pointer items-center gap-4 py-2">
-              <input
-                type="checkbox"
-                className="size-5 shrink-0 accent-foreground"
-                checked={selectedIds.has(product.id)}
-                onChange={() => {
-                  toggle(product.id);
-                }}
-              />
-              <span className="min-w-0 flex-1 break-words">
-                <ProductSummary product={product} stores={stores} />
-              </span>
-            </label>
-          </li>
+          <CheckRow
+            key={product.id}
+            checked={selectedIds.has(product.id)}
+            onChange={() => {
+              setSelectedIds(toggled(selectedIds, product.id));
+            }}
+          >
+            <ProductSummary product={product} stores={stores} />
+          </CheckRow>
         ))}
       </ul>
       {changing && (

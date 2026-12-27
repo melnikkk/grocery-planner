@@ -34,8 +34,8 @@ export const LineRow = ({
   const rowRef = useRef<HTMLLIElement>(null);
   // Two lines of one product have the same name, so their buttons are described by the amount.
   const detailsId = useId();
-  // A taken product line has nothing to offer.
-  const hasActions = line.kind === 'one_off' || !isTaken(line);
+  // A taken line that only holds what the menu needs has nothing to offer.
+  const hasActions = line.kind === 'one_off' || line.extra !== null || !isTaken(line);
   const moreActions = hasActions && (
     <DialogTrigger
       variant="ghost"

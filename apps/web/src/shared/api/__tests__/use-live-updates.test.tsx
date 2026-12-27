@@ -174,11 +174,11 @@ describe('changes', () => {
     renderHook(useLiveUpdates, { wrapper: Wrapper });
     latest().connect();
 
-    latest().emit('changed', JSON.stringify({ topic: 'regular-items' }));
+    latest().emit('changed', JSON.stringify({ topic: 'products' }));
     latest().emit('changed', JSON.stringify({ topic: 'list', menuId }));
 
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['regular-items'],
+      ['products'],
       queryKeys.list(menuId),
       queryKeys.menuList,
     ]);

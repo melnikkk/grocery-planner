@@ -8,6 +8,7 @@ const productFormValuesSchema = z.object({
   unit: z.enum(units),
   storeId: z.string(),
   buyFresh: z.boolean(),
+  buyOften: z.boolean(),
   pack: z.object({ amount: z.string(), unit: z.enum(units) }),
   brandNote: z.string(),
 });
@@ -28,6 +29,7 @@ export const emptyProduct: ProductFormValues = {
   unit: 'g',
   storeId: '',
   buyFresh: false,
+  buyOften: false,
   pack: { amount: '', unit: 'g' },
   brandNote: '',
 };
@@ -37,6 +39,7 @@ export const toFormValues = (product: Product): ProductFormValues => ({
   unit: product.unit,
   storeId: product.storeId ?? '',
   buyFresh: product.buyFresh,
+  buyOften: product.buyOften,
   pack: {
     amount: product.pack?.amount.toString() ?? '',
     unit: product.pack?.unit ?? product.unit,

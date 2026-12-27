@@ -8,6 +8,7 @@ const product = (name: string, overrides: Partial<Product> = {}): Product => ({
   unit: 'g',
   storeId: null,
   buyFresh: false,
+  buyOften: false,
   pack: null,
   brandNote: null,
   ...overrides,

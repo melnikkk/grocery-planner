@@ -70,6 +70,9 @@ export const ShoppingListPage = () => {
                     // A product bought fresh is listed under Buy fresh, whatever its store is.
                     changeProducts({ productIds: [productId], storeId, buyFresh: false })
                   }
+                  setBuyOften={({ productId, buyOften }) =>
+                    changeProducts({ productIds: [productId], buyOften })
+                  }
                 />
               )}
             </QueryContent>

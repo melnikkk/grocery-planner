@@ -38,6 +38,7 @@ test('the list follows the portions, and unticking combines its lines', async ({
     unit: 'g',
     storeId: null,
     buyFresh: false,
+    buyOften: false,
     pack: null,
     brandNote: null,
   });
