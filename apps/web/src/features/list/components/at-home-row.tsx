@@ -1,4 +1,4 @@
-import type { MenuLine } from '@grocery-planner/shared';
+import type { ProductLine } from '@grocery-planner/shared';
 import { useId, useRef, type RefObject } from 'react';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { Button } from '@/shared/ui/button';
@@ -9,7 +9,7 @@ import { LineSaveRetry } from './line-save-retry';
 
 interface AtHomeRowProps {
   menuId: string;
-  line: MenuLine;
+  line: ProductLine;
   unsavedEdits: ReadonlyArray<LineEdit> | undefined;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   announce: (message: string) => void;

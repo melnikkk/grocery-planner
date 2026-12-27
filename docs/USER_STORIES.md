@@ -1,6 +1,6 @@
 # Grocery Planner: MVP User Stories
 
-Status: draft v0.3, 2026-12-22. Based on `PRODUCT.md` v1.1.
+Status: draft v0.4, 2026-12-26. Based on `PRODUCT.md` v1.2.
 
 ## How to use this document
 
@@ -40,6 +40,7 @@ Status: draft v0.3, 2026-12-22. Based on `PRODUCT.md` v1.1.
 | US-10           | Shop in parallel                        | US-09        |
 | US-11           | Move a missing product to another store | US-10        |
 | US-12           | Update the list when the plan changes   | US-10        |
+| US-18           | Add products to the list as extras      | US-10, US-12 |
 | **Milestone 2** | **Faster repeat planning**              |              |
 | US-13           | Reuse regular items                     | US-09        |
 | US-14           | Copy a past menu                        | US-07        |
@@ -227,11 +228,11 @@ As a household member, I want to add other things and skip what we already have,
 **Acceptance criteria**
 
 1. A member can add an extra by typing a name. Amount and unit are optional and can be set later. The store is preset to the group being viewed.
-2. An extra does not need to exist as a product, and adding one does not create a product.
-3. An extra appears in its store's group, in "Buy fresh" or in "Any store", as chosen.
-4. An extra stays a separate line, even if the menu needs something with the same name.
+2. An extra does not need to exist as a product. Adding one creates a product only when the member chooses to save it (US-18).
+3. An extra appears in its store's group, in "Buy fresh" or in "Any store", as chosen. A product extra is placed as in US-18.2.
+4. Only one-off items (US-18) always stay on a separate line, even if the menu needs something with the same name.
 5. Extras can be edited and deleted.
-6. A line from the menu can be marked "Already at home". It leaves the lines to buy, stays visible in a separate "Already at home" section, and can be put back. The section is folded and names its lines. Before the first tick, a page opened from the list marks lines with one tap each.
+6. A product's line can be marked "Already at home". It leaves the lines to buy, stays visible in a separate "Already at home" section, and can be put back. The section is folded and names its lines. Before the first tick, a page opened from the list marks lines with one tap each.
 7. The amount on a menu line can be changed for this list only. The line shows it was edited, packs are recalculated, and the calculated amount can be restored.
 8. These changes never alter the recipe, menu or product.
 
@@ -264,7 +265,7 @@ As a member whose store has run out of something, I want to move it to the other
 
 1. Any line not yet taken, including an extra, can be moved to another store's group, "Buy fresh" or "Any store".
 2. The other member sees the moved line within 5 seconds, clearly marked as moved.
-3. A move affects this list only and never changes the product's usual store by itself. After moving a menu line to a store, the member can make it the product's usual store with a separate tap.
+3. A move affects this list only and never changes the product's usual store by itself. After moving a product's line to a store, the member can make it the product's usual store with a separate tap.
 4. A moved line can be moved again or returned.
 5. Progress counts in both groups update.
 
@@ -278,12 +279,12 @@ As a household member, I want the list to follow changes to the menu, so that I 
 
 1. While a menu's end date has not passed, its list's menu lines update without any extra action when dishes are added or removed, portions change, or a recipe or product is edited.
 2. Once the end date has passed, none of these changes update the list, and the list says so. Lines can still be ticked and edited by hand. Moving the end date to today or later updates the list again.
-3. Extras never change or disappear.
+3. A menu change never changes an extra or the extra part of a line, and never removes it.
 4. Ticks, "Already at home" marks, moves to another store and edited amounts are kept.
 5. If a taken or "Already at home" line now needs more, only the missing amount appears as a new line to take.
 6. For a taken product with a pack size, the packs already bought count in full. The new line appears only if they no longer cover the need.
 7. If a line needs less, its amount is reduced and its tick stays. What was already bought is remembered, so if the need rises again, only an amount beyond that appears as a new line.
-8. If a product is no longer needed, its line disappears, unless it was already taken. A taken line stays and is marked "No longer needed".
+8. If a product is no longer needed, its line disappears, unless it was already taken or has an extra (US-18.8). A taken line stays and is marked "No longer needed".
 9. If an amount was edited by hand and the calculated amount changes, the edited amount stays and the line shows what the menu now needs.
 10. A product has at most one line still to take. Unticking a line, or putting it back from "Already at home", combines it with the product's other line still to take, if there is one. The line that was unticked or put back keeps its own edited amount and move.
 
@@ -301,6 +302,59 @@ As a household member, I want the list to follow changes to the menu, so that I 
 
 **Milestone 1 check:** two people on two phones plan a menu, open its list, add extras, and complete a real trip to two stores using only the app.
 
+### US-18: Add products to the list as extras
+
+As a household member, I want the add field to find our products and save new ones, so that extras use the same names, stores and packs everywhere.
+
+**Terms**
+
+- **Product extra:** an extra linked to a product.
+- **One-off item:** an extra that is only text.
+
+**Acceptance criteria**
+
+_Finding a product_ ([sketch A](https://claude.ai/artifact/XEwYjJHc8Y4jMBWNGoqYdm#artboard-Story18a))
+
+1. Typing in the add field suggests products whose name contains the text, ignoring case. Products already on the list are shown as such.
+2. Choosing a product not on the list adds it in one tap, with its brand note. It goes to "Buy fresh" if marked so, otherwise to its usual store. If it has neither, it goes to the group selected in the add field.
+3. The amount is optional and can be set later. With a pack size, packs are calculated as in US-08.
+
+_Adding a new name_ ([sketch B](https://claude.ai/artifact/XEwYjJHc8Y4jMBWNGoqYdm#artboard-Story18b))
+
+4. If no product has exactly the typed name, two actions are offered: "Add just once" and "Add and save to Products".
+5. Enter adds a one-off item. If a product has exactly that name (ignoring case), Enter chooses the product instead.
+6. Saving creates a product with the typed name, the unit "pcs" and the selected store, if any. It can then be used in recipes and on other lists.
+
+_Adding more of a listed product_ ([sketch C](https://claude.ai/artifact/XEwYjJHc8Y4jMBWNGoqYdm#artboard-Story18c))
+
+7. Choosing a product already on the list asks how much to add. The amount joins the existing line, which shows both parts: "20 g menu + 250 g extra".
+8. If the menu changes, only the menu part is recalculated. If the menu no longer needs the product, the line stays with the extra part.
+9. If the line is already taken or "Already at home", only the missing amount appears as a new line, following US-12.5 and US-12.6 (packs already bought count in full).
+10. The extra part can be changed or removed without affecting the menu part.
+
+_Saving a one-off item later_ ([sketch D](https://claude.ai/artifact/XEwYjJHc8Y4jMBWNGoqYdm#artboard-Story18d))
+
+11. A one-off item has "Save to Products" in its dots menu. The line keeps its amount, store and tick. The new product takes its unit, or "pcs" if it has none.
+12. If a product with that name already exists, the item is linked to it and no second product is created.
+
+_General_
+
+13. Adding a product extra never changes the recipe, the menu or the product.
+14. If a product is deleted, its extras stay on their lists as one-off items.
+15. Lines no longer show the label "Extra".
+
+**Worked examples**
+
+| Situation                   | Before                         | Action                   | Result                                 |
+| --------------------------- | ------------------------------ | ------------------------ | -------------------------------------- |
+| Not on the list             | no coffee                      | Choose Coffee (Lidl)     | Coffee under Lidl, without an amount   |
+| On the list, not taken      | Butter 20 g for the menu       | Add 250 g                | One line: Butter 270 g                 |
+| Dish removed afterwards     | Butter 20 g menu + 250 g extra | Menu needs no butter     | Butter 250 g stays                     |
+| Already taken, no pack size | Butter 20 g taken              | Add 250 g                | 20 g stays taken; new line for 250 g   |
+| New name                    | no "Napkins" product           | Add and save to Products | Napkins is on the list and in Products |
+
+**Not included:** correcting typos, suggesting from past lists, saving automatically.
+
 ---
 
 ## Milestone 2: Faster repeat planning
@@ -308,6 +362,8 @@ As a household member, I want the list to follow changes to the menu, so that I 
 ### US-13: Reuse regular items
 
 As a household member, I want to save things we buy often, so that I do not type coffee and snacks every time.
+
+**Review before milestone 2:** a "buy often" mark on products (US-18) could replace the separate list of regular items.
 
 **Acceptance criteria**
 
@@ -366,6 +422,6 @@ As a household member, I want to be warned about a conflicting dish, so that I c
 4. Allergies and dislikes are easy to tell apart, and allergies stand out more. The difference does not rely on colour alone.
 5. Warnings never block adding a dish, using the list or ticking an item.
 6. Adding, changing or removing a restriction updates the warnings on existing menus and lists.
-7. Extras are typed as free text and are not checked. The restrictions screen says so.
+7. Only one-off items (US-18) are not checked, as they are free text. The restrictions screen says so.
 
 **Not included:** suggesting replacement dishes or ingredients.

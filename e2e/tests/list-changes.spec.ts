@@ -61,12 +61,14 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   await page.getByRole('group', { name: 'Buy at' }).getByText(store).click();
   await expect(page.getByRole('radio', { name: store })).toBeChecked();
   await expectAccessibleAndNarrow();
-  await activate(page.getByRole('button', { name: 'Add', exact: true }));
+  await activate(page.getByRole('button', { name: `Add “Napkins ${suffix}” just once` }));
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
-  await expect(group.getByRole('listitem').filter({ hasText: 'Napkins' })).toContainText('Extra');
+  const napkinsLine = group.getByRole('listitem').filter({ hasText: 'Napkins' });
+  await expect(napkinsLine).toBeVisible();
+  await expect(napkinsLine).not.toContainText('Extra');
 
-  await activate(page.getByRole('button', { name: `More actions for Napkins ${suffix} (extra)` }));
+  await activate(page.getByRole('button', { name: `More actions for Napkins ${suffix}` }));
   await expectAccessibleAndNarrow();
   const sheet = await dialog.boundingBox();
   expect((sheet?.y ?? 0) + (sheet?.height ?? 0)).toBeCloseTo(740, 0);
@@ -132,7 +134,7 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   await expect(group).toContainText(flour);
   await expect(atHome).toBeHidden();
 
-  await activate(page.getByRole('button', { name: `More actions for Candles ${suffix} (extra)` }));
+  await activate(page.getByRole('button', { name: `More actions for Candles ${suffix}` }));
   await activate(dialog.getByRole('button', { name: 'Delete' }));
   await expect(dialog).toBeHidden();
   await expect(group).not.toContainText('Candles');

@@ -36,7 +36,7 @@ const selectCurrentMenuIds = async (
   return current.map(({ id }) => id);
 };
 
-// Deleted recipes and products are included, because a menu keeps counting them.
+// Deleted recipes are included, because a menu keeps counting them.
 const selectIngredientUses = (
   transaction: Transaction,
   householdId: string,
@@ -45,15 +45,7 @@ const selectIngredientUses = (
   transaction
     .select({
       menuId: menus.id,
-      product: {
-        id: products.id,
-        name: products.name,
-        brandNote: products.brandNote,
-        packAmount: products.packAmount,
-        packUnit: products.packUnit,
-        storeId: products.storeId,
-        buyFresh: products.buyFresh,
-      },
+      productId: recipeIngredients.productId,
       amount: recipeIngredients.amount,
       unit: recipeIngredients.unit,
       portions: menuDishes.portions,
@@ -63,10 +55,9 @@ const selectIngredientUses = (
     .innerJoin(menus, eq(menus.id, menuDishes.menuId))
     .innerJoin(recipes, eq(recipes.id, menuDishes.recipeId))
     .innerJoin(recipeIngredients, eq(recipeIngredients.recipeId, recipes.id))
-    .innerJoin(products, eq(products.id, recipeIngredients.productId))
     .where(and(inArray(menus.id, [...menuIds]), eq(menus.householdId, householdId)));
 
-// Extras have no product, so they are never read and never touched.
+// One-off items have no product, so they are never read and never touched.
 const selectProductLines = (
   transaction: Transaction,
   householdId: string,
@@ -83,6 +74,17 @@ const selectProductLines = (
       ),
     )
     .orderBy(listItems.createdAt, listItems.id);
+
+// Deleted products are included, for the same reason as deleted recipes.
+const selectProducts = (
+  transaction: Transaction,
+  householdId: string,
+  productIds: ReadonlyArray<string>,
+) =>
+  transaction
+    .select()
+    .from(products)
+    .where(and(inArray(products.id, [...productIds]), eq(products.householdId, householdId)));
 
 const proposed = (column: PgColumn): SQL => sql`excluded.${sql.identifier(column.name)}`;
 
@@ -120,7 +122,11 @@ export const saveRecalculatedLists = async (
   const currentIds = await selectCurrentMenuIds(transaction, householdId, menuIds);
   const uses = await selectIngredientUses(transaction, householdId, currentIds);
   const lines = await selectProductLines(transaction, householdId, currentIds);
-  const { saved, removedIds } = planLines(householdId, uses, lines);
+  const productIds = new Set(
+    [...uses, ...lines].map(({ productId }) => productId).filter((id) => id !== null),
+  );
+  const listed = await selectProducts(transaction, householdId, [...productIds]);
+  const { saved, removedIds } = planLines(householdId, listed, uses, lines);
   await transaction
     .delete(listItems)
     .where(and(inArray(listItems.id, removedIds), eq(listItems.householdId, householdId)));

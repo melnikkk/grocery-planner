@@ -14,7 +14,7 @@ import {
   soupDish,
   withDishes,
 } from '@/test-support/menu-server';
-import { extraLine, menuLine } from '@/test-support/shopping-list';
+import { oneOffLine, productLine } from '@/test-support/shopping-list';
 
 const range = '24 Dec 2026 – 3 Jan 2027';
 
@@ -203,10 +203,10 @@ const listRow = () => screen.getByRole('link', { name: /^Shopping list/ });
 
 describe('the link to the shopping list', () => {
   const lines: Array<ListLine> = [
-    menuLine(1, 'Eggs', { pcs: 3 }),
-    menuLine(2, 'Milk', { ml: 750 }, { status: 'taken' }),
-    menuLine(3, 'Salt', {}, { status: 'at_home' }),
-    extraLine(4, 'Napkins'),
+    productLine(1, 'Eggs', { pcs: 3 }),
+    productLine(2, 'Milk', { ml: 750 }, { status: 'taken' }),
+    productLine(3, 'Salt', {}, { status: 'at_home' }),
+    oneOffLine(4, 'Napkins'),
   ];
 
   it('leads to the list and counts the lines still to buy', async () => {

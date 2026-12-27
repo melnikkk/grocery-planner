@@ -1,19 +1,7 @@
-import {
-  amountText,
-  countedNeed,
-  quantityNeed,
-  type ListLine,
-  type MenuLine,
-} from '@grocery-planner/shared';
+import { amountText, countedNeed, quantityNeed, type ListLine } from '@grocery-planner/shared';
 import { cn } from '@/shared/ui/utils';
-import { calculatedText } from '../calculated-text';
-import { groupTitle } from '../group-lines';
 import { isTaken } from '../line-changes';
-
-const editedText = (line: MenuLine): string => {
-  const calculated = calculatedText(line);
-  return calculated === null ? 'Edited' : `Edited · the menu needs ${calculated}`;
-};
+import { lineNotes } from '../line-notes';
 
 interface LineDetailsProps {
   id: string;
@@ -22,7 +10,7 @@ interface LineDetailsProps {
 
 export const LineDetails = ({ id, line }: LineDetailsProps) => {
   const amount = amountText(
-    line.kind === 'menu'
+    line.kind === 'product'
       ? { need: countedNeed(line), pack: line.pack }
       : { need: quantityNeed(line.quantity), pack: null },
   );
@@ -37,21 +25,11 @@ export const LineDetails = ({ id, line }: LineDetailsProps) => {
     >
       <span className="font-medium">{line.name}</span>
       {amount !== null && <span>{amount}</span>}
-      {line.kind === 'menu' && line.brandNote !== null && (
-        <span className="text-sm text-muted-foreground">{line.brandNote}</span>
-      )}
-      {line.kind === 'menu' && line.customQuantity !== null && (
-        <span className="text-sm text-muted-foreground">{editedText(line)}</span>
-      )}
-      {line.kind === 'menu' && !line.isNeeded && (
-        <span className="text-sm text-muted-foreground">No longer needed</span>
-      )}
-      {line.kind === 'extra' && <span className="text-sm text-muted-foreground">Extra</span>}
-      {line.movedFrom !== null && (
-        <span className="text-sm text-muted-foreground">
-          Moved from {groupTitle(line.movedFrom)}
+      {lineNotes(line).map((note) => (
+        <span key={note} className="text-sm text-muted-foreground">
+          {note}
         </span>
-      )}
+      ))}
     </span>
   );
 };

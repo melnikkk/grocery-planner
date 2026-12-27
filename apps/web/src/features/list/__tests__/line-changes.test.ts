@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExtraLine, ListLine, MenuLine } from '@grocery-planner/shared';
+import type { OneOffLine, ListLine, ProductLine } from '@grocery-planner/shared';
 import {
   changeRequestOf,
   withLineChanges,
@@ -9,12 +9,13 @@ import {
   type SentEdit,
 } from '../line-changes';
 
-const line: MenuLine = {
-  kind: 'menu',
+const line: ProductLine = {
+  kind: 'product',
   id: 'milk',
   productId: 'milk',
   name: 'Milk',
   isNeeded: true,
+  extra: null,
   brandNote: null,
   pack: null,
   need: { g: null, ml: 750, pcs: null },
@@ -24,8 +25,8 @@ const line: MenuLine = {
   movedFrom: null,
 };
 
-const extra: ExtraLine = {
-  kind: 'extra',
+const extra: OneOffLine = {
+  kind: 'one_off',
   id: 'napkins',
   name: 'Napkins',
   quantity: null,
@@ -34,21 +35,21 @@ const extra: ExtraLine = {
   movedFrom: null,
 };
 
-const change = (status: MenuLine['status'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
+const change = (status: ProductLine['status'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
   lineId: line.id,
   edit: { status },
   outcome,
 });
 
-const market: MenuLine['group'] = { kind: 'store', store: { id: 'market', name: 'Market' } };
+const market: ProductLine['group'] = { kind: 'store', store: { id: 'market', name: 'Market' } };
 
-const move = (group: MenuLine['group'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
+const move = (group: ProductLine['group'], outcome: TrackedEdit['outcome']): TrackedEdit => ({
   lineId: line.id,
   edit: { group },
   outcome,
 });
 
-const shownOf = (saved: MenuLine, ...changes: Array<TrackedEdit>) => {
+const shownOf = (saved: ProductLine, ...changes: Array<TrackedEdit>) => {
   const { lines, unsaved } = withLineChanges([saved], changes);
   return { shown: lines, unsaved: [...unsaved] };
 };
@@ -83,14 +84,14 @@ describe('withLineChanges', () => {
   });
 
   it('does not report a failed change whose value the server has', () => {
-    const saved: MenuLine = { ...line, status: 'at_home' };
+    const saved: ProductLine = { ...line, status: 'at_home' };
 
     expect(shownOf(saved, change('at_home', 'failed'))).toEqual({ shown: [saved], unsaved: [] });
     expect(shownOf(line, move({ kind: 'any' }, 'failed'))).toEqual({ shown: [line], unsaved: [] });
   });
 
   it('leaves other lines alone', () => {
-    const other: MenuLine = { ...line, id: 'eggs' };
+    const other: ProductLine = { ...line, id: 'eggs' };
 
     const { lines } = withLineChanges([other, extra], [change('at_home', 'pending')]);
 
@@ -98,7 +99,7 @@ describe('withLineChanges', () => {
   });
 
   it('ticks an extra, which is never put at home', () => {
-    const shownExtra = (status: MenuLine['status']) =>
+    const shownExtra = (status: ProductLine['status']) =>
       withLineChanges([extra], [{ lineId: extra.id, edit: { status }, outcome: 'pending' }]).lines;
 
     expect(shownExtra('taken')).toEqual([{ ...extra, status: 'taken' }]);
@@ -106,7 +107,7 @@ describe('withLineChanges', () => {
   });
 
   it('shows a pending move as moved, and a move back as returned', () => {
-    const moved: MenuLine = { ...line, group: market, movedFrom: { kind: 'any' } };
+    const moved: ProductLine = { ...line, group: market, movedFrom: { kind: 'any' } };
 
     expect(shownOf(line, move(market, 'pending')).shown).toEqual([moved]);
     expect(shownOf(moved, move({ kind: 'any' }, 'pending')).shown).toEqual([line]);
@@ -137,7 +138,7 @@ describe('withLineChanges', () => {
   });
 
   it('does not report a failed move of a line that is saved as taken, until it is open', () => {
-    const taken: MenuLine = { ...line, status: 'taken' };
+    const taken: ProductLine = { ...line, status: 'taken' };
     const failedMove = move(market, 'failed');
 
     expect(shownOf(taken, failedMove)).toEqual({ shown: [taken], unsaved: [] });

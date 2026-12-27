@@ -1,4 +1,4 @@
-import type { MenuLine, Store } from '@grocery-planner/shared';
+import type { ProductLine, Store } from '@grocery-planner/shared';
 import { useId, useRef, useState, type RefObject } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
@@ -8,7 +8,7 @@ import { usualStoreFailureMessages } from '../save-failure-messages';
 export type SetUsualStore = (change: { productId: string; storeId: string }) => Promise<void>;
 
 interface UsualStoreOfferProps {
-  line: MenuLine;
+  line: ProductLine;
   store: Pick<Store, 'id' | 'name'>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   announce: (message: string) => void;

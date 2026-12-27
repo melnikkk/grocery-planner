@@ -3,8 +3,8 @@ import type { GroupTarget, ListGroup, Store } from '@grocery-planner/shared';
 export const storeGroups = (stores: ReadonlyArray<Store>): Array<ListGroup> =>
   stores.map(({ id, name }) => ({ kind: 'store', store: { id, name } }));
 
-// What a member can choose for an extra, in the order the choices are shown.
-export const extraGroups = (stores: ReadonlyArray<Store>): Array<ListGroup> => [
+// What a member can choose for something added by hand, in the order the choices are shown.
+export const choosableGroups = (stores: ReadonlyArray<Store>): Array<ListGroup> => [
   { kind: 'any' },
   ...storeGroups(stores),
   { kind: 'fresh' },

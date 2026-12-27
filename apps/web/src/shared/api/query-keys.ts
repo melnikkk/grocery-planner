@@ -17,6 +17,13 @@ export const queryKeys = {
   topic: (topic: PlainTopic) => [topic] as const,
 };
 
+// What a change of the products touches: stores count them, and recipes show their names.
+export const productChangeKeys = [
+  queryKeys.topic('products'),
+  queryKeys.topic('stores'),
+  queryKeys.topic('recipes'),
+];
+
 export const invalidationKeys = (event: ChangedEvent): ReadonlyArray<ReadonlyArray<string>> => {
   switch (event.topic) {
     case 'list':

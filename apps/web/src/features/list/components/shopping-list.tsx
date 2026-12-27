@@ -1,4 +1,4 @@
-import type { ListLine, Store } from '@grocery-planner/shared';
+import type { ListLine, Product, Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -10,13 +10,13 @@ import { isTaken, linesToCheck } from '../line-changes';
 import { useGroupFilter } from '../use-group-filter';
 import { AddField } from './add-field';
 import { AtHomeSection } from './at-home-section';
-import { ExtraDialog } from './extra-dialog';
 import { FilterNote } from './filter-note';
 import { GroupFilter } from './group-filter';
 import { GroupProgress } from './group-progress';
 import { LineRow } from './line-row';
 import { ListSection } from './list-section';
-import { MenuLineDialog } from './menu-line-dialog';
+import { OneOffDialog } from './one-off-dialog';
+import { ProductLineDialog } from './product-line-dialog';
 import { UsualStoreOffer, type SetUsualStore } from './usual-store-offer';
 
 interface ShoppingListProps {
@@ -25,6 +25,7 @@ interface ShoppingListProps {
   ended: boolean;
   stores: UseQueryResult<ReadonlyArray<Store>>;
   dishesPath: string;
+  products: UseQueryResult<ReadonlyArray<Product>>;
   setUsualStore: SetUsualStore;
 }
 
@@ -33,6 +34,7 @@ export const ShoppingList = ({
   ended,
   stores,
   dishesPath,
+  products,
   setUsualStore,
 }: ShoppingListProps) => {
   const { lines: shown, unsaved, refusedMoves } = useListWithChanges(menuId);
@@ -46,11 +48,13 @@ export const ShoppingList = ({
   // Checking is for before the trip, which the first tick starts.
   const canCheck = !shown.some(isTaken) && linesToCheck(shown).length > 0;
   // A removed line stays as it was opened, so that a live update does not close its dialog.
-  const current = shown.find(({ id }) => id === opened?.id) ?? opened;
+  // So does a line that is no longer of the same kind, as a one-off item saved to Products.
+  const found = shown.find(({ id }) => id === opened?.id);
+  const current = found !== undefined && found.kind === opened?.kind ? found : opened;
   const moved = shown.find(({ id }) => id === movedId);
   // A move that was returned, refused or made permanent leaves nothing to offer.
   const offer =
-    moved?.kind === 'menu' && moved.group.kind === 'store' && moved.movedFrom !== null
+    moved?.kind === 'product' && moved.group.kind === 'store' && moved.movedFrom !== null
       ? { line: moved, store: moved.group.store }
       : undefined;
   const dialogProps = {
@@ -140,15 +144,19 @@ export const ShoppingList = ({
         <AddField
           key={menuId}
           menuId={menuId}
+          lines={shown}
           stores={stores.data ?? []}
+          products={products}
           viewed={chosen}
           announce={announce}
         />
       </div>
-      {current?.kind === 'menu' && (
-        <MenuLineDialog line={current} stores={stores} {...dialogProps} />
+      {current?.kind === 'product' && (
+        <ProductLineDialog line={current} stores={stores} {...dialogProps} />
       )}
-      {current?.kind === 'extra' && <ExtraDialog line={current} stores={stores} {...dialogProps} />}
+      {current?.kind === 'one_off' && (
+        <OneOffDialog line={current} stores={stores} {...dialogProps} />
+      )}
     </div>
   );
 };

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { ListLine, MenuLine } from '@grocery-planner/shared';
+import type { ListLine, ProductLine } from '@grocery-planner/shared';
 import { filterChips, filterView, groupLines } from '../group-lines';
 
-const line = (name: string, group: MenuLine['group']): MenuLine => ({
-  kind: 'menu',
+const line = (name: string, group: ProductLine['group']): ProductLine => ({
+  kind: 'product',
   id: name,
   productId: name,
   name,
   isNeeded: true,
+  extra: null,
   brandNote: null,
   pack: null,
   need: { g: null, ml: null, pcs: null },
@@ -17,7 +18,10 @@ const line = (name: string, group: MenuLine['group']): MenuLine => ({
   movedFrom: null,
 });
 
-const store = (name: string): MenuLine['group'] => ({ kind: 'store', store: { id: name, name } });
+const store = (name: string): ProductLine['group'] => ({
+  kind: 'store',
+  store: { id: name, name },
+});
 
 describe('groupLines', () => {
   it('puts stores in alphabetical order, then buy fresh, then any store', () => {
@@ -59,12 +63,12 @@ describe('groupLines', () => {
   });
 });
 
-const taken = (name: string, group: MenuLine['group']): MenuLine => ({
+const taken = (name: string, group: ProductLine['group']): ProductLine => ({
   ...line(name, group),
   status: 'taken',
 });
 
-const atHome = (name: string, group: MenuLine['group']): MenuLine => ({
+const atHome = (name: string, group: ProductLine['group']): ProductLine => ({
   ...line(name, group),
   status: 'at_home',
 });

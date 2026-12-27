@@ -1,6 +1,6 @@
 # Grocery Planner: Product Document
 
-Status: v1.1, 2026-12-22. "Grocery Planner" is a working name.
+Status: v1.2, 2026-12-26. "Grocery Planner" is a working name.
 
 The MVP is split into user stories in `USER_STORIES.md`.
 
@@ -29,15 +29,15 @@ A **household** is one or more people sharing recipes, menus and lists. Every me
 
 ## 4. Concepts
 
-| Concept          | Meaning                                                                                                                                      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product          | Something you buy. Has a unit, a usual store, and a "buy fresh" flag.                                                                        |
-| Recipe           | A dish: ingredients with quantities for a stated number of portions, plus an optional source link (web page or YouTube).                     |
-| Menu             | Recipes chosen for a date range of any length, each with a number of portions to cook. A recipe may be assigned to a day or left unassigned. |
-| Extra            | An item not tied to a recipe: snacks, coffee, household goods. Can be saved as a regular item for reuse.                                     |
-| Store            | A place the household shops, defined by the household.                                                                                       |
-| Shopping list    | Combined items from the menu and extras, grouped by store.                                                                                   |
-| Food restriction | An allergy or dislike linking a person to a product.                                                                                         |
+| Concept          | Meaning                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product          | Something you buy. Has a unit, a usual store, and a "buy fresh" flag.                                                                                              |
+| Recipe           | A dish: ingredients with quantities for a stated number of portions, plus an optional source link (web page or YouTube).                                           |
+| Menu             | Recipes chosen for a date range of any length, each with a number of portions to cook. A recipe may be assigned to a day or left unassigned.                       |
+| Extra            | Something added to a list by hand: snacks, coffee, household goods. It is a product or a one-off item that is only text. Can be saved as a regular item for reuse. |
+| Store            | A place the household shops, defined by the household.                                                                                                             |
+| Shopping list    | Combined items from the menu and extras, grouped by store.                                                                                                         |
+| Food restriction | An allergy or dislike linking a person to a product.                                                                                                               |
 
 ## 5. Main use cases
 

@@ -10,12 +10,18 @@ import {
   serveList,
   settle,
 } from '@/test-support/list-server';
-import { extraLine, menu, menuLine, openShoppingList, titleOf } from '@/test-support/shopping-list';
+import {
+  oneOffLine,
+  menu,
+  productLine,
+  openShoppingList,
+  titleOf,
+} from '@/test-support/shopping-list';
 
-const eggs = menuLine(1, 'Eggs', { pcs: 3 });
-const milk = menuLine(2, 'Milk', { ml: 750 });
-const rice = menuLine(3, 'Rice', { g: 500 }, { status: 'at_home' });
-const soap = extraLine(4, 'Soap');
+const eggs = productLine(1, 'Eggs', { pcs: 3 });
+const milk = productLine(2, 'Milk', { ml: 750 });
+const rice = productLine(3, 'Rice', { g: 500 }, { status: 'at_home' });
+const soap = oneOffLine(4, 'Soap');
 
 beforeEach(() => {
   serveList([eggs, milk, rice, soap]);
@@ -74,7 +80,7 @@ describe('ticking a line', () => {
     await tick('Soap');
 
     expect(box('Soap').checked).toBe(true);
-    expect(screen.getByRole('button', { name: 'More actions for Soap (extra)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More actions for Soap' })).toBeTruthy();
   });
 
   it('offers no more actions for a taken menu line', async () => {

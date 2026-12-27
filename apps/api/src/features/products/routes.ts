@@ -1,13 +1,18 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { bulkProductChangeSchema, productInputSchema } from '@grocery-planner/shared';
+import {
+  bulkProductChangeSchema,
+  oneOffInputSchema,
+  productInputSchema,
+} from '@grocery-planner/shared';
 import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
 import { validate } from '../../platform/http/errors';
+import { addAndSaveProduct, saveItemAsProduct } from './save-item';
 import { addProduct, changeProducts, deleteProduct, listProducts, updateProduct } from './service';
 
-const productParamsSchema = z.object({ id: z.uuid() });
+const idParamsSchema = z.object({ id: z.uuid() });
 
 const listProductsHandler =
   (database: Database): RequestHandler =>
@@ -25,7 +30,7 @@ const addProductHandler =
 const updateProductHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
-    const { id } = validate(productParamsSchema, req.params);
+    const { id } = validate(idParamsSchema, req.params);
     const input = validate(productInputSchema, req.body);
     res.json(await updateProduct(dependencies, accessOf(res).householdId, id, input));
   };
@@ -41,9 +46,25 @@ const changeProductsHandler =
 const deleteProductHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
-    const { id } = validate(productParamsSchema, req.params);
+    const { id } = validate(idParamsSchema, req.params);
     await deleteProduct(dependencies, accessOf(res).householdId, id);
     res.status(204).end();
+  };
+
+const saveItemHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(idParamsSchema, req.params);
+    res.json(await saveItemAsProduct(dependencies, accessOf(res).householdId, id));
+  };
+
+const addAndSaveHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(idParamsSchema, req.params);
+    const input = validate(oneOffInputSchema, req.body);
+    const line = await addAndSaveProduct(dependencies, accessOf(res).householdId, id, input);
+    res.status(201).json(line);
   };
 
 export const productRoutes = (dependencies: ChangeDependencies): Router => {
@@ -53,5 +74,7 @@ export const productRoutes = (dependencies: ChangeDependencies): Router => {
   router.patch('/products/bulk', changeProductsHandler(dependencies));
   router.put('/products/:id', updateProductHandler(dependencies));
   router.delete('/products/:id', deleteProductHandler(dependencies));
+  router.post('/list-items/:id/product', saveItemHandler(dependencies));
+  router.post('/menus/:id/list/products', addAndSaveHandler(dependencies));
   return router;
 };

@@ -294,6 +294,10 @@ export const listItems = pgTable(
     coveredMl: neededAmount('covered_ml'),
     coveredPcs: neededAmount('covered_pcs'),
     isNeeded: boolean('is_needed').default(true).notNull(),
+    isExtra: boolean('is_extra').default(false).notNull(),
+    extraG: neededAmount('extra_g'),
+    extraMl: neededAmount('extra_ml'),
+    extraPcs: neededAmount('extra_pcs'),
     group: listGroup('group').notNull(),
     storeId: uuid('store_id').references(() => stores.id),
     movedGroup: listGroup('moved_group'),
@@ -319,10 +323,14 @@ export const listItems = pgTable(
       'list_items_open_uncovered',
       sql`${table.status} <> 'open' or num_nonnulls(${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}) = 0`,
     ),
-    // An extra has no product, so nothing calculated or copied from one.
     check(
-      'list_items_extra_fields',
-      sql`${table.productId} is not null or (${table.status} <> 'at_home' and ${table.isNeeded} and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
+      'list_items_extra_amounts',
+      sql`${table.isExtra} or num_nonnulls(${table.extraG}, ${table.extraMl}, ${table.extraPcs}) = 0`,
+    ),
+    // A one-off item has no product, so nothing calculated or copied from one.
+    check(
+      'list_items_one_off_fields',
+      sql`${table.productId} is not null or (${table.status} <> 'at_home' and ${table.isNeeded} and not ${table.isExtra} and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
     ),
     uniqueIndex('list_items_menu_product_open_unique')
       .on(table.menuId, table.productId)

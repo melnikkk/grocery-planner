@@ -34,14 +34,13 @@ export const LineRow = ({
   const rowRef = useRef<HTMLLIElement>(null);
   // Two lines of one product have the same name, so their buttons are described by the amount.
   const detailsId = useId();
-  const label = line.kind === 'extra' ? `${line.name} (extra)` : line.name;
-  // A taken menu line has nothing to offer.
-  const hasActions = line.kind === 'extra' || !isTaken(line);
+  // A taken product line has nothing to offer.
+  const hasActions = line.kind === 'one_off' || !isTaken(line);
   const moreActions = hasActions && (
     <DialogTrigger
       variant="ghost"
       size="icon"
-      aria-label={`More actions for ${label}`}
+      aria-label={`More actions for ${line.name}`}
       aria-describedby={detailsId}
       onClick={onMore}
     >
@@ -61,7 +60,7 @@ export const LineRow = ({
             <Button
               type="button"
               variant="outline"
-              aria-label={`Put back ${label}`}
+              aria-label={`Put back ${line.name}`}
               aria-describedby={detailsId}
               onClick={() => {
                 changeLine({ status: 'open' });
@@ -83,17 +82,17 @@ export const LineRow = ({
         {moreActions}
       </div>
       {unsavedEdits !== undefined && (
-        <LineSaveRetry label={label} edits={unsavedEdits} save={changeLine} />
+        <LineSaveRetry label={line.name} edits={unsavedEdits} save={changeLine} />
       )}
       {isMoveRefused && (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="min-w-0 break-words">
-            {label} was not moved, because the store was deleted
+            {line.name} was not moved, because the store was deleted
           </p>
           <Button
             type="button"
             variant="outline"
-            aria-label={`Dismiss the message about ${label}`}
+            aria-label={`Dismiss the message about ${line.name}`}
             onClick={dismissMove}
           >
             Dismiss

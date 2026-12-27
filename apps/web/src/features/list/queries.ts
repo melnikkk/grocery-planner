@@ -1,4 +1,4 @@
-import type { ExtraInput, ListLine, Quantity } from '@grocery-planner/shared';
+import type { ListLine, OneOffInput, ProductExtraInput, Quantity } from '@grocery-planner/shared';
 import {
   useMutation,
   useMutationState,
@@ -10,9 +10,19 @@ import {
 import { useEffect } from 'react';
 import { ApiClientError } from '@/shared/api/api-client-error';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
-import { queryKeys } from '@/shared/api/query-keys';
+import { productChangeKeys, queryKeys } from '@/shared/api/query-keys';
 import { useChange, useChangeOptions } from '@/shared/api/use-change';
-import { addExtra, changeLine, changeLineAmount, deleteExtra, fetchList, updateExtra } from './api';
+import {
+  addAsProduct,
+  addListItem,
+  changeLine,
+  changeLineAmount,
+  changeLineExtra,
+  deleteOneOff,
+  fetchList,
+  saveToProducts,
+  updateOneOff,
+} from './api';
 import {
   aspectOf,
   changeRequestOf,
@@ -32,9 +42,9 @@ export const useList = (menuId: string) =>
     retry: retryUnlessMissing,
   });
 
-// A refused store means that the stores shown are out of date. A success does not wait for
-// the stores, so that saving works while they cannot be loaded.
-const useSaveExtra = <Input, Result>(
+// A refused store or product means that the ones shown are out of date. A success does not
+// wait for them, so that saving works while they cannot be loaded.
+const useSaveItem = <Input, Result>(
   mutationFn: (input: Input) => Promise<Result>,
   menuId: string,
 ) => {
@@ -45,16 +55,28 @@ const useSaveExtra = <Input, Result>(
     onError: () => {
       options.onError();
       void queryClient.invalidateQueries({ queryKey: queryKeys.topic('stores') });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.topic('products') });
     },
   });
 };
 
-export const useAddExtra = (menuId: string) =>
-  useSaveExtra((input: ExtraInput) => addExtra(menuId, input), menuId);
+export const useAddListItem = (menuId: string) =>
+  useSaveItem((input: OneOffInput | ProductExtraInput) => addListItem(menuId, input), menuId);
 
-export const useUpdateExtra = (menuId: string) => useSaveExtra(updateExtra, menuId);
+export const useUpdateOneOff = (menuId: string) => useSaveItem(updateOneOff, menuId);
 
-export const useDeleteExtra = (menuId: string) => useChange(deleteExtra, queryKeys.list(menuId));
+export const useDeleteOneOff = (menuId: string) => useChange(deleteOneOff, queryKeys.list(menuId));
+
+// For the changes of a list that can also create a product.
+const useProductSave = <Input, Result>(
+  mutationFn: (input: Input) => Promise<Result>,
+  menuId: string,
+) => useChange(mutationFn, queryKeys.list(menuId), ...productChangeKeys);
+
+export const useAddAsProduct = (menuId: string) =>
+  useProductSave((input: OneOffInput) => addAsProduct(menuId, input), menuId);
+
+export const useSaveToProducts = (menuId: string) => useProductSave(saveToProducts, menuId);
 
 // Sends the changes of one line in the order they were made.
 const lineScope = (lineId: string) => ({ id: `line-${lineId}` });
@@ -67,6 +89,28 @@ export const useChangeLineAmount = (menuId: string, lineId: string) =>
     ),
     scope: lineScope(lineId),
   });
+
+export const useChangeLineExtra = (menuId: string, lineId: string) => {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.list(menuId);
+  const options = useChangeOptions(
+    (extra: { quantity: Quantity | null } | null) => changeLineExtra(lineId, extra),
+    queryKey,
+  );
+  return useMutation({
+    ...options,
+    onSuccess: async (saved) => {
+      if (saved === null) {
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<Array<ListLine>>(queryKey, (lines) =>
+          lines?.filter(({ id }) => id !== lineId),
+        );
+      }
+      await options.onSuccess();
+    },
+    scope: lineScope(lineId),
+  });
+};
 
 const editsMutationKey = (menuId: string) => ['line-changes', menuId] as const;
 

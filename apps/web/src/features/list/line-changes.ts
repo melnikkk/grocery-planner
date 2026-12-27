@@ -8,7 +8,7 @@ import {
   type ListGroup,
   type ListLine,
   type LineStatus,
-  type MenuLine,
+  type ProductLine,
 } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { targetOf } from './group-targets';
@@ -46,8 +46,8 @@ export const openCount = (lines: ReadonlyArray<ListLine>): number =>
   lines.filter((line) => line.status === 'open').length;
 
 // The lines that can still turn out to be at home.
-export const linesToCheck = (lines: ReadonlyArray<ListLine>): Array<MenuLine> =>
-  lines.filter((line): line is MenuLine => line.kind === 'menu' && !isTaken(line));
+export const linesToCheck = (lines: ReadonlyArray<ListLine>): Array<ProductLine> =>
+  lines.filter((line): line is ProductLine => line.kind === 'product' && !isTaken(line));
 
 // A move goes first, because a taken line can no longer be moved.
 const aspects = ['group', 'status'] as const;
@@ -58,9 +58,9 @@ export const aspectOf = (edit: LineEdit): (typeof aspects)[number] =>
 export const changeRequestOf = (edit: LineEdit): LineChange =>
   'status' in edit ? edit : { group: targetOf(edit.group) };
 
-// An extra cannot be at home.
+// A one-off item cannot be at home.
 const withStatus = (line: ListLine, status: LineStatus): ListLine => {
-  if (line.kind === 'menu') {
+  if (line.kind === 'product') {
     return { ...line, status };
   }
   return status === 'at_home' ? line : { ...line, status };
@@ -122,8 +122,8 @@ export const withSavedLine = (
   const reopened = 'status' in edit && edit.status === 'open';
   const isMerged = (line: ListLine): boolean =>
     reopened &&
-    sent?.kind === 'menu' &&
-    line.kind === 'menu' &&
+    sent?.kind === 'product' &&
+    line.kind === 'product' &&
     line.status === 'open' &&
     line.productId === sent.productId;
   return lines.flatMap((line) => {

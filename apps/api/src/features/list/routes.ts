@@ -1,11 +1,13 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { extraInputSchema, lineChangeSchema } from '@grocery-planner/shared';
+import { lineChangeSchema, listItemInputSchema, oneOffInputSchema } from '@grocery-planner/shared';
 import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
 import { validate } from '../../platform/http/errors';
-import { addExtra, changeLine, deleteExtra, updateExtra } from './item-service';
+import { changeLine } from './line-changes';
+import { addOneOff, deleteOneOff, updateOneOff } from './one-off-items';
+import { addProductExtra } from './product-extras';
 import { findList } from './service';
 
 const idParamsSchema = z.object({ id: z.uuid() });
@@ -17,20 +19,25 @@ const findListHandler =
     res.json(await findList(database, accessOf(res).householdId, id));
   };
 
-const addExtraHandler =
+const addItemHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    const input = validate(extraInputSchema, req.body);
-    res.status(201).json(await addExtra(dependencies, accessOf(res).householdId, id, input));
+    const input = validate(listItemInputSchema, req.body);
+    const { householdId } = accessOf(res);
+    const line =
+      'productId' in input
+        ? addProductExtra(dependencies, householdId, id, input)
+        : addOneOff(dependencies, householdId, id, input);
+    res.status(201).json(await line);
   };
 
-const updateExtraHandler =
+const updateOneOffHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    const input = validate(extraInputSchema, req.body);
-    res.json(await updateExtra(dependencies, accessOf(res).householdId, id, input));
+    const input = validate(oneOffInputSchema, req.body);
+    res.json(await updateOneOff(dependencies, accessOf(res).householdId, id, input));
   };
 
 const changeLineHandler =
@@ -41,20 +48,20 @@ const changeLineHandler =
     res.json(await changeLine(dependencies, accessOf(res).householdId, id, change));
   };
 
-const deleteExtraHandler =
+const deleteOneOffHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    await deleteExtra(dependencies, accessOf(res).householdId, id);
+    await deleteOneOff(dependencies, accessOf(res).householdId, id);
     res.status(204).end();
   };
 
 export const listRoutes = (dependencies: ChangeDependencies): Router => {
   const router = Router();
   router.get('/menus/:id/list', findListHandler(dependencies.database));
-  router.post('/menus/:id/list/items', addExtraHandler(dependencies));
-  router.put('/list-items/:id', updateExtraHandler(dependencies));
+  router.post('/menus/:id/list/items', addItemHandler(dependencies));
+  router.put('/list-items/:id', updateOneOffHandler(dependencies));
   router.patch('/list-items/:id', changeLineHandler(dependencies));
-  router.delete('/list-items/:id', deleteExtraHandler(dependencies));
+  router.delete('/list-items/:id', deleteOneOffHandler(dependencies));
   return router;
 };
