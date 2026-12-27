@@ -8,7 +8,7 @@ The project is at an early stage: members can sign in, manage who belongs to the
 
 ## Prerequisites
 
-- Node.js 26.13.1 (see `.nvmrc`)
+- Node.js 26.15.1 (see `.nvmrc`)
 - pnpm 11.29.1 (pinned by `packageManager`; recent pnpm versions switch to it automatically)
 - Docker with Compose, for the local PostgreSQL
 
