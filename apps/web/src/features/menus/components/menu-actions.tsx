@@ -41,5 +41,8 @@ export const MenuActions = ({
     <Link to={`/menus/${menu.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
       Change dates
     </Link>
+    <Link to={`/menus/${menu.id}/copy`} className={buttonVariants({ variant: 'outline' })}>
+      Copy menu
+    </Link>
   </ActionsSheet>
 );

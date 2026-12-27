@@ -622,9 +622,10 @@ describe('another household', () => {
       await patchDish(cleo, menu.id, dish.id, { day: '2098-12-25' }),
       await patchDish(cleo, menu.id, dish.id, { day: '2030-01-01' }),
       await changeDates(cleo, menu.id, '2099-06-01', '2099-06-02'),
+      await cleo.post(`/api/menus/${menu.id}/copy`).send({ startDate: '2099-06-01' }),
     ];
 
-    expect(responses.map(answerOf)).toEqual(Array.from({ length: 7 }, () => [404, 'NOT_FOUND']));
+    expect(responses.map(answerOf)).toEqual(Array.from({ length: 8 }, () => [404, 'NOT_FOUND']));
     expect((await menuOf(ana, menu.id)).startDate).toBe(menu.startDate);
     expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
   });
@@ -657,9 +658,10 @@ describe('malformed IDs', () => {
       await changeDish(ana, menu.id, 'nope', 2),
       await removeDish(ana, menu.id, 'nope'),
       await changeDates(ana, 'nope', '2098-12-24', '2098-12-25'),
+      await ana.post('/api/menus/nope/copy').send({ startDate: '2099-06-01' }),
     ];
 
-    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400, 400]);
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400, 400, 400]);
   });
 });
 

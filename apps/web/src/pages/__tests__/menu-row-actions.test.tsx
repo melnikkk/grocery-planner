@@ -63,13 +63,14 @@ const confirmDeletion = async () => {
 };
 
 describe('the actions of a menu row', () => {
-  it('offers its shopping list, its dates and deleting it, in that order', async () => {
+  it('offers its shopping list, its dates, copying and deleting it, in that order', async () => {
     const sheet = await openActions();
 
     const actions = sheet.getByText('Cancel').parentElement?.children ?? [];
     expect(Array.from(actions, (action) => action.textContent)).toEqual([
       'Open shopping list',
       'Change dates',
+      'Copy menu',
       'Delete',
       'Cancel',
     ]);
@@ -78,6 +79,9 @@ describe('the actions of a menu row', () => {
     );
     expect(sheet.getByRole('link', { name: 'Change dates' }).getAttribute('href')).toBe(
       `/menus/${christmas.id}/edit`,
+    );
+    expect(sheet.getByRole('link', { name: 'Copy menu' }).getAttribute('href')).toBe(
+      `/menus/${christmas.id}/copy`,
     );
   });
 

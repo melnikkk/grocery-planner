@@ -6,6 +6,7 @@ import { expect } from 'vitest';
 import type { Menu } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
+import { CopyMenuPage } from '@/pages/copy-menu-page';
 import { EditMenuPage } from '@/pages/edit-menu-page';
 import { MenuPage } from '@/pages/menu-page';
 import { MenusPage } from '@/pages/menus-page';
@@ -25,6 +26,7 @@ export const renderAt = async (path: string) => {
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
+      { path: '/menus/:id/copy', element: <CopyMenuPage /> },
     ],
     { initialEntries: [path] },
   );

@@ -1,4 +1,4 @@
-import type { DishChange, DishInput } from '@grocery-planner/shared';
+import type { DishChange, DishInput, MenuCopy } from '@grocery-planner/shared';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { retryUnlessMissing } from '@/shared/api/missing-record';
 import { queryKeys } from '@/shared/api/query-keys';
@@ -8,6 +8,7 @@ import {
   addDish,
   addMenu,
   changeDish,
+  copyMenu,
   deleteMenu,
   fetchMenu,
   fetchMenus,
@@ -33,6 +34,9 @@ export const useMenu = (id: string) => useQuery(menuQuery(id));
 export const useMenuToEdit = (id: string) => useQueryToEdit(menuQuery(id));
 
 export const useAddMenu = () => useChange(addMenu, menusQueryKey);
+
+export const useCopyMenu = (id: string) =>
+  useChange((input: MenuCopy) => copyMenu(id, input), menusQueryKey);
 
 // New dates can bring the list up to date.
 export const useUpdateMenu = (id: string) =>

@@ -1,12 +1,14 @@
 import { and, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
-import type {
-  DishChange,
-  DishInput,
-  Menu,
-  MenuDish,
-  MenuInput,
-  MenuOverview,
-  MenuSummary,
+import {
+  shiftedDay,
+  type DishChange,
+  type DishInput,
+  type Menu,
+  type MenuCopy,
+  type MenuDish,
+  type MenuInput,
+  type MenuOverview,
+  type MenuSummary,
 } from '@grocery-planner/shared';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
@@ -116,21 +118,80 @@ export const findMenu = async (
   menuId: string,
 ): Promise<Menu> => withDishes(database, await findSummary(database, householdId, menuId));
 
+const insertMenu = async (
+  transaction: Transaction,
+  householdId: string,
+  dates: MenuInput,
+): Promise<MenuSummary> => {
+  const [menu] = await transaction
+    .insert(menus)
+    .values({ householdId, ...dates })
+    .returning(summaryColumns);
+  if (menu === undefined) {
+    throw new Error('Menu insert returned no row');
+  }
+  return menu;
+};
+
 export const addMenu = (
   dependencies: ChangeDependencies,
   householdId: string,
   input: MenuInput,
 ): Promise<Menu> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    const [menu] = await transaction
-      .insert(menus)
-      .values({ householdId, ...input })
-      .returning(summaryColumns);
-    if (menu === undefined) {
-      throw new Error('Menu insert returned no row');
-    }
+    const menu = await insertMenu(transaction, householdId, input);
     afterCommit.publish({ topic: 'menus' });
     return { ...menu, dishes: [] };
+  });
+
+// Dishes whose recipe was deleted are left out, because it can no longer be added to a menu.
+const copyDishes = async (
+  transaction: Transaction,
+  householdId: string,
+  source: MenuSummary,
+  copy: MenuSummary,
+): Promise<void> => {
+  const dishes = await transaction
+    .select({
+      recipeId: menuDishes.recipeId,
+      portions: menuDishes.portions,
+      day: menuDishes.day,
+      createdAt: menuDishes.createdAt,
+    })
+    .from(menuDishes)
+    .innerJoin(recipes, eq(recipes.id, menuDishes.recipeId))
+    .where(and(eq(menuDishes.menuId, source.id), currentRecipesOf(householdId)));
+  if (dishes.length === 0) {
+    return;
+  }
+  await transaction.insert(menuDishes).values(
+    dishes.map(({ recipeId, portions, day, createdAt }) => ({
+      menuId: copy.id,
+      recipeId,
+      portions,
+      day: day === null ? null : shiftedDay(day, source.startDate, copy.startDate),
+      // A menu shows its dishes in the order they were added, which the copy keeps.
+      createdAt,
+    })),
+  );
+};
+
+export const copyMenu = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  menuId: string,
+  { startDate }: MenuCopy,
+): Promise<Menu> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    const source = await findSummary(transaction, householdId, menuId);
+    const copy = await insertMenu(transaction, householdId, {
+      startDate,
+      endDate: shiftedDay(source.endDate, source.startDate, startDate),
+    });
+    await copyDishes(transaction, householdId, source, copy);
+    await recalculateLists(transaction, afterCommit, householdId, [copy.id]);
+    afterCommit.publish({ topic: 'menus' });
+    return withDishes(transaction, copy);
   });
 
 const unassignDaysOutside = async (
