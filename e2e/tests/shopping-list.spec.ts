@@ -1,7 +1,7 @@
 import { expect, test, type APIResponse } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { activate, openShoppingList } from '../support/pages';
+import { activate, openShoppingList, typeText } from '../support/pages';
 
 // Both browsers share a household, so each one plans its own days.
 const days: Record<string, string> = {
@@ -62,7 +62,7 @@ test('a member sees the list fill while another adds a dish', async ({
   await other.goto(`/menus/${menuId}`);
   await activate(other.getByRole('button', { name: 'Add dish' }));
   const dialog = other.getByRole('dialog');
-  await dialog.getByLabel('Search recipes').fill(recipe);
+  await typeText(dialog.getByLabel('Search recipes'), recipe);
   await activate(dialog.getByRole('button', { name: recipe }));
   await expect(dialog).toBeHidden();
 

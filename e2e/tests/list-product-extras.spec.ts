@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { activate, openProducts, openShoppingList } from '../support/pages';
+import { activate, openProducts, openShoppingList, typeText } from '../support/pages';
 
 const viewport = { width: 360, height: 740 };
 
@@ -127,7 +127,7 @@ const butterFromADish = async (made: Household, month: string) => {
 };
 
 const addMore = async (page: Page, product: string, amount: string): Promise<Locator> => {
-  await field(page).fill(product);
+  await typeText(field(page), product);
   await suggestions(page)
     .getByRole('button', { name: new RegExp(`${product}.*On the list`) })
     .tap();
@@ -152,7 +152,7 @@ test('a product is added in one tap under its store', async ({ baseURL, page }) 
     await page.setViewportSize(viewport);
     await openShoppingList(page, menuId);
 
-    await field(page).fill(`${suffix} COFF`.toUpperCase());
+    await typeText(field(page), `${suffix} COFF`.toUpperCase());
     await offeredProduct(page, coffee, `${store}, 250 g pack`).tap();
 
     const line = page.getByRole('region', { name: store }).getByRole('listitem');
@@ -164,7 +164,7 @@ test('a product is added in one tap under its store', async ({ baseURL, page }) 
     await expect(field(page)).toBeFocused();
     await expect(suggestions(page)).toBeHidden();
 
-    await field(page).fill(coffee);
+    await typeText(field(page), coffee);
     await expect(offeredProduct(page, coffee, `${store}, 250 g pack, On the list`)).toBeVisible();
     await expect(suggestions(page).getByRole('button', { name: /just once/ })).toBeHidden();
   } finally {
@@ -252,7 +252,7 @@ test('a new name is added just once or saved to Products', async ({ baseURL, pag
       (await made.products()).map(({ name }) => name);
     const group = page.getByRole('region', { name: store });
 
-    await field(page).fill(napkins);
+    await typeText(field(page), napkins);
     await page.getByRole('group', { name: 'Buy at' }).getByText(store).click();
     await field(page).press('Enter');
     await expect(group).toContainText(napkins);
@@ -269,7 +269,7 @@ test('a new name is added just once or saved to Products', async ({ baseURL, pag
     await expect(group.getByRole('checkbox', { name: napkins })).toBeChecked();
     expect(await savedNames()).toContain(napkins);
 
-    await field(page).fill(candles);
+    await typeText(field(page), candles);
     await page.getByRole('group', { name: 'Buy at' }).getByText(store).click();
     await suggestions(page)
       .getByRole('button', { name: `Add “${candles}” and save to Products` })
@@ -315,13 +315,13 @@ test('suggestions with long names leave room for the list on a phone', async ({
     });
     await page.setViewportSize(viewport);
     await openShoppingList(page, menuId);
-    await field(page).fill(listed);
+    await typeText(field(page), listed);
     await suggestions(page)
       .getByRole('button', { name: new RegExp(listed) })
       .tap();
     await expect(linesOf(page, listed)).toHaveCount(1);
 
-    await field(page).fill(prefix);
+    await typeText(field(page), prefix);
     const offered = suggestions(page).getByRole('button');
     await expect(offered).toHaveCount(names.length + 2);
     const chips = page.getByRole('group', { name: 'Buy at' });

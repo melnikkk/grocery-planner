@@ -1,6 +1,6 @@
 import { expect, test, type APIResponse } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { activate, openShoppingList } from '../support/pages';
+import { activate, openShoppingList, typeText } from '../support/pages';
 
 // Both browsers share a household, so each one plans its own days.
 const days: Record<string, string> = {
@@ -57,7 +57,7 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
   const flourLine = page.getByRole('listitem').filter({ hasText: flour });
 
   const field = page.getByRole('textbox', { name: 'Add to the list' });
-  await field.fill(`Napkins ${suffix}`);
+  await typeText(field, `Napkins ${suffix}`);
   await page.getByRole('group', { name: 'Buy at' }).getByText(store).click();
   await expect(page.getByRole('radio', { name: store })).toBeChecked();
   await expectAccessibleAndNarrow();

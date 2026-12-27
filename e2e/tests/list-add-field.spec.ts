@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
-import { openShoppingList } from '../support/pages';
+import { openShoppingList, typeText } from '../support/pages';
 
 const viewport = { width: 360, height: 740 };
 
@@ -56,7 +56,7 @@ test('the add field stays above the tabs', async ({ baseURL, page }, testInfo) =
   );
   await expectBarAboveTabs(page);
 
-  await field.fill('Coffee');
+  await typeText(field, 'Coffee');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const lastLine = await bottomOf(page, 'main section li');
   const bar = await bottomOf(page, 'main form');

@@ -24,3 +24,12 @@ export const openProducts = (page: Page): Promise<void> => openConnected(page, '
 // Tests that run at the same time share a household, so a row can appear above a button
 // just before a click and move it away. The keyboard does not depend on the position.
 export const activate = (control: Locator): Promise<void> => control.press('Enter');
+
+// For fields whose value React controls. fill() sets the value and sends the input event from one
+// script, and WebKit lets React finish a waiting render in between, which puts the old text back.
+// Key presses do not do this.
+export const typeText = async (field: Locator, text: string): Promise<void> => {
+  await field.selectText();
+  await field.press('Backspace');
+  await field.pressSequentially(text);
+};

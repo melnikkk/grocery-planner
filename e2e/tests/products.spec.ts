@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { expectNoAccessibilityViolations } from '../support/accessibility';
 import { ben, storageStatePath } from '../support/members';
-import { activate, openProducts, openStores } from '../support/pages';
+import { activate, openProducts, openStores, typeText } from '../support/pages';
 
 test('a member describes a product, and deleting its store warns first', async ({
   browser,
@@ -33,7 +33,7 @@ test('a member describes a product, and deleting its store warns first', async (
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
 
-    await page.getByLabel('Search products').fill(product.toUpperCase());
+    await typeText(page.getByLabel('Search products'), product.toUpperCase());
     const row = page.getByRole('listitem').filter({ hasText: product });
     const benRow = benPage.getByRole('listitem').filter({ hasText: product });
     await expect(row).toContainText(`g · ${store} · Pack 1.5 kg`);
@@ -106,11 +106,11 @@ test('the search and the selection stay in view while the products scroll', asyn
   expect(await topOf(rows.nth(10))).toBeGreaterThanOrEqual(await bottomOf(search));
 
   await scrollToEnd();
-  await search.fill('buckwheat');
+  await typeText(search, 'buckwheat');
   const found = page.getByRole('button', { name: /^Buckwheat/ });
   await expect(found).toBeInViewport({ ratio: 1 });
   expect(await topOf(found)).toBeGreaterThanOrEqual(await bottomOf(search));
-  await search.fill('');
+  await typeText(search, '');
 
   await page.getByRole('button', { name: 'Select several' }).click();
   await scrollToEnd();
@@ -143,9 +143,9 @@ test('a new household has starter products, and several can be changed at once',
   await addProduct(names[1]);
 
   await page.getByRole('button', { name: 'Select several' }).click();
-  await page.getByLabel('Search products').fill(`rice ${testInfo.project.name}`);
+  await typeText(page.getByLabel('Search products'), `rice ${testInfo.project.name}`);
   await page.getByRole('checkbox').check();
-  await page.getByLabel('Search products').fill('bulk');
+  await typeText(page.getByLabel('Search products'), 'bulk');
   await page.getByRole('checkbox', { name: names[0] }).check();
   await expect(page.getByText('2 selected')).toBeVisible();
   await expectNoAccessibilityViolations(page);
