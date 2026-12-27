@@ -18,6 +18,10 @@ export const menuInputSchema = z
 
 export type MenuInput = z.output<typeof menuInputSchema>;
 
+export const menuCopySchema = z.object({ startDate: dateSchema });
+
+export type MenuCopy = z.output<typeof menuCopySchema>;
+
 // A day of null means any day.
 const dishFields = {
   portions: portionsSchema.optional(),

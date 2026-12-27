@@ -5,6 +5,7 @@ import {
   type DishChange,
   type DishInput,
   type Menu,
+  type MenuCopy,
   type MenuDish,
   type MenuInput,
   type MenuOverview,
@@ -27,6 +28,9 @@ export const fetchMenu = (id: string, signal: AbortSignal): Promise<Menu> =>
 
 export const addMenu = (body: MenuInput): Promise<Menu> =>
   apiRequest({ path: '/menus', method: 'POST', body, schema: menuSchema });
+
+export const copyMenu = (id: string, body: MenuCopy): Promise<Menu> =>
+  apiRequest({ path: `${menuPath(id)}/copy`, method: 'POST', body, schema: menuSchema });
 
 interface MenuUpdate {
   id: string;

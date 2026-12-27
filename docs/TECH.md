@@ -210,7 +210,7 @@ JSON under `/api`. Main routes:
 | `POST /list-items/:id/product`               | Save a one-off item to Products, also as "buy often"       |
 | `POST /menus/:id/list/products`              | Add a name and save it to Products                         |
 | `POST /menus/:id/list/extras`                | Add several products that are not on the list              |
-| `POST /menus/:id/copy`                       | US-14                                                      |
+| `POST /menus/:id/copy`                       | Copy a menu to a new start date                            |
 | `/people`, `/restrictions`                   | Milestone 3                                                |
 | `GET /events`                                | SSE                                                        |
 | `GET /health`                                | Server and database check, no sign-in                      |

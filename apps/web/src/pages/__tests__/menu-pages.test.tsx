@@ -184,6 +184,7 @@ describe('the header of a menu', () => {
     expect(Array.from(actions, (action) => action.textContent)).toEqual([
       'Open shopping list',
       'Change dates',
+      'Copy menu',
       'Delete',
       'Cancel',
     ]);

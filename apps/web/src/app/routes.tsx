@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AtHomePage } from '@/pages/at-home-page';
+import { CopyMenuPage } from '@/pages/copy-menu-page';
 import { EditMenuPage } from '@/pages/edit-menu-page';
 import { EditRecipePage } from '@/pages/edit-recipe-page';
 import { HouseholdPage } from '@/pages/household-page';
@@ -28,6 +29,7 @@ export const routes: Array<RouteObject> = [
       { path: '/menus/new', element: <NewMenuPage /> },
       { path: '/menus/:id', element: <MenuPage /> },
       { path: '/menus/:id/edit', element: <EditMenuPage /> },
+      { path: '/menus/:id/copy', element: <CopyMenuPage /> },
       { path: '/shopping', element: <ShoppingPage /> },
       { path: '/shopping/:id', element: <ShoppingListPage /> },
       { path: '/shopping/:id/at-home', element: <AtHomePage /> },

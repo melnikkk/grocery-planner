@@ -1,6 +1,11 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { dishChangeSchema, dishInputSchema, menuInputSchema } from '@grocery-planner/shared';
+import {
+  dishChangeSchema,
+  dishInputSchema,
+  menuCopySchema,
+  menuInputSchema,
+} from '@grocery-planner/shared';
 import { accessOf } from '../../auth/access';
 import type { ChangeDependencies } from '../../db/change-household';
 import type { Database } from '../../db/client';
@@ -10,6 +15,7 @@ import {
   addMenu,
   changeDish,
   changeMenuDates,
+  copyMenu,
   deleteMenu,
   findMenu,
   listMenus,
@@ -45,6 +51,14 @@ const changeMenuDatesHandler =
     const { id } = validate(menuParamsSchema, req.params);
     const input = validate(menuInputSchema, req.body);
     res.json(await changeMenuDates(dependencies, accessOf(res).householdId, id, input));
+  };
+
+const copyMenuHandler =
+  (dependencies: ChangeDependencies): RequestHandler =>
+  async (req, res) => {
+    const { id } = validate(menuParamsSchema, req.params);
+    const input = validate(menuCopySchema, req.body);
+    res.status(201).json(await copyMenu(dependencies, accessOf(res).householdId, id, input));
   };
 
 const deleteMenuHandler =
@@ -87,6 +101,7 @@ export const menuRoutes = (dependencies: ChangeDependencies): Router => {
   router.get('/menus/:id', findMenuHandler(dependencies.database));
   router.put('/menus/:id', changeMenuDatesHandler(dependencies));
   router.delete('/menus/:id', deleteMenuHandler(dependencies));
+  router.post('/menus/:id/copy', copyMenuHandler(dependencies));
   router.post('/menus/:id/dishes', addDishHandler(dependencies));
   router.patch('/menus/:id/dishes/:dishId', changeDishHandler(dependencies));
   router.delete('/menus/:id/dishes/:dishId', removeDishHandler(dependencies));

@@ -30,6 +30,7 @@ export { suggestedQuantity } from './domain/suggested-quantity';
 export { lineStatuses } from './domain/line-status';
 export { amountText, needText, partsText } from './domain/amount-text';
 export { listGroups, listPlacementOf } from './domain/list-placement';
+export { shiftedDay } from './domain/shifted-day';
 export { groupKeyOf, normalGroupOf, placedLine } from './domain/line-group';
 export {
   itemSaveSchema,
@@ -78,6 +79,7 @@ export { portionsSchema } from './schemas/portions';
 export {
   dishChangeSchema,
   dishInputSchema,
+  menuCopySchema,
   menuDishSchema,
   menuInputSchema,
   menuOverviewSchema,
@@ -86,6 +88,7 @@ export {
   type DishChange,
   type DishInput,
   type Menu,
+  type MenuCopy,
   type MenuDish,
   type MenuInput,
   type MenuOverview,
