@@ -29,15 +29,15 @@ A **household** is one or more people sharing recipes, menus and lists. Every me
 
 ## 4. Concepts
 
-| Concept          | Meaning                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Product          | Something you buy. Has a unit, a usual store, and a "buy fresh" flag.                                                                                              |
-| Recipe           | A dish: ingredients with quantities for a stated number of portions, plus an optional source link (web page or YouTube).                                           |
-| Menu             | Recipes chosen for a date range of any length, each with a number of portions to cook. A recipe may be assigned to a day or left unassigned.                       |
-| Extra            | Something added to a list by hand: snacks, coffee, household goods. It is a product or a one-off item that is only text. Can be saved as a regular item for reuse. |
-| Store            | A place the household shops, defined by the household.                                                                                                             |
-| Shopping list    | Combined items from the menu and extras, grouped by store.                                                                                                         |
-| Food restriction | An allergy or dislike linking a person to a product.                                                                                                               |
+| Concept          | Meaning                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product          | Something you buy. Has a unit, a usual store, and "buy fresh" and "buy often" marks.                                                                                              |
+| Recipe           | A dish: ingredients with quantities for a stated number of portions, plus an optional source link (web page or YouTube).                                                          |
+| Menu             | Recipes chosen for a date range of any length, each with a number of portions to cook. A recipe may be assigned to a day or left unassigned.                                      |
+| Extra            | Something added to a list by hand: snacks, coffee, household goods. It is a product or a one-off item that is only text. Products marked "buy often" can be added again together. |
+| Store            | A place the household shops, defined by the household.                                                                                                                            |
+| Shopping list    | Combined items from the menu and extras, grouped by store.                                                                                                                        |
+| Food restriction | An allergy or dislike linking a person to a product.                                                                                                                              |
 
 ## 5. Main use cases
 
@@ -57,7 +57,7 @@ A **household** is one or more people sharing recipes, menus and lists. Every me
 - Recipes with manual entry and source links
 - Menu with both planning styles: by day, or a simple pool of dishes
 - Copying a past menu
-- Extras and saved regular items
+- Extras, and products marked "buy often"
 - Allergy and dislike warnings
 - One list grouped by store, with a "buy fresh" group
 - Marking items as taken, synced between members
@@ -75,7 +75,7 @@ A **household** is one or more people sharing recipes, menus and lists. Every me
 **Build order**
 
 1. Starter products → recipe → menu → list grouped by store, with extras typed in by hand, tickable on two phones. Usable for a real trip.
-2. Saved regular items and copying a past menu.
+2. Products marked "buy often" and copying a past menu.
 3. Allergy and dislike warnings.
 
 ## 7. Rules
@@ -96,7 +96,7 @@ A **household** is one or more people sharing recipes, menus and lists. Every me
 | Risk                                                                    | Response                                                                                                                                         |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Entering recipes is tedious, so the app is never filled                 | Start with the 10 most-cooked dishes. Reconsider import if this proves to be the blocker.                                                        |
-| Many purchases are not from recipes                                     | Saved regular items are in the MVP. Check against real past lists.                                                                               |
+| Many purchases are not from recipes                                     | Products marked "buy often" are in the MVP. Check against real past lists.                                                                       |
 | Poor signal inside the supermarket                                      | Accepted for the MVP. A tick that fails to save must be shown as failed, never silently lost. Reconsider offline use after the first real trips. |
 | Work stops before the shopping list exists, as happened with `foodgine` | Follow the build order in section 6. Keep recipes to ingredients and a link, without cooking steps.                                              |
 | An existing app already does this well                                  | Try one before building (section 10).                                                                                                            |

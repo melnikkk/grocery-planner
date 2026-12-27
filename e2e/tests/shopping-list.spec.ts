@@ -33,6 +33,7 @@ test('a member sees the list fill while another adds a dish', async ({
     unit: 'g',
     storeId,
     buyFresh: false,
+    buyOften: false,
     pack: { amount: 1, unit: 'kg' },
     brandNote: 'Blue pack',
   });

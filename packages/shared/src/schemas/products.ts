@@ -9,6 +9,7 @@ export const productInputSchema = z
     unit: z.enum(units),
     storeId: z.uuid().nullable(),
     buyFresh: z.boolean(),
+    buyOften: z.boolean(),
     pack: quantitySchema.nullable(),
     brandNote: optionalTextSchema(200, 'This note is too long'),
   })
@@ -25,10 +26,13 @@ export const bulkProductChangeSchema = z
     productIds: z.array(z.uuid()).min(1),
     storeId: z.uuid().nullable().optional(),
     buyFresh: z.boolean().optional(),
+    buyOften: z.boolean().optional(),
   })
-  .refine(({ storeId, buyFresh }) => storeId !== undefined || buyFresh !== undefined, {
-    error: 'Choose what to change',
-  });
+  .refine(
+    ({ storeId, buyFresh, buyOften }) =>
+      [storeId, buyFresh, buyOften].some((value) => value !== undefined),
+    { error: 'Choose what to change' },
+  );
 
 export type BulkProductChange = z.infer<typeof bulkProductChangeSchema>;
 
@@ -38,6 +42,7 @@ export const productSchema = z.object({
   unit: z.enum(units),
   storeId: z.uuid().nullable(),
   buyFresh: z.boolean(),
+  buyOften: z.boolean(),
   pack: z.object({ amount: z.number().positive(), unit: z.enum(units) }).nullable(),
   brandNote: z.string().min(1).nullable(),
 });

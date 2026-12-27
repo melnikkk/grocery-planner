@@ -12,6 +12,7 @@ export const product = (
   unit: 'g',
   storeId: market.id,
   buyFresh: false,
+  buyOften: false,
   pack: null,
   brandNote: null,
   ...overrides,

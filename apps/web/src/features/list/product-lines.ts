@@ -17,6 +17,9 @@ export const linesOfProduct = (
     (line): line is ProductLine => line.kind === 'product' && line.productId === productId,
   );
 
+export const listedProductIds = (lines: ReadonlyArray<ListLine>): ReadonlySet<string> =>
+  new Set(lines.flatMap((line) => (line.kind === 'product' ? line.productId : [])));
+
 const statusSuffixes: Record<ProductLine['status'], string> = {
   open: '',
   taken: ', taken',

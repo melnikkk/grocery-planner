@@ -1,4 +1,4 @@
-import type { ListLine, OneOffInput } from '@grocery-planner/shared';
+import type { ItemSave, ListLine, OneOffInput } from '@grocery-planner/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { assertOwnStore } from '../../db/assert-own-store';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
@@ -47,6 +47,7 @@ export const saveItemAsProduct = (
   dependencies: ChangeDependencies,
   householdId: string,
   lineId: string,
+  { buyOften }: ItemSave,
 ): Promise<ListLine> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const item = await findOwnOneOff(transaction, householdId, lineId);
@@ -55,9 +56,13 @@ export const saveItemAsProduct = (
       unit: item.customUnit ?? 'pcs',
       storeId: item.storeId,
     });
+    // Saving without the mark does not take it from a product that has it.
+    if (buyOften) {
+      await transaction.update(products).set({ buyOften }).where(eq(products.id, product.id));
+    }
     const linkedId = await linkItemToProduct(transaction, item, product);
     afterCommit.publish({ topic: 'list', menuId: item.menuId });
-    if (isNew) {
+    if (isNew || buyOften) {
       publishProductChange(afterCommit);
     }
     return findLine(transaction, householdId, linkedId);

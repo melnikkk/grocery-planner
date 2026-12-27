@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "buy_often" boolean DEFAULT false NOT NULL;

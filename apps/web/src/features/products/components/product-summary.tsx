@@ -12,6 +12,7 @@ export const ProductSummary = ({ product, stores }: ProductSummaryProps) => {
   const lacksStore = product.storeId === null && !product.buyFresh;
   const otherDetails = [
     product.buyFresh && 'Buy fresh',
+    product.buyOften && 'Buy often',
     product.pack !== null && `Pack ${product.pack.amount} ${product.pack.unit}`,
     product.brandNote,
   ].filter(Boolean);

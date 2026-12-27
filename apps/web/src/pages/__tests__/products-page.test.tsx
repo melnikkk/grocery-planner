@@ -20,6 +20,7 @@ const flour: Product = {
   unit: 'g',
   storeId: aldi.id,
   buyFresh: false,
+  buyOften: false,
   pack: { amount: 1.5, unit: 'kg' },
   brandNote: 'Caputo, blue pack',
 };
@@ -29,6 +30,7 @@ const tomatoes: Product = {
   unit: 'g',
   storeId: null,
   buyFresh: true,
+  buyOften: false,
   pack: null,
   brandNote: null,
 };
@@ -124,6 +126,13 @@ describe('products', () => {
     await renderPage();
 
     expect(rows()).toEqual(['Tomatoes, g · No store']);
+  });
+
+  it('says which products are bought often', async () => {
+    products = [{ ...tomatoes, buyOften: true }];
+    await renderPage();
+
+    expect(rows()).toEqual(['Tomatoes, g · Buy fresh · Buy often']);
   });
 
   it('says what belongs there when there are none', async () => {
@@ -264,6 +273,7 @@ describe('adding a product', () => {
           unit: 'g',
           storeId: null,
           buyFresh: false,
+          buyOften: false,
           pack: null,
           brandNote: null,
         },
@@ -297,6 +307,7 @@ describe('adding a product', () => {
     fill(dialog, 'Usual unit', 'ml');
     fill(dialog, 'Usual store (optional)', aldi.id);
     fireEvent.click(dialog.getByLabelText(/^Buy fresh/));
+    fireEvent.click(dialog.getByLabelText(/^Buy often/));
     fill(dialog, 'Pack size (optional)', '1,5');
     fill(dialog, 'Pack unit', 'l');
     fill(dialog, 'Brand note (optional)', 'Green one');
@@ -308,6 +319,7 @@ describe('adding a product', () => {
       unit: 'ml',
       storeId: aldi.id,
       buyFresh: true,
+      buyOften: true,
       pack: { amount: 1.5, unit: 'l' },
       brandNote: 'Green one',
     });
@@ -521,6 +533,7 @@ describe('changing several products', () => {
   it.each([
     ['Usual store', '', { storeId: null }],
     ['Buy fresh', 'off', { buyFresh: false }],
+    ['Buy often', 'on', { buyOften: true }],
   ])('changes only %s when only that is chosen', async (label, value, change) => {
     answerWrite = () => new Response(null, { status: 204 });
     await startSelecting();
@@ -575,7 +588,7 @@ describe('changing several products', () => {
 
     save(dialog);
 
-    expect((await dialog.findByRole('alert')).textContent).toContain('Choose a store');
+    expect((await dialog.findByRole('alert')).textContent).toBe('Choose something to change.');
     expect(writes).toEqual([]);
   });
 

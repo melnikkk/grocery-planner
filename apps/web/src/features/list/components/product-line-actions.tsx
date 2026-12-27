@@ -16,6 +16,8 @@ interface ProductLineActionsProps {
   onChangeMenuAmount: () => void;
   onChangeExtraAmount: () => void;
   onRemoveExtra: () => void;
+  buyOften: boolean;
+  onToggleBuyOften: () => void;
   onMove: () => void;
   onClose: () => void;
 }
@@ -29,6 +31,8 @@ export const ProductLineActions = ({
   onChangeMenuAmount,
   onChangeExtraAmount,
   onRemoveExtra,
+  buyOften,
+  onToggleBuyOften,
   onMove,
   onClose,
 }: ProductLineActionsProps) => {
@@ -57,6 +61,11 @@ export const ProductLineActions = ({
             </Button>
           )}
         </>
+      )}
+      {extra.isPresent && (
+        <Button type="button" variant="outline" disabled={busy} onClick={onToggleBuyOften}>
+          {buyOften ? 'Remove “buy often” mark' : 'Mark as “buy often”'}
+        </Button>
       )}
       {!isTaken(line) && <MoveButton onClick={onMove} />}
       {open && removes === 'line' && (

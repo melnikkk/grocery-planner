@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import {
   bulkProductChangeSchema,
+  itemSaveSchema,
   oneOffInputSchema,
   productInputSchema,
 } from '@grocery-planner/shared';
@@ -55,7 +56,8 @@ const saveItemHandler =
   (dependencies: ChangeDependencies): RequestHandler =>
   async (req, res) => {
     const { id } = validate(idParamsSchema, req.params);
-    res.json(await saveItemAsProduct(dependencies, accessOf(res).householdId, id));
+    const save = validate(itemSaveSchema, req.body);
+    res.json(await saveItemAsProduct(dependencies, accessOf(res).householdId, id, save));
   };
 
 const addAndSaveHandler =

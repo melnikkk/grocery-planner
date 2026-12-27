@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { productInputSchema } from '../products';
+import { bulkProductChangeSchema, productInputSchema } from '../products';
 
 const flour = {
   name: 'Pizza flour',
   unit: 'g',
   storeId: null,
   buyFresh: false,
+  buyOften: false,
   pack: { amount: 1, unit: 'kg' },
   brandNote: null,
 };
@@ -40,5 +41,20 @@ describe('productInputSchema', () => {
 
   it('accepts a product in tsp with a pack in ml', () => {
     expect(problemsOf({ unit: 'tsp', pack: { amount: 50, unit: 'ml' } })).toEqual([]);
+  });
+});
+
+describe('bulkProductChangeSchema', () => {
+  const productIds = ['11111111-1111-4111-8111-111111111111'];
+
+  it.each([{ storeId: null }, { buyFresh: false }, { buyOften: false }])(
+    'accepts %o alone',
+    (change) => {
+      expect(bulkProductChangeSchema.safeParse({ productIds, ...change }).success).toBe(true);
+    },
+  );
+
+  it('refuses to change nothing', () => {
+    expect(bulkProductChangeSchema.safeParse({ productIds }).success).toBe(false);
   });
 });

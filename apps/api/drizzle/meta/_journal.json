@@ -85,6 +85,13 @@
       "when": 1798322235146,
       "tag": "0011_add-product-extras",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798376887870,
+      "tag": "0012_add-buy-often",
+      "breakpoints": true
     }
   ]
 }

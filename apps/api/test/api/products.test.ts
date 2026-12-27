@@ -68,6 +68,7 @@ describe('POST /api/products', () => {
       unit: 'g',
       storeId: null,
       buyFresh: false,
+      buyOften: false,
       pack: null,
       brandNote: null,
     });
@@ -78,6 +79,7 @@ describe('POST /api/products', () => {
     const fields = {
       storeId: store.id,
       buyFresh: true,
+      buyOften: true,
       pack: { amount: 1.005, unit: 'kg' },
       brandNote: 'Caputo, blue pack',
     };
@@ -129,6 +131,7 @@ describe('PUT /api/products/:id', () => {
     const product = await addedProduct(ana, {
       storeId: store.id,
       buyFresh: true,
+      buyOften: true,
       pack: { amount: 1, unit: 'kg' },
       brandNote: 'Caputo',
     });
@@ -155,7 +158,7 @@ describe('PUT /api/products/:id', () => {
 });
 
 describe('PATCH /api/products/bulk', () => {
-  it('sets the store, "buy fresh" or both, and leaves everything else alone', async () => {
+  it('sets the store, "buy fresh", "buy often" or several of them, and leaves everything else alone', async () => {
     const store = await addedStore(ana, 'Aldi');
     const eggs = await addedProduct(ana, { name: 'Eggs', brandNote: 'Free range' });
     const milk = await addedProduct(ana, { name: 'Milk', buyFresh: true });
@@ -172,6 +175,13 @@ describe('PATCH /api/products/bulk', () => {
 
     await changeSeveral(ana, { productIds, storeId: null, buyFresh: true });
     expect(await productsOf(ana)).toEqual([{ ...eggs, buyFresh: true }, milk, rice]);
+
+    await changeSeveral(ana, { productIds, buyOften: true });
+    expect(await productsOf(ana)).toEqual([
+      { ...eggs, buyFresh: true, buyOften: true },
+      { ...milk, buyOften: true },
+      rice,
+    ]);
   });
 
   it('changes nothing when one product is unknown or belongs to another household', async () => {

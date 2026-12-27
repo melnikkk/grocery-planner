@@ -8,6 +8,7 @@ export const productInput = (overrides: Record<string, unknown> = {}) => ({
   unit: 'g',
   storeId: null,
   buyFresh: false,
+  buyOften: false,
   pack: null,
   brandNote: null,
   ...overrides,

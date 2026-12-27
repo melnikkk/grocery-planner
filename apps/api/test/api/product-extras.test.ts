@@ -96,10 +96,11 @@ const change = (id: string, body: object, agent: Agent = ana) =>
 
 const tick = (id: string, status = 'taken') => change(id, { status }).expect(200);
 
-const save = (id: string, agent: Agent = ana) =>
-  agent.post(`/api/list-items/${id}/product`).set('Content-Type', 'application/json').send();
+const save = (id: string, agent: Agent = ana, buyOften = false) =>
+  agent.post(`/api/list-items/${id}/product`).send({ buyOften });
 
-const saved = async (id: string): Promise<ListLine> => parsed((await save(id).expect(200)).body);
+const saved = async (id: string, buyOften = false): Promise<ListLine> =>
+  parsed((await save(id, ana, buyOften).expect(200)).body);
 
 const linesNamed = async (name: string, menu = menuId) =>
   (await linesOf(ana, menu)).filter((line) => line.name === name);
@@ -474,6 +475,30 @@ describe('saving a one-off item to Products', () => {
       movedFrom: { kind: 'store', store: lidl },
     });
     expect(framesOf(frames, 'products')).toHaveLength(0);
+  });
+
+  it('marks a new product and an existing one as "buy often" when asked to', async () => {
+    const coffee = await addedProduct(ana, { name: 'Coffee', brandNote: 'Dark' });
+    const napkins = await addedOneOff('Napkins');
+    const item = await addedOneOff('coffee');
+    await saved(napkins.id, true);
+    const { frames } = await watchEvents(app, events, demoUser.email);
+
+    await saved(item.id, true);
+
+    const products = await productsOf(ana);
+    expect(products.find(({ name }) => name === 'Napkins')?.buyOften).toBe(true);
+    expect(products.find(({ name }) => name === 'Coffee')).toEqual({ ...coffee, buyOften: true });
+    expect(framesOf(frames, 'products')).toHaveLength(1);
+  });
+
+  it('keeps the mark of a product when an item is saved without it', async () => {
+    const coffee = await addedProduct(ana, { name: 'Coffee', buyOften: true });
+    const item = await addedOneOff('Coffee');
+
+    await saved(item.id);
+
+    expect(await productsOf(ana)).toContainEqual(coffee);
   });
 
   it('keeps a taken item taken, covering its own amount without packs', async () => {

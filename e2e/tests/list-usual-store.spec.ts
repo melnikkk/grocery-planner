@@ -34,6 +34,7 @@ test('a member makes a move the usual store of the product', async ({
     unit: 'pcs',
     storeId: null,
     buyFresh: false,
+    buyOften: false,
     pack: null,
     brandNote: null,
   });

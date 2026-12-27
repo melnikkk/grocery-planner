@@ -154,6 +154,7 @@ export const products = pgTable(
     unit: unit('unit').notNull(),
     storeId: uuid('store_id').references(() => stores.id, { onDelete: 'set null' }),
     buyFresh: boolean('buy_fresh').default(false).notNull(),
+    buyOften: boolean('buy_often').default(false).notNull(),
     packAmount: numeric('pack_amount', { precision: 12, scale: 3, mode: 'number' }),
     packUnit: unit('pack_unit'),
     brandNote: text('brand_note'),

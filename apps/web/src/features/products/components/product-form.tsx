@@ -8,6 +8,7 @@ import { Select } from '@/shared/ui/select';
 import { UnitOptions } from '@/shared/ui/unit-options';
 import { productFormSchema, type ProductFormValues } from '../product-form-values';
 import { showProductSaveFailure } from '../product-save-failure';
+import { ProductSwitch } from './product-switch';
 
 interface ProductFormProps {
   initialValues: ProductFormValues;
@@ -68,10 +69,10 @@ export const ProductForm = ({
           </Select>
         )}
       </Field>
-      <label className="flex min-h-11 items-center gap-3 font-medium">
-        <input type="checkbox" className="size-5 accent-foreground" {...register('buyFresh')} />
-        Buy fresh, on small trips nearby
-      </label>
+      <div>
+        <ProductSwitch {...register('buyFresh')}>Buy fresh, on small trips nearby</ProductSwitch>
+        <ProductSwitch {...register('buyOften')}>Buy often, to add again quickly</ProductSwitch>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Pack size (optional)" error={errors.pack?.amount?.message}>
           {(control) => (

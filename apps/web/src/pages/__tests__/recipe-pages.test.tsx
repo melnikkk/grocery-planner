@@ -20,6 +20,7 @@ const product = (id: string, name: string, unit: Product['unit']): Product => ({
   unit,
   storeId: null,
   buyFresh: false,
+  buyOften: false,
   pack: null,
   brandNote: null,
 });
@@ -381,6 +382,7 @@ describe('adding a recipe', () => {
           unit: 'pcs',
           storeId: null,
           buyFresh: false,
+          buyOften: false,
           pack: null,
           brandNote: null,
         },

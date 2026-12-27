@@ -7,8 +7,9 @@ import {
   type ListLine,
   type Need,
   type ProductExtraInput,
+  type ProductExtrasInput,
 } from '@grocery-planner/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, inArray } from 'drizzle-orm';
 import { assertOwnStore } from '../../db/assert-own-store';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Transaction } from '../../db/client';
@@ -18,25 +19,59 @@ import { DomainError } from '../../platform/domain-error';
 import { inSequence } from '../../platform/in-sequence';
 import { extraColumns, needColumns, partsOfRow, type LineRow } from './line-amounts';
 import { assertOpen, assertProductLine } from './line-guards';
-import { assertOwnMenu, findLine, ownLine, selectProductRows, updateLine } from './lines';
+import {
+  assertOwnMenu,
+  findLine,
+  ownLine,
+  selectListedProductIds,
+  selectProductRows,
+  updateLine,
+} from './lines';
 import { storeIdOf } from './moves';
 import { detailsOf, usualPlacementOf, type ListedProduct } from './product-details';
 import { saveRecalculatedLists } from './recalculation';
+
+const productNotFound = () =>
+  new DomainError('not-found', 'PRODUCT_NOT_FOUND', 'This product does not exist');
+
+const selectCurrentProducts = (
+  transaction: Transaction,
+  householdId: string,
+  productIds: ReadonlyArray<string>,
+): Promise<Array<ListedProduct>> =>
+  transaction
+    .select()
+    .from(products)
+    .where(and(inArray(products.id, [...productIds]), currentProductsOf(householdId)));
 
 const findCurrentProduct = async (
   transaction: Transaction,
   householdId: string,
   productId: string,
 ): Promise<ListedProduct> => {
-  const [product] = await transaction
-    .select()
-    .from(products)
-    .where(and(eq(products.id, productId), currentProductsOf(householdId)));
+  const [product] = await selectCurrentProducts(transaction, householdId, [productId]);
   if (product === undefined) {
-    throw new DomainError('not-found', 'PRODUCT_NOT_FOUND', 'This product does not exist');
+    throw productNotFound();
   }
   return product;
 };
+
+const extraLineOf = (
+  householdId: string,
+  menuId: string,
+  product: ListedProduct,
+  chosen: GroupTarget,
+  extra: Need,
+) => ({
+  householdId,
+  menuId,
+  productId: product.id,
+  ...detailsOf(product),
+  ...(usualPlacementOf(product) ?? { group: chosen.kind, storeId: storeIdOf(chosen) }),
+  ...needColumns(noAmounts),
+  isNeeded: false,
+  ...extraColumns(extra),
+});
 
 const insertExtraLine = async (
   transaction: Transaction,
@@ -48,16 +83,7 @@ const insertExtraLine = async (
 ): Promise<string> => {
   const [line] = await transaction
     .insert(listItems)
-    .values({
-      householdId,
-      menuId,
-      productId: product.id,
-      ...detailsOf(product),
-      ...(usualPlacementOf(product) ?? { group: chosen.kind, storeId: storeIdOf(chosen) }),
-      ...needColumns(noAmounts),
-      isNeeded: false,
-      ...extraColumns(extra),
-    })
+    .values(extraLineOf(householdId, menuId, product, chosen, extra))
     .returning({ id: listItems.id });
   if (line === undefined) {
     throw new Error('Product extra insert returned no row');
@@ -104,6 +130,32 @@ export const addProductExtra = (
     const lineId = await saveAddedExtra(transaction, householdId, menuId, product, input);
     afterCommit.publish({ topic: 'list', menuId });
     return findLine(transaction, householdId, lineId);
+  });
+
+// A product that already has a line is left as it is, so nothing is added twice by accident.
+export const addMissingProducts = (
+  dependencies: ChangeDependencies,
+  householdId: string,
+  menuId: string,
+  { productIds, group }: ProductExtrasInput,
+): Promise<void> =>
+  changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
+    await assertOwnMenu(transaction, householdId, menuId);
+    await assertOwnStore(transaction, householdId, storeIdOf(group));
+    const chosen = await selectCurrentProducts(transaction, householdId, productIds);
+    if (chosen.length !== new Set(productIds).size) {
+      throw productNotFound();
+    }
+    const listedIds = await selectListedProductIds(transaction, householdId, menuId);
+    const missing = chosen.filter(({ id }) => !listedIds.has(id));
+    if (missing.length > 0) {
+      await transaction
+        .insert(listItems)
+        .values(
+          missing.map((product) => extraLineOf(householdId, menuId, product, group, noAmounts)),
+        );
+    }
+    afterCommit.publish({ topic: 'list', menuId });
   });
 
 const assertHasOpenExtra = (row: LineRow): void => {

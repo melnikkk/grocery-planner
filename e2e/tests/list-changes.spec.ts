@@ -31,6 +31,7 @@ test('a member adds extras and adjusts the list', async ({ baseURL, page }, test
     unit: 'g',
     storeId,
     buyFresh: false,
+    buyOften: false,
     pack: { amount: 1, unit: 'kg' },
     brandNote: null,
   });
