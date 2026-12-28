@@ -1,8 +1,9 @@
 import type { Store } from '@grocery-planner/shared';
 import type { RefObject } from 'react';
 import { Dialog } from '@/shared/ui/dialog';
+import { NameForm } from '@/shared/ui/name-form';
 import { useAddStore } from '../queries';
-import { StoreForm } from './store-form';
+import { storeSaveFailures } from '../store-save-failures';
 
 interface AddStoreDialogProps {
   fallbackFocusRef: RefObject<HTMLElement | null>;
@@ -21,7 +22,12 @@ export const AddStoreDialog = ({ fallbackFocusRef, onAdded, onCancel }: AddStore
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onCancel}
     >
-      <StoreForm save={mutateAsync} onSaved={onAdded} onCancel={onCancel} />
+      <NameForm
+        failureMessages={storeSaveFailures}
+        save={mutateAsync}
+        onSaved={onAdded}
+        onCancel={onCancel}
+      />
     </Dialog>
   );
 };

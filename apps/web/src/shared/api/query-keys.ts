@@ -17,12 +17,17 @@ export const queryKeys = {
   topic: (topic: PlainTopic) => [topic] as const,
 };
 
-// What a change of the products touches: stores count them, and recipes show their names.
+// What a change of the products touches: stores count them, and recipes and restrictions show
+// their names.
 export const productChangeKeys = [
   queryKeys.topic('products'),
   queryKeys.topic('stores'),
   queryKeys.topic('recipes'),
+  queryKeys.topic('restrictions'),
 ];
+
+// The members are part of the session query, and are listed with their restrictions.
+export const memberChangeKeys = [sessionQueryKey, queryKeys.topic('restrictions')];
 
 export const invalidationKeys = (event: ChangedEvent): ReadonlyArray<ReadonlyArray<string>> => {
   switch (event.topic) {
@@ -30,7 +35,7 @@ export const invalidationKeys = (event: ChangedEvent): ReadonlyArray<ReadonlyArr
       // The list of menus shows how far each shopping is.
       return [queryKeys.list(event.menuId), queryKeys.menuList];
     case 'household':
-      return [sessionQueryKey];
+      return memberChangeKeys;
     default:
       return [queryKeys.topic(event.topic)];
   }

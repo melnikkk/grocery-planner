@@ -3,7 +3,7 @@ import { useSession } from '@/auth/session-context';
 import { useSignOutAction } from '@/auth/use-sign-out-action';
 import { MembersSection } from '@/features/members/components/members-section';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
-import { Button } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 
 export const HouseholdPage = () => {
   usePageTitle('Household');
@@ -22,6 +22,12 @@ export const HouseholdPage = () => {
         <h1 className="text-2xl font-semibold break-words">{me.household.name}</h1>
       </div>
       <MembersSection />
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Food</h2>
+        <Link to="/household/restrictions" className={buttonVariants({ variant: 'outline' })}>
+          Allergies and dislikes
+        </Link>
+      </section>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Account</h2>
         <div>

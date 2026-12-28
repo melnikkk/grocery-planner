@@ -1,12 +1,12 @@
 import type { Product } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
+import { ProductPicker } from '@/features/products/components/product-picker';
 import { QuickProductForm } from '@/features/products/components/quick-product-form';
 import { useAddProduct, useProducts } from '@/features/products/queries';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { focusOnMount } from '@/shared/ui/focus-on-mount';
 import { QueryContent } from '@/shared/ui/query-content';
-import { IngredientPicker } from './ingredient-picker';
 
 interface AddIngredientDialogProps {
   addedIds: ReadonlySet<string>;
@@ -46,7 +46,7 @@ export const AddIngredientDialog = ({
         <>
           <QueryContent query={products} name="products">
             {(loaded) => (
-              <IngredientPicker
+              <ProductPicker
                 products={loaded}
                 addedIds={addedIds}
                 search={search}

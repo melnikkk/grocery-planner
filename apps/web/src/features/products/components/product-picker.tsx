@@ -1,8 +1,8 @@
 import type { Product } from '@grocery-planner/shared';
-import { noProductsMessage } from '@/features/products/no-products-message';
 import { NameSearch } from '@/shared/ui/name-search';
+import { noProductsMessage } from '../no-products-message';
 
-interface IngredientPickerProps {
+interface ProductPickerProps {
   products: ReadonlyArray<Product>;
   addedIds: ReadonlySet<string>;
   search: string;
@@ -10,13 +10,13 @@ interface IngredientPickerProps {
   onPick: (product: Product) => void;
 }
 
-export const IngredientPicker = ({
+export const ProductPicker = ({
   products,
   addedIds,
   search,
   onSearchChange,
   onPick,
-}: IngredientPickerProps) => (
+}: ProductPickerProps) => (
   <NameSearch
     items={products}
     noun="product"

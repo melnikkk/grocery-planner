@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { nameSchema } from './name';
 
 export const storeInputSchema = z.object({
-  name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
+  name: nameSchema,
 });
 
 export type StoreInput = z.infer<typeof storeInputSchema>;

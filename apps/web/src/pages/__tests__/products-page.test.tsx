@@ -463,23 +463,27 @@ describe('deleting a product', () => {
     expect(writes.map(({ request }) => request)).toEqual([`DELETE /api/products/${flour.id}`]);
   });
 
-  it('names the recipes that use the product when it cannot be deleted', async () => {
-    answerWrite = () =>
-      json(409, {
-        error: {
-          code: 'PRODUCT_IN_USE',
-          message: 'Message',
-          details: { recipes: ['Bread', 'Pizza'] },
-        },
-      });
+  it.each([
+    [
+      { recipes: ['Bread', 'Pizza'], people: [] },
+      'Not deleted. These recipes use it: Bread, Pizza.',
+    ],
+    [
+      { recipes: [], people: ['Ana', 'Mia'] },
+      'Not deleted. These people are allergic to it or dislike it: Ana, Mia.',
+    ],
+    [
+      { recipes: ['Bread'], people: ['Mia'] },
+      'Not deleted. These recipes use it: Bread. These people are allergic to it or dislike it: Mia.',
+    ],
+  ])('says what keeps the product from being deleted: %j', async (details, message) => {
+    answerWrite = () => apiError(409, 'PRODUCT_IN_USE', details);
     await renderPage();
     const dialog = openDeletion('Pizza flour');
 
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
 
-    expect((await dialog.findByRole('alert')).textContent).toBe(
-      'Not deleted. These recipes use it: Bread, Pizza.',
-    );
+    expect((await dialog.findByRole('alert')).textContent).toBe(message);
     expect(rows()).toHaveLength(2);
   });
 

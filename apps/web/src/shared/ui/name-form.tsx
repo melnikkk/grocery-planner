@@ -1,26 +1,39 @@
-import { storeInputSchema, type Store, type StoreInput } from '@grocery-planner/shared';
+import { nameSchema } from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
-import { Button } from '@/shared/ui/button';
-import { Field } from '@/shared/ui/field';
-import { Input } from '@/shared/ui/input';
+import { Button } from './button';
+import { Field } from './field';
+import { Input } from './input';
 
-interface StoreFormProps {
+const namedSchema = z.object({ name: nameSchema });
+
+type Named = z.infer<typeof namedSchema>;
+
+interface NameFormProps<Saved> {
   initialName?: string;
-  save: (input: StoreInput) => Promise<Store>;
-  onSaved: (store: Store) => void;
+  failureMessages: Readonly<Record<string, string>>;
+  save: (input: Named) => Promise<Saved>;
+  onSaved: (saved: Saved) => void;
   onCancel: () => void;
 }
 
-export const StoreForm = ({ initialName = '', save, onSaved, onCancel }: StoreFormProps) => {
+// Adds or renames something that has only a name.
+export const NameForm = <Saved,>({
+  initialName = '',
+  failureMessages,
+  save,
+  onSaved,
+  onCancel,
+}: NameFormProps<Saved>) => {
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<StoreInput>({
-    resolver: zodResolver(storeInputSchema),
+  } = useForm<Named>({
+    resolver: zodResolver(namedSchema),
     defaultValues: { name: initialName },
   });
 
@@ -33,10 +46,7 @@ export const StoreForm = ({ initialName = '', save, onSaved, onCancel }: StoreFo
     try {
       onSaved(await save(input));
     } catch (error) {
-      const message = saveFailureMessage(error, {
-        STORE_NAME_TAKEN: 'Another store already has this name.',
-        NOT_FOUND: 'Not saved. This store was deleted.',
-      });
+      const message = saveFailureMessage(error, failureMessages);
       setError('name', { message }, { shouldFocus: true });
     }
   });

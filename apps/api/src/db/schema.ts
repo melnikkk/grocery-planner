@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { lineStatuses, listGroups, units } from '@grocery-planner/shared';
+import { lineStatuses, listGroups, restrictionTypes, units } from '@grocery-planner/shared';
 
 const id = () =>
   uuid('id')
@@ -343,6 +343,49 @@ export const listItems = pgTable(
   ],
 );
 
+// People who do not use the app. A member has an email and signs in instead.
+export const people = pgTable(
+  'people',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('people_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    index('people_household_id_idx').on(table.householdId),
+  ],
+);
+
+export const restrictionType = pgEnum('restriction_type', restrictionTypes);
+
+export const restrictions = pgTable(
+  'restrictions',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    memberId: uuid('member_id').references(() => members.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id').references(() => people.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    type: restrictionType('type').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check('restrictions_one_eater', sql`num_nonnulls(${table.memberId}, ${table.personId}) = 1`),
+    uniqueIndex('restrictions_member_product_unique').on(table.memberId, table.productId),
+    uniqueIndex('restrictions_person_product_unique').on(table.personId, table.productId),
+    index('restrictions_household_id_idx').on(table.householdId),
+    index('restrictions_product_id_idx').on(table.productId),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
@@ -370,6 +413,8 @@ export const schema = {
   menus,
   menuDishes,
   listItems,
+  people,
+  restrictions,
   usersRelations,
   sessionsRelations,
   accountsRelations,

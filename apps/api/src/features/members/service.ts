@@ -1,24 +1,13 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Member, MeResponse } from '@grocery-planner/shared';
 import type { AccessContext } from '../../auth/access';
 import { deleteUserSessions } from '../../auth/sessions';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { insertMember } from '../../db/insert-member';
-import { households, members, users } from '../../db/schema';
+import { households, members } from '../../db/schema';
+import { displayName, selectMembers } from '../../db/select-members';
 import { DomainError, notFound } from '../../platform/domain-error';
-
-const displayName = (name: string | null, email: string): string => name?.trim() || email;
-
-const toMember = ({
-  id,
-  email,
-  name,
-}: {
-  id: string;
-  email: string;
-  name: string | null;
-}): Member => ({ id, email, displayName: displayName(name, email) });
 
 export const loadMe = async (
   database: Database,
@@ -32,16 +21,10 @@ export const loadMe = async (
   if (household === undefined) {
     throw notFound();
   }
-  const rows = await database
-    .select({ id: members.id, email: members.email, name: users.name })
-    .from(members)
-    .leftJoin(users, eq(users.id, members.userId))
-    .where(eq(members.householdId, householdId))
-    .orderBy(asc(members.createdAt), asc(members.email));
   return {
     user: { id: user.id, email: user.email, displayName: displayName(user.name, user.email) },
     household,
-    members: rows.map(toMember),
+    members: await selectMembers(database, householdId),
   };
 };
 
@@ -53,7 +36,7 @@ export const addMember = (
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
     const { id } = await insertMember(transaction, householdId, email);
     afterCommit.publish({ topic: 'household' });
-    return toMember({ id, email, name: null });
+    return { id, email, displayName: displayName(null, email) };
   });
 
 const memberIdsOf = async (

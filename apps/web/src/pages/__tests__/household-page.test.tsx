@@ -110,6 +110,9 @@ describe('the household page', () => {
     expect(account?.textContent).toContain('Signed in as Ana Alderana@example.com');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to menus' }).getAttribute('href')).toBe('/menus');
+    expect(screen.getByRole('link', { name: 'Allergies and dislikes' }).getAttribute('href')).toBe(
+      '/household/restrictions',
+    );
     expect(document.title).toBe('Household | Grocery Planner');
   });
 });
@@ -295,7 +298,7 @@ describe('removing a person', () => {
 
     expect(within(dialog).getByRole('heading').textContent).toBe('Leave Alder household?');
     expect(dialog.textContent).toContain(
-      'You will be signed out and no longer see its menus, recipes or lists. Another member can add you again later.',
+      'You will be signed out and no longer see its menus, recipes or lists. Your allergies and dislikes will be removed. Another member can add you again later.',
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
     expect((await screen.findByRole('alert')).textContent).toBe(

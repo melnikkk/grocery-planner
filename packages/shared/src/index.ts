@@ -62,6 +62,7 @@ export {
   type BulkProductChange,
   type Product,
   type ProductInput,
+  type ProductInUseDetails,
 } from './schemas/products';
 export {
   productNotFoundDetailsSchema,
@@ -74,6 +75,7 @@ export {
   type RecipeOverview,
   type RecipeSummary,
 } from './schemas/recipes';
+export { nameSchema } from './schemas/name';
 export { quantitySchema } from './schemas/quantity';
 export { portionsSchema } from './schemas/portions';
 export {
@@ -94,3 +96,20 @@ export {
   type MenuOverview,
   type MenuSummary,
 } from './schemas/menus';
+export {
+  eaterSchema,
+  personInputSchema,
+  personSchema,
+  restrictionChangeSchema,
+  restrictionInputSchema,
+  restrictionSchema,
+  restrictionTypes,
+  type Eater,
+  type EaterRef,
+  type Person,
+  type PersonInput,
+  type Restriction,
+  type RestrictionChange,
+  type RestrictionInput,
+  type RestrictionType,
+} from './schemas/restrictions';

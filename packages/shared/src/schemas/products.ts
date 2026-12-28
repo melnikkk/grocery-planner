@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { areCompatibleUnits, units } from '../domain/units';
+import { nameSchema } from './name';
 import { optionalTextSchema } from './optional-text';
 import { quantitySchema } from './quantity';
 
 export const productInputSchema = z
   .object({
-    name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
+    name: nameSchema,
     unit: z.enum(units),
     storeId: z.uuid().nullable(),
     buyFresh: z.boolean(),
@@ -49,4 +50,10 @@ export const productSchema = z.object({
 
 export type Product = z.infer<typeof productSchema>;
 
-export const productInUseDetailsSchema = z.object({ recipes: z.array(z.string()).min(1) });
+// Names of what keeps a product from being deleted.
+export const productInUseDetailsSchema = z.object({
+  recipes: z.array(z.string()),
+  people: z.array(z.string()),
+});
+
+export type ProductInUseDetails = z.infer<typeof productInUseDetailsSchema>;

@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { DialogTrigger } from './dialog-trigger';
 
 interface AddRowProps {
-  label: string;
+  label: ReactNode;
   onOpen: () => void;
 }
 
@@ -12,6 +13,6 @@ export const AddRow = ({ label, onOpen }: AddRowProps) => (
     onClick={onOpen}
   >
     <span aria-hidden>+</span>
-    {label}
+    <span>{label}</span>
   </DialogTrigger>
 );

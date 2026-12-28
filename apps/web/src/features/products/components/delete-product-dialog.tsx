@@ -8,7 +8,14 @@ const failureMessageOf = (error: unknown): string => {
   if (error instanceof ApiClientError && error.code === 'PRODUCT_IN_USE') {
     const details = productInUseDetailsSchema.safeParse(error.details);
     if (details.success) {
-      return `Not deleted. These recipes use it: ${details.data.recipes.join(', ')}.`;
+      const { recipes, people } = details.data;
+      return [
+        'Not deleted.',
+        recipes.length > 0 && `These recipes use it: ${recipes.join(', ')}.`,
+        people.length > 0 && `These people are allergic to it or dislike it: ${people.join(', ')}.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
     }
   }
   return 'Not deleted. Check your connection and try again.';
