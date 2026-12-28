@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
@@ -85,7 +86,7 @@ export const RecipeForm = ({ initialValues, save, onSaved, onCancel }: RecipeFor
               />
             ))}
           </ul>
-          {ingredientsError !== undefined && <p role="alert">{ingredientsError}</p>}
+          {ingredientsError !== undefined && <ErrorMessage>{ingredientsError}</ErrorMessage>}
           <DialogTrigger
             ref={addButtonRef}
             variant="outline"
@@ -102,7 +103,7 @@ export const RecipeForm = ({ initialValues, save, onSaved, onCancel }: RecipeFor
         <Field label="Note (optional)" error={errors.note?.message}>
           {(field) => <Textarea {...field} {...register('note')} />}
         </Field>
-        {errors.root !== undefined && <p role="alert">{errors.root.message}</p>}
+        {errors.root !== undefined && <ErrorMessage>{errors.root.message}</ErrorMessage>}
         <div className="flex gap-3">
           <Button type="submit" disabled={isSubmitting}>
             Save

@@ -56,7 +56,7 @@ export const AddDishDialog = ({
                       <button
                         type="button"
                         disabled={isPending}
-                        className="flex min-h-11 w-full items-center px-1 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
+                        className="flex min-h-11 w-full items-center px-1 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50"
                         onClick={() => {
                           mutate(
                             { menuId, input: { recipeId: recipe.id, day } },

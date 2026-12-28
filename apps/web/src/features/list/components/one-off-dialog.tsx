@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { SheetActions } from '@/shared/ui/sheet-actions';
 import { toOneOffFormValues } from '../one-off-form-values';
 import { useDeleteOneOff, useSaveToProducts, useUpdateOneOff } from '../queries';
@@ -107,7 +108,7 @@ export const OneOffDialog = (props: OneOffDialogProps) => {
           )}
           <Button
             type="button"
-            variant="destructive"
+            variant="destructiveOutline"
             disabled={busy}
             onClick={() => {
               deletion.mutate(line.id, {
@@ -121,10 +122,12 @@ export const OneOffDialog = (props: OneOffDialogProps) => {
             Delete
           </Button>
           {productSave.isError && (
-            <p role="alert">{saveFailureMessage(productSave.error, saveFailureMessages)}</p>
+            <ErrorMessage>
+              {saveFailureMessage(productSave.error, saveFailureMessages)}
+            </ErrorMessage>
           )}
           {deletion.isError && (
-            <p role="alert">{saveFailureMessage(deletion.error, deleteFailureMessages)}</p>
+            <ErrorMessage>{saveFailureMessage(deletion.error, deleteFailureMessages)}</ErrorMessage>
           )}
         </SheetActions>
       )}

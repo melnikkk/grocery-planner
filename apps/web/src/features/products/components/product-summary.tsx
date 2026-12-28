@@ -27,7 +27,7 @@ export const ProductSummary = ({ product, stores }: ProductSummaryProps) => {
         {lacksStore && (
           <>
             {' · '}
-            <span className="font-medium text-amber-800">No store</span>
+            <span className="font-medium text-warning">No store</span>
           </>
         )}
         {otherDetails.map((detail) => ` · ${detail}`).join('')}

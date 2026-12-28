@@ -4,6 +4,7 @@ import { useId, useRef, type RefObject } from 'react';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { Button } from '@/shared/ui/button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { isAtHome, isTaken, type LineEdit } from '../line-changes';
 import { useChangeLine, useDismissMove } from '../queries';
 import { LineDetails } from './line-details';
@@ -86,9 +87,7 @@ export const LineRow = ({
       )}
       {isMoveRefused && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="min-w-0 break-words">
-            {line.name} was not moved, because the store was deleted
-          </p>
+          <ErrorMessage>{line.name} was not moved, because the store was deleted</ErrorMessage>
           <Button
             type="button"
             variant="outline"

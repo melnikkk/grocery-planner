@@ -9,7 +9,8 @@ export const FilterNote = ({ note }: { note: ListNote | null }) => (
       // Cancels the gap of the list, without hiding the live region.
       note === null && '-mt-3',
       note?.finished === false && 'text-muted-foreground',
-      note?.finished && 'rounded-md border bg-accent px-4 py-3 font-medium break-words',
+      note?.finished &&
+        'rounded-md border bg-accent px-4 py-3 font-medium break-words text-accent-foreground',
     )}
   >
     {note?.sentences.map((sentence) => (

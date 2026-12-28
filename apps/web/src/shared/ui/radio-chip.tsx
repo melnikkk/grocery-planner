@@ -15,7 +15,7 @@ export const RadioChip = ({ name, label, fullLabel, chosen, onChoose }: RadioChi
   <label
     className={cn(
       chipClassName(chosen),
-      'relative cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground',
+      'relative cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
     )}
   >
     <input

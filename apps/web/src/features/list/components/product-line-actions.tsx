@@ -1,6 +1,7 @@
 import type { ProductLine } from '@grocery-planner/shared';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { SheetActions } from '@/shared/ui/sheet-actions';
 import { isTaken } from '../line-changes';
 import type { PartsWording } from '../line-parts-wording';
@@ -69,11 +70,13 @@ export const ProductLineActions = ({
       )}
       {!isTaken(line) && <MoveButton onClick={onMove} />}
       {open && removes === 'line' && (
-        <Button type="button" variant="destructive" disabled={busy} onClick={onRemoveExtra}>
+        <Button type="button" variant="destructiveOutline" disabled={busy} onClick={onRemoveExtra}>
           Delete
         </Button>
       )}
-      {failure !== null && <p role="alert">{saveFailureMessage(failure, saveFailureMessages)}</p>}
+      {failure !== null && (
+        <ErrorMessage>{saveFailureMessage(failure, saveFailureMessages)}</ErrorMessage>
+      )}
     </SheetActions>
   );
 };

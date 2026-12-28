@@ -36,7 +36,7 @@ export const AtHomeRow = ({
         <LineDetails id={detailsId} line={line} />
         <Button
           type="button"
-          variant={atHome ? 'default' : 'outline'}
+          variant={atHome ? 'selected' : 'outline'}
           // Without a fade, so that the new state shows at once.
           className="w-24 transition-none"
           aria-label={atHome ? `At home: ${line.name}, undo` : `Have it: ${line.name}`}

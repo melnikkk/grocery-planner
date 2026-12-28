@@ -16,7 +16,7 @@ export const MenuRowContent = ({ menu }: { menu: MenuOverview }) => (
       {menu.current && (
         <>
           <SpokenPause />
-          <span className="ml-2 inline-block rounded-full border border-foreground px-2 text-xs">
+          <span className="ml-2 inline-block rounded-full bg-accent px-2 text-xs text-accent-foreground">
             Now
           </span>
         </>
@@ -27,8 +27,6 @@ export const MenuRowContent = ({ menu }: { menu: MenuOverview }) => (
       {menu.dishNames.length === 0 ? 'No dishes yet' : [...new Set(menu.dishNames)].join(', ')}
     </span>
     <SpokenPause />
-    <span className="block text-sm font-normal text-muted-foreground">
-      {progressText(menu.shopping)}
-    </span>
+    <span className="block text-sm font-normal text-primary">{progressText(menu.shopping)}</span>
   </>
 );

@@ -25,7 +25,7 @@ export const LineDetails = ({ id, line }: LineDetailsProps) => {
       )}
     >
       <span className="font-medium">{line.name}</span>
-      {amount !== null && <span>{amount}</span>}
+      {amount !== null && <span className="text-muted-foreground">{amount}</span>}
       {lineNotes(line).map((note) => (
         <span key={note} className="text-sm text-muted-foreground">
           {note}

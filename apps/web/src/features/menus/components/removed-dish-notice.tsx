@@ -2,6 +2,7 @@ import type { MenuDish } from '@grocery-planner/shared';
 import { useRef, type RefObject } from 'react';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { addDishFailureMessage } from '../add-dish-failure-message';
 import { useAddDish } from '../queries';
 
@@ -45,10 +46,10 @@ export const RemovedDishNotice = ({
   return (
     <div
       ref={noticeRef}
-      className="sticky bottom-(--floating-action-clearance) max-h-(--notice-max-height) space-y-2 overflow-y-auto rounded-lg border border-muted-foreground bg-background p-3 shadow-lg"
+      className="sticky bottom-(--floating-action-clearance) max-h-(--notice-max-height) space-y-2 overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg"
     >
       <p className="line-clamp-2 break-words">{dish.recipe.name} was removed</p>
-      {error !== null && <p role="alert">{addDishFailureMessage(error)}</p>}
+      {error !== null && <ErrorMessage>{addDishFailureMessage(error)}</ErrorMessage>}
       <div className="flex justify-end gap-3">
         <DialogTrigger
           variant="ghost"
@@ -61,7 +62,7 @@ export const RemovedDishNotice = ({
         >
           Dismiss
         </DialogTrigger>
-        <DialogTrigger aria-disabled={isPending} onClick={undo}>
+        <DialogTrigger variant="outline" aria-disabled={isPending} onClick={undo}>
           Undo
         </DialogTrigger>
       </div>

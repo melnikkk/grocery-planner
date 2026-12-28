@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 
 interface NotAMemberScreenProps {
   signOutFailed: boolean;
@@ -17,8 +18,10 @@ export const NotAMemberScreen = ({
       You are signed in, but this account has not been added to a household. Ask a member to add
       your email address.
     </p>
-    {signOutFailed && <p role="alert">Could not sign out. Try again.</p>}
+    {signOutFailed && <ErrorMessage>Could not sign out. Try again.</ErrorMessage>}
     <Button onClick={onCheckAgain}>Check again</Button>
-    <Button onClick={onSignOut}>Sign out</Button>
+    <Button variant="outline" onClick={onSignOut}>
+      Sign out
+    </Button>
   </main>
 );

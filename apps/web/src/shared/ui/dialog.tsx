@@ -62,7 +62,7 @@ export const Dialog = ({
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       className={cn(
-        'space-y-4 overscroll-contain border bg-background p-6 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/50',
+        'space-y-4 overscroll-contain border bg-popover p-6 text-popover-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-overlay',
         placements[placement],
       )}
       onCancel={(event) => {

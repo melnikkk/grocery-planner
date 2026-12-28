@@ -1,6 +1,7 @@
 import { type ListGroup, type ListLine, type Product, type Store } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { Input } from '@/shared/ui/input';
 import { choosableGroups, offeredKey, targetOfKey } from '../group-targets';
 import { linesOfProduct, listedProductIds } from '../product-lines';
@@ -115,9 +116,9 @@ export const AddField = ({ menuId, lines, stores, products, viewed, announce }: 
           </div>
         )}
         {error !== undefined && (
-          <p id={errorId} role="alert" className="text-sm break-words">
+          <ErrorMessage id={errorId} className="text-sm">
             {error}
-          </p>
+          </ErrorMessage>
         )}
         <Input
           ref={inputRef}

@@ -9,6 +9,7 @@ import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { ActionsButton } from '@/shared/ui/actions-button';
 import { DialogTrigger } from '@/shared/ui/dialog-trigger';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { FloatingAction } from '@/shared/ui/floating-action';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
@@ -56,7 +57,7 @@ export const RecipePage = () => {
         )}
       </PageHeader>
       {missing ? (
-        <p role="alert">This recipe does not exist.</p>
+        <ErrorMessage>This recipe does not exist.</ErrorMessage>
       ) : (
         <QueryContent query={recipe} name="recipe">
           {(loaded) => (

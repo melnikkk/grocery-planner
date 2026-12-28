@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Select } from '@/shared/ui/select';
@@ -82,7 +83,7 @@ export const OneOffForm = ({ initialValues, stores, save, onSaved, onCancel }: O
           </Select>
         )}
       </Field>
-      {errors.root !== undefined && <p role="alert">{errors.root.message}</p>}
+      {errors.root !== undefined && <ErrorMessage>{errors.root.message}</ErrorMessage>}
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Cancel
