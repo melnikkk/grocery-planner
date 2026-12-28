@@ -14,6 +14,7 @@ import { changeHousehold, type ChangeDependencies } from '../../db/change-househ
 import type { Database, Transaction } from '../../db/client';
 import { menuCurrent, menuEnded } from '../../db/menu-dates';
 import { currentRecipesOf } from '../../db/not-deleted';
+import { recipeProductIds } from '../../db/recipe-product-ids';
 import { menuDishes, menus, recipes } from '../../db/schema';
 import { DomainError, notFound } from '../../platform/domain-error';
 import { recalculateLists } from '../list/recalculation';
@@ -67,6 +68,7 @@ const selectDishes = (
         id: recipes.id,
         name: recipes.name,
         deleted: sql<boolean>`${recipes.deletedAt} is not null`,
+        productIds: recipeProductIds,
       },
       portions: menuDishes.portions,
       day: menuDishes.day,

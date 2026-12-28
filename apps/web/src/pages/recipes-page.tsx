@@ -1,4 +1,4 @@
-import type { RecipeSummary } from '@grocery-planner/shared';
+import type { RecipeOverview } from '@grocery-planner/shared';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -16,7 +16,7 @@ export const RecipesPage = () => {
   usePageTitle('Recipes');
   const recipes = useRecipes();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [adding, setAdding] = useState<RecipeSummary | undefined>();
+  const [adding, setAdding] = useState<RecipeOverview | undefined>();
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-6">

@@ -192,13 +192,13 @@ describe('GET /api/recipes', () => {
     expect(list[0]?.portions).toBe(8);
   });
 
-  it('counts the ingredients of each recipe, also those whose product was deleted', async () => {
+  it('names the products of each recipe in order, also the deleted ones', async () => {
     await addedRecipe(ana, { name: 'Bread' });
     await addedRecipe(ana, {
       name: 'Pizza',
       ingredients: [
-        { productId: flour.id, quantity: null },
         { productId: salt.id, quantity: null },
+        { productId: flour.id, quantity: null },
       ],
     });
     // The API refuses to delete a product in use, so the row is marked here.
@@ -206,13 +206,13 @@ describe('GET /api/recipes', () => {
 
     const list = await recipesOf(ana);
 
-    expect(list.map((recipe) => [recipe.name, recipe.ingredientCount])).toEqual([
-      ['Bread', 1],
-      ['Pizza', 2],
+    expect(list.map((recipe) => [recipe.name, recipe.productIds])).toEqual([
+      ['Bread', [flour.id]],
+      ['Pizza', [salt.id, flour.id]],
     ]);
   });
 
-  it('counts only the recipes of the household that asks', async () => {
+  it('lists only the recipes of the household that asks', async () => {
     await addedRecipe(ana);
     const cleo = await signInAs(app, cleoEmail);
     const rice = await addedProduct(cleo, { name: 'Rice' });
@@ -223,7 +223,9 @@ describe('GET /api/recipes', () => {
 
     const list = await recipesOf(cleo);
 
-    expect(list.map((recipe) => [recipe.name, recipe.ingredientCount])).toEqual([['Risotto', 1]]);
+    expect(list.map((recipe) => [recipe.name, recipe.productIds])).toEqual([
+      ['Risotto', [rice.id]],
+    ]);
   });
 });
 

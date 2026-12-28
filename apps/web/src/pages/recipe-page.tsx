@@ -70,7 +70,10 @@ export const RecipePage = () => {
               </FloatingAction>
               {adding && (
                 <AddToMenuDialog
-                  recipe={loaded}
+                  recipe={{
+                    ...loaded,
+                    productIds: loaded.ingredients.map(({ product }) => product.id),
+                  }}
                   fallbackFocusRef={headingRef}
                   onClose={() => {
                     setAdding(false);

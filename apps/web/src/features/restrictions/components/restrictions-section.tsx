@@ -39,6 +39,10 @@ export const RestrictionsSection = () => {
           Allergies and dislikes
         </h1>
         <p className="text-muted-foreground">What each person cannot or does not want to eat.</p>
+        <p className="text-sm text-muted-foreground">
+          Recipes, menus and shopping lists warn about these products. One-off items on a list are
+          only text, so they are not checked.
+        </p>
       </div>
       <QueryContent query={eaters} name="people">
         {(loaded) =>

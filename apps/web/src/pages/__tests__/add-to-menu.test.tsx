@@ -3,22 +3,25 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MenuOverview, Recipe } from '@grocery-planner/shared';
+import type { Eater, MenuOverview, Recipe } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
 import { emptyOverview } from '@/test-support/menu-server';
+import { product } from '@/test-support/products';
+import { eater, restrictionTo } from '@/test-support/restrictions';
 import { session } from '@/test-support/session';
 import { RecipePage } from '../recipe-page';
 
+const peanuts = product(1, 'Peanuts');
 const pizza: Recipe = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Pizza',
   portions: 4,
   sourceUrl: null,
   note: null,
-  ingredients: [],
+  ingredients: [{ product: peanuts, quantity: null }],
 };
 
 const menu = (id: string, startDate: string, endDate: string, ended: boolean): MenuOverview => ({
@@ -35,18 +38,20 @@ const spring = menu('33333333-3333-4333-8333-333333333333', '2030-04-01', '2030-
 const past = menu('44444444-4444-4444-8444-444444444444', '2020-01-01', '2020-01-07', true);
 const addedDish = {
   id: '55555555-5555-4555-8555-555555555555',
-  recipe: { id: pizza.id, name: pizza.name, deleted: false },
+  recipe: { id: pizza.id, name: pizza.name, deleted: false, productIds: [peanuts.id] },
   portions: 4,
   day: null,
 };
 
 let menus: Array<MenuOverview> = [];
+let eaters: Array<Eater> = [];
 let writes: Array<{ request: string; body: unknown }> = [];
 let answerWrite: () => Response;
 let client: ReturnType<typeof createQueryClient>;
 
 beforeEach(() => {
   menus = [summer, past, spring];
+  eaters = [];
   writes = [];
   answerWrite = () => apiError(500, 'INTERNAL_ERROR');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
@@ -56,6 +61,9 @@ beforeEach(() => {
         body: init.body ? JSON.parse(await new Response(init.body).text()) : undefined,
       });
       return answerWrite();
+    }
+    if (path === '/api/people') {
+      return json(200, eaters);
     }
     return json(200, path === '/api/menus' ? menus : pizza);
   });
@@ -111,6 +119,17 @@ const refresh = (): Promise<void> =>
   });
 
 describe('adding a recipe to a menu', () => {
+  it('warns about an allergy to one of its products first', async () => {
+    eaters = [eater(1, 'Ana', [restrictionTo(peanuts, 'allergy')])];
+
+    const sheet = await openSheet();
+
+    expect(sheet.getByText('Ana: allergy to Peanuts')).toBeTruthy();
+    expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Add to menu' }).disabled).toBe(
+      false,
+    );
+  });
+
   it('offers the menus that have not ended, in the order of the list', async () => {
     const sheet = await openSheet();
 

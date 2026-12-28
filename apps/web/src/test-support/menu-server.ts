@@ -7,24 +7,28 @@ export const pizza: RecipeOverview = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Pizza',
   portions: 4,
-  ingredientCount: 3,
+  productIds: [
+    '66666666-6666-4666-8666-666666666661',
+    '66666666-6666-4666-8666-666666666662',
+    '66666666-6666-4666-8666-666666666663',
+  ],
 };
 export const soup: RecipeOverview = {
   id: '22222222-2222-4222-8222-222222222222',
   name: 'Soup',
   portions: 2,
-  ingredientCount: 1,
+  productIds: ['66666666-6666-4666-8666-666666666664'],
 };
 
 export const pizzaDish: MenuDish = {
   id: '33333333-3333-4333-8333-333333333333',
-  recipe: { id: pizza.id, name: pizza.name, deleted: false },
+  recipe: { id: pizza.id, name: pizza.name, deleted: false, productIds: pizza.productIds },
   portions: 4,
   day: null,
 };
 export const soupDish: MenuDish = {
   id: '44444444-4444-4444-8444-444444444444',
-  recipe: { id: soup.id, name: soup.name, deleted: false },
+  recipe: { id: soup.id, name: soup.name, deleted: false, productIds: soup.productIds },
   portions: 1,
   day: null,
 };
@@ -46,6 +50,7 @@ interface MenuServer {
   // By menu; a menu without an entry has no lines.
   shopping: Map<string, MenuOverview['shopping']>;
   recipes: Array<RecipeOverview>;
+  answerPeople: () => Response;
   writes: Array<Write>;
   answerList: () => Response | Promise<Response>;
   answerWrite: () => Response | Promise<Response>;
@@ -55,6 +60,7 @@ export const menuServer: MenuServer = {
   menus: [],
   shopping: new Map(),
   recipes: [],
+  answerPeople: () => json(200, []),
   writes: [],
   answerList: () => json(200, []),
   answerWrite: () => apiError(500, 'INTERNAL_ERROR'),
@@ -65,6 +71,7 @@ export const serveMenus = (): void => {
   menuServer.menus = [];
   menuServer.shopping = new Map();
   menuServer.recipes = [pizza, soup];
+  menuServer.answerPeople = () => json(200, []);
   menuServer.writes = [];
   menuServer.answerList = () => json(200, []);
   menuServer.answerWrite = () => apiError(500, 'INTERNAL_ERROR');
@@ -78,6 +85,9 @@ export const serveMenus = (): void => {
     }
     if (path === '/api/recipes') {
       return json(200, menuServer.recipes);
+    }
+    if (path === '/api/people') {
+      return menuServer.answerPeople();
     }
     if (path === '/api/menus') {
       return json(

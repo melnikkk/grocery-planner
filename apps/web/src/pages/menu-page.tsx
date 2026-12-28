@@ -7,6 +7,7 @@ import { MenuDishes } from '@/features/menus/components/menu-dishes';
 import { useDeleteMenu, useMenu } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
 import { useRecipes } from '@/features/recipes/queries';
+import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { ActionsButton } from '@/shared/ui/actions-button';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -51,6 +52,7 @@ export const MenuPage = () => {
       ) : (
         <>
           <ShoppingListLink menuId={id} />
+          <FoodWarningsNotice />
           <QueryContent query={menu} name="menu">
             {(loaded) => <MenuDishes key={loaded.id} menu={loaded} recipes={recipes} />}
           </QueryContent>

@@ -280,7 +280,7 @@ describe('POST /api/menus/:id/dishes', () => {
     const dish = menuDishSchema.parse(response.body);
     expect(dish).toEqual({
       id: dish.id,
-      recipe: { id: pizza.id, name: 'Pizza', deleted: false },
+      recipe: { id: pizza.id, name: 'Pizza', deleted: false, productIds: [flour.id] },
       portions: 4,
       day: null,
     });
@@ -299,7 +299,7 @@ describe('POST /api/menus/:id/dishes', () => {
     const dish = menuDishSchema.parse(response.body);
     expect(dish).toEqual({
       id: dish.id,
-      recipe: { id: pizza.id, name: 'Pizza', deleted: false },
+      recipe: { id: pizza.id, name: 'Pizza', deleted: false, productIds: [flour.id] },
       ...fields,
     });
     expect((await menuOf(ana, menu.id)).dishes).toEqual([dish]);
@@ -386,7 +386,7 @@ describe('a deleted recipe', () => {
   });
 });
 
-describe('a renamed recipe', () => {
+describe('a changed recipe', () => {
   it('shows its new name in the menu', async () => {
     const menu = await addedMenu(ana);
     await addedDish(ana, menu.id, pizza.id);
@@ -394,6 +394,16 @@ describe('a renamed recipe', () => {
     await ana.put(`/api/recipes/${pizza.id}`).send(recipeInput(flour, { name: 'Calzone' }));
 
     expect((await menuOf(ana, menu.id)).dishes[0]?.recipe.name).toBe('Calzone');
+  });
+
+  it('shows its new products in the menu, which warnings need', async () => {
+    const salt = await addedProduct(ana, { name: 'Salt' });
+    const menu = await addedMenu(ana);
+    await addedDish(ana, menu.id, pizza.id);
+
+    await ana.put(`/api/recipes/${pizza.id}`).send(recipeInput(salt));
+
+    expect((await menuOf(ana, menu.id)).dishes[0]?.recipe.productIds).toEqual([salt.id]);
   });
 });
 

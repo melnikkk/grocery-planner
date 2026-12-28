@@ -1,4 +1,4 @@
-import type { Menu, MenuDish, RecipeSummary } from '@grocery-planner/shared';
+import type { Menu, MenuDish, RecipeOverview } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { RemovedDishNotice } from './removed-dish-notice';
 
 interface MenuDishesProps {
   menu: Menu;
-  recipes: UseQueryResult<ReadonlyArray<RecipeSummary>>;
+  recipes: UseQueryResult<ReadonlyArray<RecipeOverview>>;
 }
 
 export const MenuDishes = ({ menu, recipes }: MenuDishesProps) => {
