@@ -10,6 +10,11 @@ import { LookSection } from '../components/look-section';
 const root = document.documentElement;
 const themeScript = readFileSync(join(import.meta.dirname, '../../../../public/theme.js'), 'utf8');
 
+const browserBar = document.createElement('meta');
+browserBar.name = 'theme-color';
+const firstBackground = document.createElement('meta');
+firstBackground.name = 'color-scheme';
+
 const openPage = () => {
   runInThisContext(themeScript);
   return render(
@@ -27,8 +32,12 @@ const pass = (milliseconds: number): void => {
   });
 };
 
-const expectShown = (theme: 'Light' | 'Dark'): void => {
+const expectApplied = (theme: 'Light' | 'Dark'): void => {
   expect(root.classList.contains('dark')).toBe(theme === 'Dark');
+  expect(browserBar.content).toBe(theme === 'Dark' ? '#101713' : '#FAFCFA');
+};
+const expectShown = (theme: 'Light' | 'Dark'): void => {
+  expectApplied(theme);
   expect(screen.getByText(/^(Light|Dark)$/).textContent).toBe(theme);
 };
 const expectDoorClosed = (closed: boolean): void => {
@@ -45,6 +54,9 @@ const expectSettled = (theme: 'Light' | 'Dark'): void => {
 beforeEach(() => {
   vi.useFakeTimers();
   root.className = '';
+  browserBar.content = '#FAFCFA';
+  firstBackground.content = 'light dark';
+  document.head.append(browserBar, firstBackground);
 });
 
 afterEach(() => {
@@ -69,7 +81,8 @@ describe('the theme when the page opens', () => {
       }
 
       runInThisContext(themeScript);
-      expect(root.classList.contains('dark')).toBe(theme === 'Dark');
+      expectApplied(theme);
+      expect(firstBackground.content).toBe(theme.toLowerCase());
 
       openPage();
       expectSettled(theme);

@@ -50,7 +50,7 @@ const surfaces = ['background', 'card', 'popover'];
 const onEverySurface = (name: string): Array<[string, string]> =>
   surfaces.map((surface) => [name, surface]);
 
-describe.each([':root'])('the colors of %s', (selector) => {
+describe.each([':root', '.dark'])('the colors of %s', (selector) => {
   const colors = colorsOf(selector);
 
   it.each([
@@ -77,12 +77,15 @@ describe.each([':root'])('the colors of %s', (selector) => {
   );
 });
 
-it('gives no component a fixed color, except the drawing of the fridge', () => {
+it('gives no component a fixed color, except the fridge and the browser bar', () => {
   const fixedColor =
     /#[\da-f]{3,8}\b|\b(?:oklch|rgba?|hsla?)\(|-(?:black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)\b/i;
   const offenders = globSync('**/*.{ts,tsx}', { cwd: src })
     .filter((file) => !file.includes('__tests__'))
     .filter((file) => fixedColor.test(readFileSync(join(src, file), 'utf8')));
 
-  expect(offenders).toEqual(['features/theme/components/fridge-drawing.tsx']);
+  expect(offenders.toSorted()).toEqual([
+    'app/apply-theme.ts',
+    'features/theme/components/fridge-drawing.tsx',
+  ]);
 });

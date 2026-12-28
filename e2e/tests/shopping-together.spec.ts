@@ -41,6 +41,8 @@ const openAsBen = async (browser: Browser, menuId: string) => {
   const context = await browser.newContext({
     storageState: storageStatePath(ben),
     viewport,
+    // One phone in each theme.
+    colorScheme: 'dark',
   });
   const page = await context.newPage();
   await openShoppingList(page, menuId);
