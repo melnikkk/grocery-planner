@@ -26,7 +26,7 @@ beforeEach(() => {
   menus = [menu];
   lines = example;
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path === '/api/recipes' || path === '/api/stores') {
+    if (['/api/recipes', '/api/stores', '/api/people'].includes(path)) {
       return json(200, []);
     }
     if (path === '/api/menus') {

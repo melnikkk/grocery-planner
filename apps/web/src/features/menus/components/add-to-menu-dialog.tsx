@@ -1,6 +1,8 @@
-import type { MenuSummary, RecipeSummary } from '@grocery-planner/shared';
+import type { MenuSummary, RecipeOverview } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
+import { FoodWarnings } from '@/features/restrictions/components/food-warnings';
+import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { focusOnMount } from '@/shared/ui/focus-on-mount';
@@ -13,7 +15,7 @@ import { useAddDish, useMenus } from '../queries';
 import { AddToMenuForm } from './add-to-menu-form';
 
 interface AddToMenuDialogProps {
-  recipe: Pick<RecipeSummary, 'id' | 'name' | 'portions'>;
+  recipe: RecipeOverview;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
@@ -37,6 +39,10 @@ export const AddToMenuDialog = ({ recipe, fallbackFocusRef, onClose }: AddToMenu
       </output>
       {added === undefined ? (
         <SheetActions busy={isPending} onCancel={onClose}>
+          <FoodWarningsNotice />
+          <p className="empty:hidden">
+            <FoodWarnings productIds={recipe.productIds} />
+          </p>
           <QueryContent query={menus} name="menus">
             {(loaded) => (
               <AddToMenuForm

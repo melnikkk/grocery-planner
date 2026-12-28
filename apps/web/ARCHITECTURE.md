@@ -41,10 +41,10 @@ app → pages → features → auth → shared
 First try to combine them in a page, passing data or components as props. If that does not work, for example when a recipe form needs a product picker, allow that one direction in `.oxlintrc.json`:
 
 ```json
-"web-architecture/import-boundaries": ["error", { "featureImports": { "recipes": ["products"], "restrictions": ["products"] } }]
+"web-architecture/import-boundaries": ["error", { "featureImports": { "list": ["restrictions"], "menus": ["restrictions"], "recipes": ["products"], "restrictions": ["products"] } }]
 ```
 
-`recipes` may import `products`, because the recipe form searches and creates products. `restrictions` may too, because an allergy or dislike is added by picking a product.
+`recipes` may import `products`, because the recipe form searches and creates products. `restrictions` may too, because an allergy or dislike is added by picking a product. `list` and `menus` may import `restrictions`, because their rows and dialogs show food warnings.
 
 Explain why in the pull request. Never allow both directions: if two features need each other, they are one feature or share something that belongs in `shared/`.
 

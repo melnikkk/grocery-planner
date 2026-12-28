@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ListLine } from '@grocery-planner/shared';
 import { apiError, json } from '@/test-support/api-responses';
 import { settle } from '@/test-support/list-server';
-import { announceListChange, click, openMenu, refresh, renderAt } from '@/test-support/menu-pages';
+import { receive, click, openMenu, refresh, renderAt } from '@/test-support/menu-pages';
 import {
   christmas,
   menuServer,
@@ -94,7 +94,7 @@ describe('the menu list', () => {
     await renderAt('/menus');
     menuServer.shopping.set(christmas.id, { taken: 1, open: 0 });
 
-    await announceListChange(christmas.id);
+    await receive({ topic: 'list', menuId: christmas.id });
 
     expect(rows()).toEqual([`${range}, No dishes yet, Shopping done`]);
   });

@@ -14,7 +14,7 @@ const pizza: RecipeOverview = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Pizza',
   portions: 4,
-  ingredientCount: 2,
+  productIds: ['66666666-6666-4666-8666-666666666661', '66666666-6666-4666-8666-666666666662'],
 };
 
 let recipes: Array<RecipeOverview> = [];
@@ -65,7 +65,7 @@ describe('a recipe row', () => {
     [1, 1, 'Pizza, 1 portion · 1 ingredient'],
     [4, 2, 'Pizza, 4 portions · 2 ingredients'],
   ])('shows %i and %i under the name', async (portions, ingredientCount, text) => {
-    recipes = [{ ...pizza, portions, ingredientCount }];
+    recipes = [{ ...pizza, portions, productIds: pizza.productIds.slice(0, ingredientCount) }];
     renderPage();
 
     expect((await screen.findByRole('link', { name: /^Pizza/ })).textContent).toBe(text);

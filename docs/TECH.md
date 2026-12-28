@@ -400,7 +400,7 @@ Recipe names may repeat, as no story forbids it.
 | `product_id`               | → products; unique per member and per person |
 | `type`                     | `allergy` or `dislike`                       |
 
-Warnings are calculated when read and never stored, so they are always current.
+Warnings are calculated in the browser when shown and never stored, so they are always current.
 
 ### Creating a household
 
@@ -442,6 +442,8 @@ Warnings are calculated when read and never stored, so they are always current.
 - On Menus and Recipes, tapping a row opens it, and its dots button shows its actions in a bottom sheet, the most useful first and Delete last.
 - The stores and the household's members show only their list with a quiet “+ Add” row under it. The row, and a tap on a store, open a bottom sheet with one focused field; a store is deleted from the end of its sheet. A tap on a member opens a sheet to remove them or to leave, which asks first.
 - Allergies and dislikes have their own page, opened from the household's page, with a section for each member and each person who does not use the app. Adding one is choosing the product and then “Allergy” or “Dislike”; a tap on one opens a sheet to change its type or remove it.
+- Warnings are matched in the browser by product: a dish and a recipe come with the IDs of their products, and one request brings everyone’s allergies and dislikes. So a changed restriction updates all of them at once. If that request fails, the page says so, because a missing warning would look like safe food.
+- An allergy is a filled red label with a warning sign and bold text; a dislike is plain grey text with a thumbs-down.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.
 - A row on Products shows the unit, the usual store, "Buy fresh", the pack and the brand note. Without a store, and unless it is bought fresh, the store's place says "No store" in a colour of its own.
 - The search on Products stays at the top while the list scrolls, with the bar of a selection under it. Typing in it while the list is scrolled goes back to the first results.

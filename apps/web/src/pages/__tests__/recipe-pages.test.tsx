@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Product, Recipe } from '@grocery-planner/shared';
+import type { Eater, Product, Recipe } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { queryKeys } from '@/shared/api/query-keys';
@@ -43,6 +43,7 @@ const pizza: Recipe = {
 
 let recipes: Array<Recipe> = [];
 let products: Array<Product> = [];
+let eaters: Array<Eater> = [];
 let writes: Array<{ request: string; body: unknown }> = [];
 let answerWrite: (path: string) => Response | Promise<Response>;
 let client: ReturnType<typeof createQueryClient>;
@@ -52,6 +53,7 @@ let heldReads: PromiseWithResolvers<void> | undefined;
 beforeEach(() => {
   recipes = [];
   products = [flour, salt];
+  eaters = [];
   writes = [];
   reads = [];
   heldReads = undefined;
@@ -69,10 +71,16 @@ beforeEach(() => {
     if (path === '/api/products') {
       return json(200, products);
     }
+    if (path === '/api/people') {
+      return json(200, eaters);
+    }
     if (path === '/api/recipes') {
       return json(
         200,
-        recipes.map((recipe) => ({ ...recipe, ingredientCount: recipe.ingredients.length })),
+        recipes.map((recipe) => ({
+          ...recipe,
+          productIds: recipe.ingredients.map(({ product: { id } }) => id),
+        })),
       );
     }
     const found = recipes.find((recipe) => path === `/api/recipes/${recipe.id}`);

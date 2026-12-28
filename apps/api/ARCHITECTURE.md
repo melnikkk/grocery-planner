@@ -109,6 +109,7 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - `features/restrictions` owns the people who do not use the app and the restrictions of everyone. `GET /people` lists the members too, so one answer holds everyone who eats. A restriction shows its product's name, so a change to a product is announced as `restrictions`. Removing a member or person removes their restrictions in the database.
 - `db/select-members.ts` lists the members with the names they are shown by, for `features/members` and `features/restrictions`.
 - `db/insert-member.ts` adds a member for both features, so a taken email is refused in one place.
+- `db/recipe-product-ids.ts` selects the products of a recipe, which recipes and the dishes of menus carry so that the web app can warn about allergies and dislikes.
 - `db/assert-own-products.ts` checks that chosen products belong to the household and are not deleted, for recipes and restrictions.
 - `db/assert-own-store.ts` checks that a chosen store belongs to the household, for products, one-off items and product extras.
 - Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.

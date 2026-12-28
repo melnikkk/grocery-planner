@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { expect } from 'vitest';
-import type { Menu } from '@grocery-planner/shared';
+import type { ChangedEvent, Menu } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { SessionContext } from '@/auth/session-context';
 import { CopyMenuPage } from '@/pages/copy-menu-page';
@@ -19,7 +19,7 @@ import { session } from './session';
 
 let client = createQueryClient();
 
-export const renderAt = async (path: string) => {
+export const renderAt = async (path: string, queryClient = createQueryClient()) => {
   const router = createMemoryRouter(
     [
       { path: '/menus', element: <MenusPage /> },
@@ -30,7 +30,7 @@ export const renderAt = async (path: string) => {
     ],
     { initialEntries: [path] },
   );
-  client = createQueryClient();
+  client = queryClient;
   render(
     <QueryClientProvider client={client}>
       <SessionContext value={session}>
@@ -43,9 +43,9 @@ export const renderAt = async (path: string) => {
   return router;
 };
 
-export const openMenu = (menu: Menu = christmas) => {
+export const openMenu = (menu: Menu = christmas, queryClient = createQueryClient()) => {
   menuServer.menus = [menu];
-  return renderAt(`/menus/${menu.id}`);
+  return renderAt(`/menus/${menu.id}`, queryClient);
 };
 
 // What a live update, or a change made by someone else, does.
@@ -54,9 +54,9 @@ export const refresh = async (): Promise<void> => {
   await settle();
 };
 
-// What the live event for a changed shopping list does.
-export const announceListChange = async (menuId: string): Promise<void> => {
-  await receiveEvent(client, { topic: 'list', menuId });
+// What a live event does.
+export const receive = async (event: ChangedEvent): Promise<void> => {
+  await receiveEvent(client, event);
   await settle();
 };
 

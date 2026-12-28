@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import {
   normalGroupOf,
   placedLine,
+  type Eater,
   type GroupTarget,
   type LineChange,
   type ListGroup,
@@ -40,6 +41,7 @@ interface ListServer {
   menu: Menu;
   lines: Array<ListLine>;
   products: Array<Product>;
+  eaters: Array<Eater>;
   writes: Array<Write>;
   answerWrite: (write: Write, signal: AbortSignal) => Response | Promise<Response>;
 }
@@ -48,6 +50,7 @@ export const listServer: ListServer = {
   menu,
   lines: [],
   products: [],
+  eaters: [],
   writes: [],
   answerWrite: () => apiError(500, 'INTERNAL_ERROR'),
 };
@@ -57,6 +60,7 @@ export const serveList = (lines: Array<ListLine>): void => {
   listServer.menu = menu;
   listServer.lines = lines;
   listServer.products = [];
+  listServer.eaters = [];
   listServer.writes = [];
   listServer.answerWrite = () => apiError(500, 'INTERNAL_ERROR');
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
@@ -70,6 +74,9 @@ export const serveList = (lines: Array<ListLine>): void => {
     }
     if (path === '/api/products') {
       return json(200, listServer.products);
+    }
+    if (path === '/api/people') {
+      return json(200, listServer.eaters);
     }
     if (path === '/api/stores') {
       return json(200, stores);

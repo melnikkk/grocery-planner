@@ -36,7 +36,11 @@ let answerSave: (record: Recipe | Menu) => Response | Promise<Response>;
 beforeEach(() => {
   answerSave = (record) => json(200, record);
   const answers = new Map<string, unknown>([
-    ['/api/recipes', [{ ...pizza, ingredientCount: 1 }]],
+    [
+      '/api/recipes',
+      [{ ...pizza, productIds: pizza.ingredients.map(({ product }) => product.id) }],
+    ],
+    ['/api/people', []],
     [`/api/recipes/${pizza.id}`, pizza],
     ['/api/menus', [{ ...menu, ...emptyOverview }]],
     [`/api/menus/${menu.id}`, menu],

@@ -1,6 +1,7 @@
 import type { MenuDish } from '@grocery-planner/shared';
 import { useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { FoodWarnings } from '@/features/restrictions/components/food-warnings';
 import { countText } from '@/shared/count-text';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { OpenButton } from '@/shared/ui/open-button';
@@ -39,6 +40,7 @@ export const DishRow = ({ menuId, dish, days, fallbackFocusRef, onRemoved }: Dis
         <span className="block text-sm text-muted-foreground">
           {countText(changes.portions.shown, 'portion')}
         </span>
+        <FoodWarnings productIds={dish.recipe.productIds} />
       </OpenButton>
       {!open && <DishFailures dishName={dish.recipe.name} changes={changes} focusRef={rowRef} />}
       {/* Outside the row, because moving a row would take its open dialog off the top layer. */}

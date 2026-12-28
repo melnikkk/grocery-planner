@@ -2,22 +2,17 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Eater, Product, Restriction } from '@grocery-planner/shared';
+import type { Eater } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { apiError, json } from '@/test-support/api-responses';
 import type { Write } from '@/test-support/list-server';
 import { product } from '@/test-support/products';
 import { receiveEvent } from '@/test-support/receive-event';
+import { restrictionTo } from '@/test-support/restrictions';
 import { RestrictionsPage } from '../restrictions-page';
 
 const peanuts = product(1, 'Peanuts');
 const milk = product(2, 'Milk');
-
-const restrictionTo = ({ id, name }: Product, type: Restriction['type']): Restriction => ({
-  id: id.replaceAll('4', '6'),
-  product: { id, name },
-  type,
-});
 
 const ana: Eater = {
   kind: 'member',
@@ -86,6 +81,9 @@ describe('allergies and dislikes', () => {
 
     expect(entriesOf('Ana')).toEqual(['Peanuts, Allergy']);
     expect(entriesOf('Mia')).toEqual(['Milk, Dislike']);
+    expect(
+      screen.getByText(/One-off items on a list are only text, so they are not checked/),
+    ).toBeTruthy();
     expect(document.title).toBe('Allergies and dislikes | Grocery Planner');
     expect(screen.getByRole('link', { name: 'Back to household' }).getAttribute('href')).toBe(
       '/household',

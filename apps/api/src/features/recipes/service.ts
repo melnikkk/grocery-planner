@@ -1,10 +1,11 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Recipe, RecipeInput, RecipeOverview } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import { assertOwnProducts } from '../../db/assert-own-products';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
 import { currentRecipesOf } from '../../db/not-deleted';
+import { recipeProductIds } from '../../db/recipe-product-ids';
 import { products, recipeIngredients, recipes } from '../../db/schema';
 import { notFound } from '../../platform/domain-error';
 import { recalculateListsWithRecipe } from '../list/recalculation';
@@ -39,11 +40,9 @@ export const listRecipes = (
   householdId: string,
 ): Promise<Array<RecipeOverview>> =>
   database
-    .select({ ...summaryColumns, ingredientCount: count(recipeIngredients.productId) })
+    .select({ ...summaryColumns, productIds: recipeProductIds })
     .from(recipes)
-    .leftJoin(recipeIngredients, eq(recipeIngredients.recipeId, recipes.id))
     .where(currentRecipesOf(householdId))
-    .groupBy(recipes.id)
     .orderBy(alphabetical(recipes.name));
 
 export const findRecipe = async (
@@ -120,7 +119,7 @@ export const updateRecipe = (
     await replaceIngredients(transaction, householdId, recipe.id, ingredients);
     await recalculateListsWithRecipe(transaction, afterCommit, householdId, recipe.id);
     afterCommit.publish({ topic: 'recipes' });
-    // Menus show recipe names.
+    // Menus show recipe names, and warnings about their products.
     afterCommit.publish({ topic: 'menus' });
     return findRecipe(transaction, householdId, recipe.id);
   });

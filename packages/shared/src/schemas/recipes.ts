@@ -45,7 +45,8 @@ export const recipeSummarySchema = z.object({
 export type RecipeSummary = z.infer<typeof recipeSummarySchema>;
 
 export const recipeOverviewSchema = recipeSummarySchema.extend({
-  ingredientCount: z.int().nonnegative(),
+  // One for each ingredient.
+  productIds: z.array(z.uuid()),
 });
 
 export type RecipeOverview = z.infer<typeof recipeOverviewSchema>;

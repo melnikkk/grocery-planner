@@ -1,7 +1,9 @@
-import type { RecipeSummary } from '@grocery-planner/shared';
+import type { RecipeOverview } from '@grocery-planner/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
+import { FoodWarnings } from '@/features/restrictions/components/food-warnings';
+import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { FocusedAlert } from '@/shared/ui/focused-alert';
@@ -14,7 +16,7 @@ import { useAddDish } from '../queries';
 interface AddDishDialogProps {
   menuId: string;
   day: string | undefined;
-  recipes: UseQueryResult<ReadonlyArray<RecipeSummary>>;
+  recipes: UseQueryResult<ReadonlyArray<RecipeOverview>>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onDone: () => void;
 }
@@ -36,6 +38,7 @@ export const AddDishDialog = ({
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onDone}
     >
+      <FoodWarningsNotice />
       <QueryContent query={recipes} name="recipes">
         {(loaded) => (
           <>
@@ -61,7 +64,10 @@ export const AddDishDialog = ({
                           );
                         }}
                       >
-                        <span className="min-w-0 break-words">{recipe.name}</span>
+                        <span className="min-w-0 break-words">
+                          {recipe.name}
+                          <FoodWarnings productIds={recipe.productIds} />
+                        </span>
                       </button>
                     </li>
                   ))}

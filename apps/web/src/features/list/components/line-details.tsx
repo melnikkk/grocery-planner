@@ -1,4 +1,5 @@
 import { amountText, countedNeed, quantityNeed, type ListLine } from '@grocery-planner/shared';
+import { FoodWarnings } from '@/features/restrictions/components/food-warnings';
 import { cn } from '@/shared/ui/utils';
 import { isTaken } from '../line-changes';
 import { lineNotes } from '../line-notes';
@@ -30,6 +31,7 @@ export const LineDetails = ({ id, line }: LineDetailsProps) => {
           {note}
         </span>
       ))}
+      {line.kind === 'product' && <FoodWarnings productIds={[line.productId]} />}
     </span>
   );
 };

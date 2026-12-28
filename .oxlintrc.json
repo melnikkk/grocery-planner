@@ -76,7 +76,14 @@
         "web-architecture/file-location": "error",
         "web-architecture/import-boundaries": [
           "error",
-          { "featureImports": { "recipes": ["products"], "restrictions": ["products"] } }
+          {
+            "featureImports": {
+              "list": ["restrictions"],
+              "menus": ["restrictions"],
+              "recipes": ["products"],
+              "restrictions": ["products"]
+            }
+          }
         ]
       }
     },

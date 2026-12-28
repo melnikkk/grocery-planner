@@ -3,6 +3,7 @@ import { AtHomeCheck } from '@/features/list/components/at-home-check';
 import { useList } from '@/features/list/queries';
 import { MissingListMenu } from '@/features/menus/components/missing-list-menu';
 import { useMenu } from '@/features/menus/queries';
+import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
@@ -30,13 +31,16 @@ export const AtHomePage = () => {
       {missing ? (
         <MissingListMenu />
       ) : (
-        <QueryContent query={menu} name="menu">
-          {() => (
-            <QueryContent query={list} name="shopping list">
-              {() => <AtHomeCheck menuId={id} listPath={listPath} />}
-            </QueryContent>
-          )}
-        </QueryContent>
+        <>
+          <FoodWarningsNotice />
+          <QueryContent query={menu} name="menu">
+            {() => (
+              <QueryContent query={list} name="shopping list">
+                {() => <AtHomeCheck menuId={id} listPath={listPath} />}
+              </QueryContent>
+            )}
+          </QueryContent>
+        </>
       )}
     </main>
   );

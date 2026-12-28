@@ -9,6 +9,7 @@ import { writeLastListMenu } from '@/features/menus/last-list-menu';
 import { useMenu, useMenus } from '@/features/menus/queries';
 import { useMenuTitle } from '@/features/menus/use-menu-title';
 import { useChangeProducts, useProducts } from '@/features/products/queries';
+import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { useStores } from '@/features/stores/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -56,28 +57,31 @@ export const ShoppingListPage = () => {
       {missing ? (
         <MissingListMenu />
       ) : (
-        <QueryContent query={menu} name="menu">
-          {({ ended }) => (
-            <QueryContent query={list} name="shopping list">
-              {() => (
-                <ShoppingList
-                  menuId={id}
-                  ended={ended}
-                  stores={stores}
-                  dishesPath={`/menus/${id}`}
-                  products={products}
-                  setUsualStore={({ productId, storeId }) =>
-                    // A product bought fresh is listed under Buy fresh, whatever its store is.
-                    changeProducts({ productIds: [productId], storeId, buyFresh: false })
-                  }
-                  setBuyOften={({ productId, buyOften }) =>
-                    changeProducts({ productIds: [productId], buyOften })
-                  }
-                />
-              )}
-            </QueryContent>
-          )}
-        </QueryContent>
+        <>
+          <FoodWarningsNotice />
+          <QueryContent query={menu} name="menu">
+            {({ ended }) => (
+              <QueryContent query={list} name="shopping list">
+                {() => (
+                  <ShoppingList
+                    menuId={id}
+                    ended={ended}
+                    stores={stores}
+                    dishesPath={`/menus/${id}`}
+                    products={products}
+                    setUsualStore={({ productId, storeId }) =>
+                      // A product bought fresh is listed under Buy fresh, whatever its store is.
+                      changeProducts({ productIds: [productId], storeId, buyFresh: false })
+                    }
+                    setBuyOften={({ productId, buyOften }) =>
+                      changeProducts({ productIds: [productId], buyOften })
+                    }
+                  />
+                )}
+              </QueryContent>
+            )}
+          </QueryContent>
+        </>
       )}
     </main>
   );
