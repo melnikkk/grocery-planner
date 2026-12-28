@@ -31,7 +31,10 @@
         "allowConstantExport": true
       }
     ],
-    "jsx-a11y/label-has-associated-control": ["error", { "controlComponents": ["Checkbox"] }],
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      { "controlComponents": ["Checkbox", "Switch"] }
+    ],
     "react/react-in-jsx-scope": "off",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",

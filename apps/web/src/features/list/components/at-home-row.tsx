@@ -37,8 +37,7 @@ export const AtHomeRow = ({
         <Button
           type="button"
           variant={atHome ? 'selected' : 'outline'}
-          // Without a fade, so that the new state shows at once.
-          className="w-24 transition-none"
+          className="w-24"
           aria-label={atHome ? `At home: ${line.name}, undo` : `Have it: ${line.name}`}
           aria-describedby={detailsId}
           onClick={() => {

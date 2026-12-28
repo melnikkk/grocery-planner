@@ -6,6 +6,7 @@ import type { MeResponse, Member } from '@grocery-planner/shared';
 import { LiveUpdates } from '@/shared/api/live-updates';
 import { createQueryClient } from '@/app/query-client';
 import { SessionGate } from '@/auth/session-gate';
+import { ThemeProvider } from '@/app/theme-provider';
 import { apiError, json } from '@/test-support/api-responses';
 import { FakeEventSource } from '@/test-support/fake-event-source';
 import { HouseholdPage } from '../household-page';
@@ -67,7 +68,9 @@ const renderPage = async (): Promise<void> => {
       <SessionGate>
         <LiveUpdates />
         <MemoryRouter>
-          <HouseholdPage />
+          <ThemeProvider>
+            <HouseholdPage />
+          </ThemeProvider>
         </MemoryRouter>
       </SessionGate>
     </QueryClientProvider>,

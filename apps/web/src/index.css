@@ -1,6 +1,50 @@
 @import 'tailwindcss';
 
+/* Registered as colors, so that the screen can fade from one theme to the other. */
+@property --background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --card {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --muted-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --input {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 :root {
+  color-scheme: light;
   --background: oklch(0.989 0.003 145.6); /* #FAFCFA */
   --foreground: oklch(0.236 0.018 158.3); /* #17211B */
   --card: oklch(1 0 0); /* #FFFFFF */
@@ -34,6 +78,19 @@
   /* A field with the padding of its bar. The bar of a selection is as high. */
   --search-bar-height: 3.75rem;
   --search-bar-bottom: calc(env(safe-area-inset-top) + var(--search-bar-height));
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* The variables fade, not the elements that use them, so that the whole screen changes together. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    transition: 250ms ease;
+    transition-property:
+      --background, --foreground, --card, --primary, --muted-foreground, --border, --input;
+  }
 }
 
 @theme inline {

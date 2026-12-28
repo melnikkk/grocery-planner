@@ -1,0 +1,112 @@
+.fridge {
+  display: block;
+  width: 76px;
+  height: 81px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+/* The light changes with the theme of the app. */
+.fridge {
+  .glow {
+    opacity: 0.55;
+  }
+  .bulb {
+    fill: #f7b924;
+  }
+  .inside {
+    fill: #fff8df;
+  }
+  .body {
+    fill: #bbd8c6;
+  }
+  .panel {
+    fill: #1e6b43;
+  }
+}
+
+.dark .fridge {
+  .glow {
+    opacity: 0;
+  }
+  .bulb {
+    fill: #4a5a50;
+  }
+  .inside {
+    fill: #0b120e;
+  }
+  .body {
+    fill: #2a4b39;
+  }
+  .panel {
+    fill: #4fa777;
+  }
+}
+
+/* The door moves on a tap, before the theme changes. */
+.fridge .door {
+  transform: scaleX(-0.5);
+  transform-origin: 46px 66px;
+}
+
+.fridge .night {
+  opacity: 0;
+}
+
+.fridge-switch[aria-checked='true'] {
+  .door {
+    transform: scaleX(1);
+  }
+  .night {
+    opacity: 1;
+  }
+}
+
+/* light-delays.ts changes the theme when the door shuts, after 400 ms, and when it starts to
+   open, after 90 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .fridge {
+    .glow {
+      transition: opacity 0.12s linear;
+    }
+    .inside {
+      transition: fill 0.12s linear;
+    }
+    .body,
+    .panel {
+      transition: fill 0.25s ease;
+    }
+    .door {
+      transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    .night {
+      transition: opacity 0.1s linear;
+    }
+  }
+
+  .fridge-switch[aria-checked='true'] {
+    .door {
+      transition: transform 0.4s cubic-bezier(0.55, 0, 0.9, 0.6);
+    }
+    .night {
+      transition-delay: 0.28s;
+    }
+  }
+
+  .fridge-shuts .fridge {
+    animation: fridge-wobble 0.28s ease-out 0.4s;
+  }
+}
+
+@keyframes fridge-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(1.6deg);
+  }
+  65% {
+    transform: rotate(-0.9deg);
+  }
+}

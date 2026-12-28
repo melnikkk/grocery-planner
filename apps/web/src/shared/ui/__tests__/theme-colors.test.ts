@@ -77,12 +77,12 @@ describe.each([':root'])('the colors of %s', (selector) => {
   );
 });
 
-it('gives components no fixed color', () => {
+it('gives no component a fixed color, except the drawing of the fridge', () => {
   const fixedColor =
     /#[\da-f]{3,8}\b|\b(?:oklch|rgba?|hsla?)\(|-(?:black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)\b/i;
   const offenders = globSync('**/*.{ts,tsx}', { cwd: src })
     .filter((file) => !file.includes('__tests__'))
     .filter((file) => fixedColor.test(readFileSync(join(src, file), 'utf8')));
 
-  expect(offenders).toEqual([]);
+  expect(offenders).toEqual(['features/theme/components/fridge-drawing.tsx']);
 });
