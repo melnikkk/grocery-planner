@@ -82,6 +82,27 @@
 
 .dark {
   color-scheme: dark;
+  --background: oklch(0.196 0.013 159.8); /* #101713 */
+  --foreground: oklch(0.948 0.01 155.1); /* #E9F0EB */
+  --card: oklch(0.241 0.016 160.6); /* #19221D */
+  --card-foreground: oklch(0.948 0.01 155.1); /* #E9F0EB */
+  --popover: oklch(0.241 0.016 160.6); /* #19221D */
+  --popover-foreground: oklch(0.948 0.01 155.1); /* #E9F0EB */
+  --primary: oklch(0.769 0.122 156.1); /* #6CCB93 */
+  --primary-foreground: oklch(0.225 0.037 157.7); /* #0B2115 */
+  --secondary: oklch(0.261 0.018 158.5); /* #1D2721 */
+  --secondary-foreground: oklch(0.948 0.01 155.1); /* #E9F0EB */
+  --muted: oklch(0.261 0.018 158.5); /* #1D2721 */
+  --muted-foreground: oklch(0.732 0.023 158.4); /* #9DADA3 */
+  --accent: oklch(0.319 0.04 158.5); /* #20392B */
+  --accent-foreground: oklch(0.882 0.066 158.4); /* #B4E6C8 */
+  --destructive: oklch(0.759 0.144 27.6); /* #FF8A7D */
+  --destructive-muted: oklch(0.278 0.054 26.3); /* #3F1D1A */
+  --warning: oklch(0.838 0.132 81.8); /* #F5C15C */
+  --warning-muted: oklch(0.299 0.046 81.8); /* #392B10 */
+  --border: oklch(0.326 0.022 157.9); /* #2B3830 */
+  --input: oklch(0.564 0.022 159.3); /* #6B7A71 */
+  --ring: oklch(0.769 0.122 156.1); /* #6CCB93 */
 }
 
 /* The variables fade, not the elements that use them, so that the whole screen changes together. */
@@ -140,6 +161,12 @@
 
   * {
     @apply border-border outline-ring;
+  }
+
+  /* Browsers give fields that they fill in a color of their own, and only a shadow covers it. */
+  .dark :autofill {
+    box-shadow: inset 0 0 0 100vmax var(--popover);
+    -webkit-text-fill-color: var(--foreground);
   }
 
   body {

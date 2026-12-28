@@ -8,6 +8,10 @@ const matchPhone = (page: Page) => page.getByRole('switch', { name: 'Match my ph
 
 const expectTheme = async (page: Page, theme: 'light' | 'dark'): Promise<void> => {
   await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    'content',
+    theme === 'dark' ? '#101713' : '#FAFCFA',
+  );
 };
 
 const expectFridge = async (page: Page, theme: 'light' | 'dark'): Promise<void> => {
@@ -92,4 +96,24 @@ test('the theme is set before the app has loaded', async ({ page }) => {
 
   await expect(page.locator('#root')).toBeEmpty();
   await expectTheme(page, 'dark');
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
 });
+
+for (const path of [
+  '/menus',
+  '/menus/new',
+  '/recipes',
+  '/recipes/new',
+  '/products',
+  '/products/stores',
+  '/household/restrictions',
+]) {
+  test(`${path} passes the accessibility check in the dark theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    await expect(page.locator('body')).toHaveCSS('background-color', /^oklch\(0\.196 /);
+    await expectNoAccessibilityViolations(page);
+  });
+}

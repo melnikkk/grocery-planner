@@ -11,5 +11,12 @@
   }
   const dark =
     saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', dark);
+  // The background until index.css has loaded, which sets the color scheme from then on.
+  document
+    .querySelector('meta[name="color-scheme"]')
+    .setAttribute('content', dark ? 'dark' : 'light');
+  if (dark) {
+    document.documentElement.classList.add('dark');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101713');
+  }
 })();
