@@ -4,6 +4,7 @@ import { useMenuToEdit, useUpdateMenu } from '@/features/menus/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const EditMenuPage = () => {
@@ -20,7 +21,7 @@ export const EditMenuPage = () => {
     <main className="mx-auto max-w-xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{title}</h1>
       {missing ? (
-        <p role="alert">This menu does not exist.</p>
+        <ErrorMessage>This menu does not exist.</ErrorMessage>
       ) : (
         <QueryContent query={menu} name="menu">
           {(loaded) => (

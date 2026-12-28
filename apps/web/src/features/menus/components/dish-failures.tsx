@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { SaveRetry } from '@/shared/ui/save-retry';
 import type { DishChanges } from '../use-dish-changes';
 
@@ -33,9 +34,11 @@ export const DishFailures = ({ dishName, changes, focusRef }: DishFailuresProps)
         />
       )}
       {day.problem === 'leftMenu' && (
-        <p role="alert">Not saved. That day is no longer in the menu.</p>
+        <ErrorMessage>Not saved. That day is no longer in the menu.</ErrorMessage>
       )}
-      {removal.failed && <p role="alert">Not removed. Check your connection and try again.</p>}
+      {removal.failed && (
+        <ErrorMessage>Not removed. Check your connection and try again.</ErrorMessage>
+      )}
     </div>
   );
 };

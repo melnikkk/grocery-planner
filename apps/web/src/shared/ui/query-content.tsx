@@ -15,7 +15,9 @@ export const QueryContent = <Data,>({ query, name, children }: QueryContentProps
   if (query.isError) {
     return (
       <div role="alert" className="space-y-3">
-        <p>Could not load the {name}. Check your connection and try again.</p>
+        <p className="text-destructive">
+          Could not load the {name}. Check your connection and try again.
+        </p>
         <Button type="button" variant="outline" onClick={() => void query.refetch()}>
           Try again
         </Button>

@@ -8,7 +8,7 @@ import { useEaters } from '../queries';
 const looks: Readonly<Record<RestrictionType, { icon: LucideIcon; className: string }>> = {
   allergy: {
     icon: TriangleAlert,
-    className: 'rounded-md bg-destructive px-2 py-0.5 font-semibold text-white',
+    className: 'rounded-md bg-destructive px-2 py-0.5 font-semibold text-background',
   },
   dislike: { icon: ThumbsDown, className: 'text-muted-foreground' },
 };

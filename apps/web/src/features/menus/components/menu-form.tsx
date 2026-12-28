@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { Field } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
@@ -42,7 +43,7 @@ export const MenuForm = ({ initialValues, save, onSaved, onCancel }: MenuFormPro
       <Field label="End date" error={errors.endDate?.message}>
         {(field) => <Input type="date" required {...field} {...register('endDate')} />}
       </Field>
-      {errors.root !== undefined && <p role="alert">{errors.root.message}</p>}
+      {errors.root !== undefined && <ErrorMessage>{errors.root.message}</ErrorMessage>}
       <div className="flex gap-3">
         <Button type="submit" disabled={isSubmitting}>
           Save

@@ -445,7 +445,7 @@ Warnings are calculated in the browser when shown and never stored, so they are 
 - Warnings are matched in the browser by product: a dish and a recipe come with the IDs of their products, and one request brings everyone’s allergies and dislikes. So a changed restriction updates all of them at once. If that request fails, the page says so, because a missing warning would look like safe food.
 - An allergy is a filled red label with a warning sign and bold text; a dislike is plain grey text with a thumbs-down.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.
-- A row on Products shows the unit, the usual store, "Buy fresh", the pack and the brand note. Without a store, and unless it is bought fresh, the store's place says "No store" in a colour of its own.
+- A row on Products shows the unit, the usual store, "Buy fresh", the pack and the brand note. Without a store, and unless it is bought fresh, the store's place says "No store" in the `warning` color.
 - The search on Products stays at the top while the list scrolls, with the bar of a selection under it. Typing in it while the list is scrolled goes back to the first results.
 - A search field has its name inside it instead of a label above.
 - Save and Cancel on the pages that edit a recipe or a menu’s dates go back to the page they were opened from, or to the item’s page if the edit page was the first one opened.
@@ -453,8 +453,9 @@ Warnings are calculated in the browser when shown and never stored, so they are 
 - Use shadcn/ui for standard elements such as buttons, inputs, dialogs and bottom sheets. Write a custom component only when it has no suitable one.
 - Dialogs use the native `<dialog>` element, as in `shared/ui/confirm-dialog.tsx`, because shadcn/ui's dialogs inject a `<style>` element that our content security policy blocks.
 - Add each shadcn/ui component when a story first needs it, not all at once.
-- Style with Tailwind classes and the default shadcn/ui theme. Do not add another component or styling library.
-- Avoid dashboards, custom themes and decorative animation.
+- Style with Tailwind classes and the Basil theme: shadcn/ui's color variables with our own values, in `apps/web/src/index.css`. Components use these variables and never a fixed color. Do not add another component or styling library.
+- Each color has one job. `primary` is for the one main button of a screen, ticks, shopping progress and the current tab; `accent` with a `primary` outline is for what is selected; `input` is for the outline of fields and other controls; `border` is for lines between rows; `destructive` is for errors and deleting, always with words or an icon.
+- Avoid dashboards and decorative animation.
 
 ## 10. Testing
 

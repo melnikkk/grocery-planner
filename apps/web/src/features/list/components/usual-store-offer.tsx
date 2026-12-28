@@ -3,6 +3,7 @@ import { useId, useRef, useState, type RefObject } from 'react';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { useFocusFallback } from '@/shared/hooks/use-focus-fallback';
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { usualStoreFailureMessages } from '../save-failure-messages';
 
 export type SetUsualStore = (change: { productId: string; storeId: string }) => Promise<void>;
@@ -58,11 +59,7 @@ export const UsualStoreOffer = ({
       <p id={questionId} className="text-sm break-words">
         Buy {line.name} at {store.name} every time?
       </p>
-      {error !== undefined && (
-        <p role="alert" className="text-sm break-words">
-          {error}
-        </p>
-      )}
+      {error !== undefined && <ErrorMessage className="text-sm">{error}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

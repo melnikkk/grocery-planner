@@ -1,4 +1,5 @@
 import type { ListLine } from '@grocery-planner/shared';
+import { Checkbox } from '@/shared/ui/checkbox';
 import { isTaken } from '../line-changes';
 import { LineDetails } from './line-details';
 
@@ -10,9 +11,8 @@ interface TickControlProps {
 
 export const TickControl = ({ detailsId, line, onTick }: TickControlProps) => (
   <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3">
-    <input
-      type="checkbox"
-      className="size-6 shrink-0 accent-foreground"
+    <Checkbox
+      className="size-6"
       checked={isTaken(line)}
       onChange={(event) => {
         onTick(event.target.checked);

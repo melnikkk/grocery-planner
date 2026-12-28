@@ -4,7 +4,7 @@ interface GroupProgressProps {
 }
 
 export const GroupProgress = ({ taken, total }: GroupProgressProps) => (
-  <span className="relative text-base font-normal">
+  <span className="relative text-base font-normal text-primary">
     <span aria-hidden>
       {taken} of {total}
     </span>

@@ -12,7 +12,7 @@ export const ShoppingListLink = ({ menuId }: { menuId: string }) => {
   return (
     <Link
       to={`/shopping/${menuId}`}
-      className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-muted-foreground px-4 py-2 font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-input bg-card px-4 py-2 font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <span>Shopping list{count}</span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />

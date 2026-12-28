@@ -40,7 +40,7 @@ export const AtHomeCheck = ({ menuId, listPath }: AtHomeCheckProps) => {
         </>
       )}
       {liveRegion}
-      <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-background px-6 py-3">
+      <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-card px-6 py-3">
         <Link to={listPath} className={buttonVariants({ className: 'w-full' })}>
           Done, {open === 0 ? 'nothing' : open} left to buy
         </Link>

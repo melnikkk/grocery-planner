@@ -6,6 +6,7 @@ import { countText } from '@/shared/count-text';
 import { toggled } from '@/shared/toggled';
 import { Button } from '@/shared/ui/button';
 import { CheckRow } from '@/shared/ui/check-row';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { SpokenPause } from '@/shared/ui/spoken-pause';
 import { severalFailureMessages } from '../save-failure-messages';
 import { suggestionDetails } from '../suggestions';
@@ -70,9 +71,9 @@ export const BuyOftenForm = ({
         ))}
       </ul>
       {/* Stays in reach while a long list scrolls. */}
-      <div className="sticky -bottom-6 -mx-1 space-y-3 bg-background px-1 py-3">
+      <div className="sticky -bottom-6 -mx-1 space-y-3 bg-popover px-1 py-3">
         {failure !== null && (
-          <p role="alert">{saveFailureMessage(failure, severalFailureMessages)}</p>
+          <ErrorMessage>{saveFailureMessage(failure, severalFailureMessages)}</ErrorMessage>
         )}
         <Button type="submit" className="w-full" disabled={busy || toAdd.length === 0}>
           {toAdd.length === 0 ? 'Add' : `Add ${countText(toAdd.length, 'product')}`}

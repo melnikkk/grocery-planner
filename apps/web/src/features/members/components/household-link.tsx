@@ -12,7 +12,7 @@ export const HouseholdLink = () => {
     >
       <span
         aria-hidden
-        className="flex size-9 items-center justify-center rounded-full bg-secondary text-sm font-medium"
+        className="flex size-9 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-foreground"
       >
         {Array.from(household.name)[0]?.toLocaleUpperCase()}
       </span>

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { saveFailureMessage } from '@/shared/api/save-failure-message';
 import { Button } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { Field } from '@/shared/ui/field';
 import { Select } from '@/shared/ui/select';
 
@@ -89,7 +90,7 @@ export const BulkChangeForm = ({ stores, save, onSaved, onCancel }: BulkChangeFo
           </Select>
         )}
       </Field>
-      {errors.root !== undefined && <p role="alert">{errors.root.message}</p>}
+      {errors.root !== undefined && <ErrorMessage>{errors.root.message}</ErrorMessage>}
       <div className="flex gap-3">
         <Button type="submit" disabled={isSubmitting}>
           Save

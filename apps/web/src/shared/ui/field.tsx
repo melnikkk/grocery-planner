@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { ErrorMessage } from './error-message';
 
 interface FieldControlProps {
   id: string;
@@ -37,9 +38,9 @@ export const Field = ({ label, hint, error, children }: FieldProps) => {
         'aria-describedby': describedBy || undefined,
       })}
       {error !== undefined && (
-        <p id={errorId} role="alert" className="text-sm">
+        <ErrorMessage id={errorId} className="text-sm">
           {error}
-        </p>
+        </ErrorMessage>
       )}
     </div>
   );

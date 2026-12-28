@@ -4,6 +4,7 @@ import { useSignOutAction } from '@/auth/use-sign-out-action';
 import { MembersSection } from '@/features/members/components/members-section';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { Button, buttonVariants } from '@/shared/ui/button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 
 export const HouseholdPage = () => {
   usePageTitle('Household');
@@ -36,7 +37,7 @@ export const HouseholdPage = () => {
           </p>
           <p className="text-sm break-words text-muted-foreground">{me.user.email}</p>
         </div>
-        {signOutAction.failed && <p role="alert">Could not sign out. Try again.</p>}
+        {signOutAction.failed && <ErrorMessage>Could not sign out. Try again.</ErrorMessage>}
         <Button variant="outline" onClick={signOutAction.run}>
           Sign out
         </Button>

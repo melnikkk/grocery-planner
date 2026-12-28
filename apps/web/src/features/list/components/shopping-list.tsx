@@ -142,7 +142,7 @@ export const ShoppingList = ({
         </AtHomeSection>
       )}
       {liveRegion}
-      <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-background">
+      <div className="sticky bottom-(--tab-bar-height) -mx-6 mt-auto border-t bg-card">
         {offer !== undefined && (
           <UsualStoreOffer
             key={`${offer.line.id} ${offer.store.id}`}

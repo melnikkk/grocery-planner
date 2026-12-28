@@ -5,6 +5,7 @@ import { toFormValues } from '@/features/recipes/recipe-form-values';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { QueryContent } from '@/shared/ui/query-content';
 
 export const EditRecipePage = () => {
@@ -21,7 +22,7 @@ export const EditRecipePage = () => {
     <main className="mx-auto max-w-xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{title}</h1>
       {missing ? (
-        <p role="alert">This recipe does not exist.</p>
+        <ErrorMessage>This recipe does not exist.</ErrorMessage>
       ) : (
         <QueryContent query={recipe} name="recipe">
           {(loaded) => (

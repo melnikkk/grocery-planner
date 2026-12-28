@@ -12,7 +12,6 @@ export const NameSearchField = ({ noun, search, onSearchChange }: NameSearchFiel
     autoComplete="off"
     aria-label={`Search ${noun}s`}
     placeholder={`Search ${noun}s`}
-    className="placeholder:text-muted-foreground"
     value={search}
     onChange={(event) => {
       onSearchChange(event.target.value);

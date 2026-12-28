@@ -10,6 +10,7 @@ import { useRecipes } from '@/features/recipes/queries';
 import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { ActionsButton } from '@/shared/ui/actions-button';
+import { ErrorMessage } from '@/shared/ui/error-message';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
 
@@ -48,7 +49,7 @@ export const MenuPage = () => {
         )}
       </PageHeader>
       {missing ? (
-        <p role="alert">This menu does not exist.</p>
+        <ErrorMessage>This menu does not exist.</ErrorMessage>
       ) : (
         <>
           <ShoppingListLink menuId={id} />

@@ -62,7 +62,7 @@ export const MenuSwitcher = ({
                       <Link
                         to={`/shopping/${menu.id}`}
                         aria-current={menu.id === menuId ? 'page' : undefined}
-                        className="flex min-h-14 items-center justify-between gap-3 px-1 py-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground aria-[current=page]:font-bold"
+                        className="flex min-h-14 items-center justify-between gap-3 px-1 py-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=page]:font-bold"
                         onClick={close}
                       >
                         {formatDateRange(menu)}
