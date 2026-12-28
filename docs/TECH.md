@@ -44,6 +44,7 @@ These were agreed during the technical discussion and are included in `USER_STOR
 | US-12.1          | A list is frozen once its menu's end date has passed: menu, recipe and product changes no longer recalculate it. Ticks and manual edits still work. Moving the end date to today or later recalculates it.           |
 | US-13            | A "buy often" mark on products replaces a table of regular items: an extra can already be a product, so a second list of names would only repeat it.                                                                 |
 | US-15.1          | People who do not use the app, such as a child, are stored separately from members because they have no email.                                                                                                       |
+| US-15.6          | One refusal names everything that keeps a product from being deleted: the recipes and the people with an allergy or dislike.                                                                                         |
 | US-18.2          | A line that holds an extra of a product without a usual store, not bought fresh, keeps the group chosen in the add field, or the one viewed when it was added from "buy often".                                      |
 | US-18.9          | Extras belong to their line and are never redistributed between lines.                                                                                                                                               |
 | US-18.11         | Saving a one-off item gives the new product the store the item is in.                                                                                                                                                |
@@ -96,7 +97,7 @@ grocery-planner/
 │   │   │   ├── app.ts              builds the Express app, used by tests
 │   │   │   ├── auth/               Better Auth setup, membership check
 │   │   │   ├── db/                 schema.ts, client.ts, change-household.ts, starter-products.ts
-│   │   │   ├── features/           households, members, stores, products, recipes, menus, list, events
+│   │   │   ├── features/           households, members, stores, products, recipes, menus, list, restrictions, events
 │   │   │   ├── platform/           config, logger, errors, event bus, http/
 │   │   │   └── scripts/            create-household.ts, add-starter-products.ts, seed-dev.ts
 │   │   ├── drizzle/                generated SQL migrations
@@ -196,24 +197,26 @@ Any write that can affect a list runs in one transaction that first locks the ho
 
 JSON under `/api`. Main routes:
 
-| Route                                        | Purpose                                                    |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| `GET /me`                                    | User, household and members                                |
-| `POST /members`, `DELETE /members/:id`       | Add by email, remove                                       |
-| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete                         |
-| `PATCH /products/bulk`                       | Set store, "buy fresh" or "buy often" for several products |
-| `/menus/:id/dishes`                          | Add, change and remove dishes                              |
-| `GET /menus/:id/list`                        | The shopping list                                          |
-| `POST /menus/:id/list/items`                 | Add a one-off item or a product extra                      |
-| `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line           |
-| `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                              |
-| `POST /list-items/:id/product`               | Save a one-off item to Products, also as "buy often"       |
-| `POST /menus/:id/list/products`              | Add a name and save it to Products                         |
-| `POST /menus/:id/list/extras`                | Add several products that are not on the list              |
-| `POST /menus/:id/copy`                       | Copy a menu to a new start date                            |
-| `/people`, `/restrictions`                   | Milestone 3                                                |
-| `GET /events`                                | SSE                                                        |
-| `GET /health`                                | Server and database check, no sign-in                      |
+| Route                                        | Purpose                                                     |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `GET /me`                                    | User, household and members                                 |
+| `POST /members`, `DELETE /members/:id`       | Add by email, remove                                        |
+| `/stores`, `/products`, `/recipes`, `/menus` | List, create, read, update, delete                          |
+| `PATCH /products/bulk`                       | Set store, "buy fresh" or "buy often" for several products  |
+| `/menus/:id/dishes`                          | Add, change and remove dishes                               |
+| `GET /menus/:id/list`                        | The shopping list                                           |
+| `POST /menus/:id/list/items`                 | Add a one-off item or a product extra                       |
+| `PATCH /list-items/:id`                      | Status, move, amount and extra of a product line            |
+| `PUT`, `DELETE /list-items/:id`              | Edit or delete a one-off item                               |
+| `POST /list-items/:id/product`               | Save a one-off item to Products, also as "buy often"        |
+| `POST /menus/:id/list/products`              | Add a name and save it to Products                          |
+| `POST /menus/:id/list/extras`                | Add several products that are not on the list               |
+| `POST /menus/:id/copy`                       | Copy a menu to a new start date                             |
+| `GET /people`                                | Members and people without the app, with their restrictions |
+| `POST /people`, `PUT`, `DELETE /people/:id`  | Add, rename and remove a person who does not use the app    |
+| `/restrictions`                              | Add, change the type of and remove an allergy or dislike    |
+| `GET /events`                                | SSE                                                         |
+| `GET /health`                                | Server and database check, no sign-in                       |
 
 Errors share one shape: `{"error":{"code":"PRODUCT_IN_USE","message":"...","details":{}}}`. Use 400 for invalid input, 401 not signed in, 403 not a member, 404 not found and 409 conflicts.
 
@@ -438,6 +441,7 @@ Warnings are calculated when read and never stored, so they are always current.
 - Add to a menu, from a recipe’s page or row, is a bottom sheet that is already filled in: the current menu, or else the coming one that starts first, the recipe’s portions and any day.
 - On Menus and Recipes, tapping a row opens it, and its dots button shows its actions in a bottom sheet, the most useful first and Delete last.
 - The stores and the household's members show only their list with a quiet “+ Add” row under it. The row, and a tap on a store, open a bottom sheet with one focused field; a store is deleted from the end of its sheet. A tap on a member opens a sheet to remove them or to leave, which asks first.
+- Allergies and dislikes have their own page, opened from the household's page, with a section for each member and each person who does not use the app. Adding one is choosing the product and then “Allergy” or “Dislike”; a tap on one opens a sheet to change its type or remove it.
 - A tap on a product opens its form in a bottom sheet; a product is deleted from the end of that sheet.
 - A row on Products shows the unit, the usual store, "Buy fresh", the pack and the brand note. Without a store, and unless it is bought fresh, the store's place says "No store" in a colour of its own.
 - The search on Products stays at the top while the list scrolls, with the bar of a selection under it. Typing in it while the list is scrolled goes back to the first results.

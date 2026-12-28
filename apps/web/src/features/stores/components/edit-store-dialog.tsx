@@ -1,9 +1,10 @@
 import type { Store } from '@grocery-planner/shared';
 import type { RefObject } from 'react';
 import { Dialog } from '@/shared/ui/dialog';
+import { NameForm } from '@/shared/ui/name-form';
 import { SheetDangerAction } from '@/shared/ui/sheet-danger-action';
 import { useUpdateStore } from '../queries';
-import { StoreForm } from './store-form';
+import { storeSaveFailures } from '../store-save-failures';
 
 interface EditStoreDialogProps {
   store: Store;
@@ -30,8 +31,9 @@ export const EditStoreDialog = ({
       fallbackFocusRef={fallbackFocusRef}
       onCancel={onCancel}
     >
-      <StoreForm
+      <NameForm
         initialName={store.name}
+        failureMessages={storeSaveFailures}
         save={({ name }) => mutateAsync({ id: store.id, name })}
         onSaved={onRenamed}
         onCancel={onCancel}

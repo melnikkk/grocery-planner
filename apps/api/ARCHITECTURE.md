@@ -34,7 +34,7 @@ app.ts, index.ts, scripts → features → auth → db → platform
 
 ### When a feature needs another feature
 
-Changing dishes, recipes, products or stores changes shopping lists in the same transaction, so `menus`, `recipes`, `products` and `stores` may import `list`. `.oxlintrc.json` allows only those directions:
+Changing dishes, recipes, products or stores changes shopping lists in the same transaction, so `menus`, `recipes`, `products` and `stores` may import `list`. Deleting a product is refused while someone has a restriction for it, so `products` may import `restrictions`. `.oxlintrc.json` allows only those directions:
 
 ```json
 "api-architecture/import-boundaries": ["error", { "featureImports": { "recipes": ["list"] } }]
@@ -106,7 +106,10 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - `features/members` owns `/me` and the members of a household. `auth/membership.ts` only answers who may sign in and links a user to their member.
 - `features/households` creates households and adds starter products to existing ones, both for command line scripts. Adding skips `changeHousehold`: the insert ignores names that exist, so it needs no lock, and a separate process cannot reach the event bus.
 - `db/insert-household.ts` creates a household with its starter products, for the command line script and the development seed. `db/insert-starter-products.ts` holds the insert it shares with the command for existing households.
+- `features/restrictions` owns the people who do not use the app and the restrictions of everyone. `GET /people` lists the members too, so one answer holds everyone who eats. A restriction shows its product's name, so a change to a product is announced as `restrictions`. Removing a member or person removes their restrictions in the database.
+- `db/select-members.ts` lists the members with the names they are shown by, for `features/members` and `features/restrictions`.
 - `db/insert-member.ts` adds a member for both features, so a taken email is refused in one place.
+- `db/assert-own-products.ts` checks that chosen products belong to the household and are not deleted, for recipes and restrictions.
 - `db/assert-own-store.ts` checks that a chosen store belongs to the household, for products, one-off items and product extras.
 - Only `auth/` writes to sessions, users and accounts. A feature that must end someone's sessions calls a function there. The development seed is the one exception.
 - `features/products` reads the recipe tables to refuse deleting a product in use, without importing `features/recipes`. A change to a product is announced as `recipes` too, because recipes show product names.

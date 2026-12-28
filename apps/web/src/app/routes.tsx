@@ -11,6 +11,7 @@ import { NewRecipePage } from '@/pages/new-recipe-page';
 import { ProductsPage } from '@/pages/products-page';
 import { RecipePage } from '@/pages/recipe-page';
 import { RecipesPage } from '@/pages/recipes-page';
+import { RestrictionsPage } from '@/pages/restrictions-page';
 import { ShoppingListPage } from '@/pages/shopping-list-page';
 import { ShoppingPage } from '@/pages/shopping-page';
 import { StartPage } from '@/pages/start-page';
@@ -38,6 +39,7 @@ export const routes: Array<RouteObject> = [
       { path: '/recipes/:id', element: <RecipePage /> },
       { path: '/recipes/:id/edit', element: <EditRecipePage /> },
       { path: '/household', element: <HouseholdPage /> },
+      { path: '/household/restrictions', element: <RestrictionsPage /> },
       { path: '/products', element: <ProductsPage /> },
       { path: '/products/stores', element: <StoresPage /> },
       { path: '*', element: <NotFoundPage /> },

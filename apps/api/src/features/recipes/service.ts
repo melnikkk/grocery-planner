@@ -1,35 +1,18 @@
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { Recipe, RecipeInput, RecipeOverview } from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
+import { assertOwnProducts } from '../../db/assert-own-products';
 import { changeHousehold, type ChangeDependencies } from '../../db/change-household';
 import type { Database, Transaction } from '../../db/client';
-import { currentProductsOf, currentRecipesOf } from '../../db/not-deleted';
+import { currentRecipesOf } from '../../db/not-deleted';
 import { products, recipeIngredients, recipes } from '../../db/schema';
-import { DomainError, notFound } from '../../platform/domain-error';
+import { notFound } from '../../platform/domain-error';
 import { recalculateListsWithRecipe } from '../list/recalculation';
 
 const summaryColumns = { id: recipes.id, name: recipes.name, portions: recipes.portions };
 
 const ownRecipe = (householdId: string, recipeId: string) =>
   and(eq(recipes.id, recipeId), currentRecipesOf(householdId));
-
-const assertOwnProducts = async (
-  transaction: Transaction,
-  householdId: string,
-  productIds: ReadonlyArray<string>,
-): Promise<void> => {
-  const own = await transaction
-    .select({ id: products.id })
-    .from(products)
-    .where(and(inArray(products.id, [...productIds]), currentProductsOf(householdId)));
-  const ownIds = new Set(own.map(({ id }) => id));
-  const missing = productIds.filter((id) => !ownIds.has(id));
-  if (missing.length > 0) {
-    throw new DomainError('conflict', 'PRODUCT_NOT_FOUND', 'A product does not exist', {
-      productIds: missing,
-    });
-  }
-};
 
 const ingredientsOf = async (
   reader: Database | Transaction,

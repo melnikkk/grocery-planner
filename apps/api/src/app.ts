@@ -14,6 +14,7 @@ import { memberRoutes } from './features/members/routes';
 import { menuRoutes } from './features/menus/routes';
 import { productRoutes } from './features/products/routes';
 import { recipeRoutes } from './features/recipes/routes';
+import { restrictionRoutes } from './features/restrictions/routes';
 import { signInOptionsRoutes } from './features/sign-in-options/routes';
 import { storeRoutes } from './features/stores/routes';
 import { maxBodyBytes, requestContext, requireJsonForWrites } from './platform/http/middleware';
@@ -102,6 +103,7 @@ export const createApp = (
   api.use(recipeRoutes({ database, events }));
   api.use(menuRoutes({ database, events }));
   api.use(listRoutes({ database, events }));
+  api.use(restrictionRoutes({ database, events }));
   api.use(eventRoutes(events, logger));
   mountProtected?.(api);
   api.use(notFoundHandler);

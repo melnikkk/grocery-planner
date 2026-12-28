@@ -391,7 +391,7 @@ describe('a product used in recipes', () => {
 
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({
-      error: { code: 'PRODUCT_IN_USE', details: { recipes: ['bread', 'Pizza'] } },
+      error: { code: 'PRODUCT_IN_USE', details: { recipes: ['bread', 'Pizza'], people: [] } },
     });
     expect((await productsOf(ana)).map((product) => product.id)).toContain(flour.id);
     expect((await removeProduct(ana, salt.id)).status).toBe(204);

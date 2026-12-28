@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lineStatuses } from '../domain/line-status';
 import { units } from '../domain/units';
+import { nameSchema } from './name';
 import { quantitySchema } from './quantity';
 import { storeSchema } from './stores';
 
@@ -68,7 +69,7 @@ const groupTargetSchema = z.discriminatedUnion('kind', [
 export type GroupTarget = z.infer<typeof groupTargetSchema>;
 
 export const oneOffInputSchema = z.strictObject({
-  name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
+  name: nameSchema,
   quantity: quantitySchema.nullable(),
   group: groupTargetSchema,
 });

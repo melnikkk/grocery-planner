@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { units } from '../domain/units';
+import { nameSchema } from './name';
 import { optionalTextSchema } from './optional-text';
 import { portionsSchema } from './portions';
 import { quantitySchema } from './quantity';
@@ -20,7 +21,7 @@ const hasDistinctProducts = (ingredients: ReadonlyArray<{ productId: string }>):
   new Set(ingredients.map(({ productId }) => productId)).size === ingredients.length;
 
 export const recipeInputSchema = z.object({
-  name: z.string().trim().min(1, 'Enter a name').max(100, 'This name is too long'),
+  name: nameSchema,
   portions: portionsSchema,
   sourceUrl: optionalTextSchema(2000, 'This address is too long').pipe(webAddressSchema.nullable()),
   note: optionalTextSchema(2000, 'This note is too long'),

@@ -1,5 +1,10 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import type { BulkProductChange, Product, ProductInput } from '@grocery-planner/shared';
+import type {
+  BulkProductChange,
+  Product,
+  ProductInput,
+  ProductInUseDetails,
+} from '@grocery-planner/shared';
 import { alphabetical } from '../../db/alphabetical';
 import { assertOwnStore } from '../../db/assert-own-store';
 import {
@@ -14,6 +19,7 @@ import { isUniqueViolation } from '../../db/unique-violation';
 import { DomainError, notFound } from '../../platform/domain-error';
 import { keepExtrasAsOneOffs } from '../list/deleted-product';
 import { recalculateListsWithProducts } from '../list/recalculation';
+import { listEaters } from '../restrictions/service';
 
 type ProductRow = typeof products.$inferSelect;
 
@@ -46,29 +52,57 @@ const refuseTakenName = (error: unknown): never => {
     : error;
 };
 
-const assertNotInRecipes = async (
+const recipesUsing = async (
   transaction: Transaction,
   householdId: string,
   productId: string,
-): Promise<void> => {
+): Promise<Array<string>> => {
   const uses = await transaction
     .select({ name: recipes.name })
     .from(recipeIngredients)
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
     .where(and(eq(recipeIngredients.productId, productId), currentRecipesOf(householdId)))
     .orderBy(alphabetical(recipes.name));
-  if (uses.length > 0) {
-    throw new DomainError('conflict', 'PRODUCT_IN_USE', 'Recipes use this product', {
-      recipes: uses.map((recipe) => recipe.name),
-    });
+  return uses.map(({ name }) => name);
+};
+
+const peopleRestricting = async (
+  transaction: Transaction,
+  householdId: string,
+  productId: string,
+): Promise<Array<string>> => {
+  const eaters = await listEaters(transaction, householdId);
+  return eaters
+    .filter(({ restrictions }) => restrictions.some(({ product }) => product.id === productId))
+    .map(({ name }) => name);
+};
+
+const assertNotInUse = async (
+  transaction: Transaction,
+  householdId: string,
+  productId: string,
+): Promise<void> => {
+  const details: ProductInUseDetails = {
+    recipes: await recipesUsing(transaction, householdId, productId),
+    people: await peopleRestricting(transaction, householdId, productId),
+  };
+  if (details.recipes.length > 0 || details.people.length > 0) {
+    throw new DomainError(
+      'conflict',
+      'PRODUCT_IN_USE',
+      'Recipes, allergies or dislikes use this product',
+      details,
+    );
   }
 };
 
-// Stores count their products and recipes show product names, so they change together.
+// Stores count their products, and recipes and restrictions show product names, so they
+// change together.
 export const publishProductChange = (afterCommit: AfterCommit): void => {
   afterCommit.publish({ topic: 'products' });
   afterCommit.publish({ topic: 'stores' });
   afterCommit.publish({ topic: 'recipes' });
+  afterCommit.publish({ topic: 'restrictions' });
 };
 
 export const listProducts = async (
@@ -149,7 +183,7 @@ export const deleteProduct = (
   productId: string,
 ): Promise<void> =>
   changeHousehold(dependencies, householdId, async (transaction, afterCommit) => {
-    await assertNotInRecipes(transaction, householdId, productId);
+    await assertNotInUse(transaction, householdId, productId);
     const deleted = await transaction
       .update(products)
       .set({ deletedAt: new Date() })

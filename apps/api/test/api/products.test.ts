@@ -290,7 +290,7 @@ describe('another household', () => {
 });
 
 describe('live updates', () => {
-  it('tell the same household that products, store counts and recipes changed', async () => {
+  it('tell the same household that products, and what shows them, changed', async () => {
     const ben = await watchEvents(app, events, benEmail);
     const cleo = await watchEvents(app, events, cleoEmail);
 
@@ -299,7 +299,7 @@ describe('live updates', () => {
     await changeSeveral(ana, { productIds: [product.id], buyFresh: true });
     await remove(ana, product.id);
 
-    const once = [changedFrame('products'), changedFrame('stores'), changedFrame('recipes')];
+    const once = ['products', 'stores', 'recipes', 'restrictions'].map(changedFrame);
     expect(ben.frames).toEqual([...once, ...once, ...once, ...once]);
     expect(cleo.frames).toEqual([]);
   });
