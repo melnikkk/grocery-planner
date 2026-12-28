@@ -1,6 +1,7 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { FakeEventSource } from '@/test-support/fake-event-source';
+import { fakeMatchMedia, resetMedia } from '@/test-support/fake-media';
 
 // jsdom has no modal dialogs. Like a browser, closing one returns focus to what had it before.
 const focusedBefore = new WeakMap<HTMLDialogElement, Element | null>();
@@ -22,6 +23,8 @@ HTMLDialogElement.prototype.close = function close() {
 beforeEach(() => {
   FakeEventSource.instances = [];
   vi.stubGlobal('EventSource', FakeEventSource);
+  resetMedia();
+  vi.stubGlobal('matchMedia', fakeMatchMedia);
 });
 
 afterEach(() => {

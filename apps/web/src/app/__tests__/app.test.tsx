@@ -9,17 +9,20 @@ import { apiError, json } from '@/test-support/api-responses';
 import { emptyOverview } from '@/test-support/menu-server';
 import { session } from '@/test-support/session';
 import { ErrorBoundary } from '../error-boundary';
+import { ThemeProvider } from '../theme-provider';
 import { createQueryClient } from '../query-client';
 import { routes } from '../routes';
 
 const renderAt = (path: string) => {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
-    <QueryClientProvider client={createQueryClient()}>
-      <SessionContext value={session}>
-        <RouterProvider router={router} />
-      </SessionContext>
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <QueryClientProvider client={createQueryClient()}>
+        <SessionContext value={session}>
+          <RouterProvider router={router} />
+        </SessionContext>
+      </QueryClientProvider>
+    </ThemeProvider>,
   );
   return router;
 };

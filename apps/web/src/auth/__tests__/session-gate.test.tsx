@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '@/shared/api/client';
 import { createQueryClient } from '@/app/query-client';
+import { ThemeProvider } from '@/app/theme-provider';
 import { HouseholdPage } from '@/pages/household-page';
 import { navigateTo } from '../navigate';
 import { SessionGate } from '../session-gate';
@@ -78,7 +79,9 @@ const renderGate = (client: QueryClient = createQueryClient()) => {
     <QueryClientProvider client={client}>
       <SessionGate>
         <MemoryRouter>
-          <HouseholdPage />
+          <ThemeProvider>
+            <HouseholdPage />
+          </ThemeProvider>
         </MemoryRouter>
       </SessionGate>
     </QueryClientProvider>,
