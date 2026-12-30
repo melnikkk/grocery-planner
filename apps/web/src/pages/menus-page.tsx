@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { HouseholdLink } from '@/features/members/components/household-link';
-import { MenuList } from '@/features/menus/components/menu-list';
+import { MenuList } from '@/features/menus/manage/menu-list';
 import { useMenus } from '@/features/menus/queries';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { buttonVariants } from '@/shared/ui/button';

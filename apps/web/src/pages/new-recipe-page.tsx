@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
-import { RecipeForm } from '@/features/recipes/components/recipe-form';
-import { useAddRecipe } from '@/features/recipes/queries';
-import { emptyRecipe } from '@/features/recipes/recipe-form-values';
+import { RecipeForm } from '@/features/recipes/editing/recipe-form';
+import { useAddRecipe } from '@/features/recipes/mutations';
+import { emptyRecipe } from '@/features/recipes/editing/recipe-form-values';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 
 export const NewRecipePage = () => {

@@ -1,6 +1,6 @@
 import { Switch } from '@/shared/ui/switch';
 import { useTheme } from '../theme-context';
-import { FridgeSwitch } from './fridge-switch';
+import { FridgeSwitch } from '../fridge/fridge-switch';
 
 export const LookSection = () => {
   const { preference, setPreference, chosenTheme, shownTheme } = useTheme();

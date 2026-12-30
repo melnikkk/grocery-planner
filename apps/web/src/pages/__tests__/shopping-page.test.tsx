@@ -7,7 +7,7 @@ import type { MenuOverview } from '@grocery-planner/shared';
 import { createQueryClient } from '@/app/query-client';
 import { routes } from '@/app/routes';
 import { SessionContext } from '@/auth/session-context';
-import { readLastListMenu, writeLastListMenu } from '@/features/menus/last-list-menu';
+import { readLastListMenu, writeLastListMenu } from '@/features/menus/list-menu/last-list-menu';
 import { queryKeys } from '@/shared/api/query-keys';
 import { apiError, json } from '@/test-support/api-responses';
 import { emptyOverview } from '@/test-support/menu-server';

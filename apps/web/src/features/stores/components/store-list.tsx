@@ -1,8 +1,8 @@
 import type { ListedStore, Store } from '@grocery-planner/shared';
 import { useState, type RefObject } from 'react';
 import { OpenRow } from '@/shared/ui/open-row';
-import { DeleteStoreDialog } from './delete-store-dialog';
-import { EditStoreDialog } from './edit-store-dialog';
+import { DeleteStoreDialog } from '../editing/delete-store-dialog';
+import { EditStoreDialog } from '../editing/edit-store-dialog';
 
 type OpenDialog = { kind: 'edit' | 'delete'; store: Store };
 

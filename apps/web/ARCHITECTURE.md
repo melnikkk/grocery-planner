@@ -10,9 +10,11 @@ src/
 ├── app/                router, providers, layout, error screens
 ├── pages/              one file per screen, combines features
 ├── features/<name>/    one domain, such as members, recipes or list
-│   ├── components/     the feature's React components
 │   ├── api.ts          requests to the server
-│   └── queries.ts      React Query hooks for reading and changing data
+│   ├── queries.ts      React Query hooks for reading data
+│   ├── mutations.ts    React Query hooks for changing data
+│   ├── components/     components that put the sub-folders together
+│   └── <sub-folder>/   everything for one thing a member does
 ├── auth/               session, sign-in and sign-out
 ├── shared/             code that knows nothing about a feature
 │   ├── api/            fetch client, query keys, live updates
@@ -23,6 +25,16 @@ src/
 ```
 
 Create a folder when it is first needed.
+
+## Inside a feature
+
+Every feature has this shape, whatever its size:
+
+- **Sub-folder:** one thing a member does, such as `adding`. It holds its components, hooks, rules and `__tests__`, with no other folders.
+- **Feature root:** only `.ts` files that several sub-folders use. Shared components get their own sub-folder, such as `list/amount`.
+- **`components/`:** only components that combine sub-folders or stand on their own. Sub-folders do not import from it.
+- **`queries.ts`** only reads data, and **`mutations.ts`** only changes it.
+- Sub-folders never import each other in both directions.
 
 ## Import rules
 
@@ -50,15 +62,16 @@ Explain why in the pull request. Never allow both directions: if two features ne
 
 ## Where does new code go?
 
-| Code                                         | Place                          |
-| -------------------------------------------- | ------------------------------ |
-| A screen with its own address                | `pages/`, and `app/routes.tsx` |
-| A component, request or hook for one domain  | `features/<name>/`             |
-| The signed-in user, or signing in and out    | `auth/`                        |
-| A component or hook with no domain knowledge | `shared/ui/`, `shared/hooks/`  |
-| A query key that live updates refresh        | `shared/api/query-keys.ts`     |
-| Something that wraps the whole app           | `app/`                         |
-| A rule or schema that the API also needs     | `packages/shared`              |
+| Code                                            | Place                                                   |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| A screen with its own address                   | `pages/`, and `app/routes.tsx`                          |
+| A component, hook or rule for one action        | `features/<name>/<sub-folder>/`                         |
+| A request, or a hook that reads or changes data | `api.ts`, `queries.ts` or `mutations.ts` of the feature |
+| The signed-in user, or signing in and out       | `auth/`                                                 |
+| A component or hook with no domain knowledge    | `shared/ui/`, `shared/hooks/`                           |
+| A query key that live updates refresh           | `shared/api/query-keys.ts`                              |
+| Something that wraps the whole app              | `app/`                                                  |
+| A rule or schema that the API also needs        | `packages/shared`                                       |
 
 Keep pages thin: they set the layout and connect features, without requests or business rules. Do not move code to `shared/` because it might be reused, only when a second place needs it.
 
@@ -79,7 +92,7 @@ Keep pages thin: they set the layout and connect features, without requests or b
 
 Ticks, "Already at home", moves, portions and days show before they are saved. Forms wait for the server and keep the input if saving fails.
 
-For list lines, `features/list/queries.ts` and `line-changes.ts` do this without changing the cache first:
+For list lines, `use-line-changes.ts` and `line-changes.ts` in `features/list` do this without changing the cache first:
 
 1. The saved lines are shown with the unsaved changes laid over them. Each change is a mutation. A later change of the same sort on the same line replaces it, and a tick and a move do not replace each other.
 2. Changes to one line are sent in order, with a React Query `scope`. A request is given up after 5 seconds.
@@ -119,13 +132,13 @@ A request that timed out may still have been saved. The refetch then shows it an
 
 `lint/architecture.ts` holds the rules, and `lint/__tests__` tests them. The [root guide](../../ARCHITECTURE.md#how-the-rules-are-enforced) explains how they run.
 
-| Rule                                 | Reports                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `web-architecture/file-location`     | Unknown top-level folders, loose files in `src` or `features`, components outside `components/`   |
-| `web-architecture/import-boundaries` | Upward imports, imports between features, relative paths to another folder, test code in app code |
+| Rule                                 | Reports                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `web-architecture/file-location`     | Unknown top-level folders, loose files in `src` or `features`, components directly in a feature's root |
+| `web-architecture/import-boundaries` | Upward imports, imports between features, relative paths to another folder, test code in app code      |
 
 Oxlint's `react/no-multi-comp` also allows only one React component per file, tests included. Give a second component, or props that several components share, their own file. A helper component for one test goes next to it in `__tests__/`, and one for several tests goes in `test-support/`.
 
 The built-in `no-restricted-imports` was not used because it only compares import text. It cannot tell which feature `../api` belongs to, and every folder depth would need its own copy of the rules.
 
-The rules do not check the names of files inside a feature or whether a page is thin. Check those in review.
+The rules do not check the names of files inside a feature or whether a page is thin, nor the imports between the sub-folders of a feature. Check those in review.

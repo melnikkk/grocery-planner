@@ -86,6 +86,6 @@ it('gives no component a fixed color, except the fridge and the browser bar', ()
 
   expect(offenders.toSorted()).toEqual([
     'app/apply-theme.ts',
-    'features/theme/components/fridge-drawing.tsx',
+    'features/theme/fridge/fridge-drawing.tsx',
   ]);
 });

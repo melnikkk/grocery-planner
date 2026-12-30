@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { openCount } from '../line-changes';
-import { useList, useListWithChanges } from '../queries';
+import { useList } from '../queries';
+import { useListWithChanges } from '../use-line-changes';
 
 export const ShoppingListLink = ({ menuId }: { menuId: string }) => {
   const { data } = useList(menuId);

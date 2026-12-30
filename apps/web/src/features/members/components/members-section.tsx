@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { useSession } from '@/auth/session-context';
 import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { AddRow } from '@/shared/ui/add-row';
-import { AddMemberDialog } from './add-member-dialog';
-import { MemberList } from './member-list';
+import { AddMemberDialog } from '../adding/add-member-dialog';
+import { MemberList } from '../managing/member-list';
 
 export const MembersSection = () => {
   const { me } = useSession();

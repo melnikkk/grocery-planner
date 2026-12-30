@@ -1,10 +1,11 @@
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { AddToMenuDialog } from '@/features/menus/components/add-to-menu-dialog';
-import { RecipeActions } from '@/features/recipes/components/recipe-actions';
-import { RecipeDetails } from '@/features/recipes/components/recipe-details';
-import { useDeleteRecipe, useRecipe } from '@/features/recipes/queries';
+import { AddToMenuDialog } from '@/features/menus/add-to-menu/add-to-menu-dialog';
+import { RecipeActions } from '@/features/recipes/browsing/recipe-actions';
+import { RecipeDetails } from '@/features/recipes/browsing/recipe-details';
+import { useDeleteRecipe } from '@/features/recipes/mutations';
+import { useRecipe } from '@/features/recipes/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { ActionsButton } from '@/shared/ui/actions-button';
