@@ -4,10 +4,10 @@ import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { AddRow } from '@/shared/ui/add-row';
 import { QueryContent } from '@/shared/ui/query-content';
 import { useEaters } from '../queries';
-import { AddPersonDialog } from './add-person-dialog';
-import { EaterRestrictions } from './eater-restrictions';
-import { EditPersonDialog } from './edit-person-dialog';
-import { RemovePersonDialog } from './remove-person-dialog';
+import { AddPersonDialog } from '../people/add-person-dialog';
+import { EaterRestrictions } from '../editing/eater-restrictions';
+import { EditPersonDialog } from '../people/edit-person-dialog';
+import { RemovePersonDialog } from '../people/remove-person-dialog';
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit' | 'remove'; person: Person };
 

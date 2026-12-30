@@ -9,15 +9,15 @@ import { NameSearchField } from '@/shared/ui/name-search-field';
 import { NameSearchResults } from '@/shared/ui/name-search-results';
 import { QueryContent } from '@/shared/ui/query-content';
 import { SafeAreaCover } from '@/shared/ui/safe-area-cover';
+import { ProductList } from '../browsing/product-list';
+import { StoreFilter } from '../browsing/store-filter';
+import { useStoreFilter } from '../browsing/use-store-filter';
+import { ProductSelection } from '../bulk-editing/product-selection';
+import { AddProductDialog } from '../editing/add-product-dialog';
+import { DeleteProductDialog } from '../editing/delete-product-dialog';
+import { EditProductDialog } from '../editing/edit-product-dialog';
 import { noProductsMessage } from '../no-products-message';
 import { useProducts } from '../queries';
-import { useStoreFilter } from '../use-store-filter';
-import { AddProductDialog } from './add-product-dialog';
-import { DeleteProductDialog } from './delete-product-dialog';
-import { EditProductDialog } from './edit-product-dialog';
-import { ProductList } from './product-list';
-import { ProductSelection } from './product-selection';
-import { StoreFilter } from './store-filter';
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit' | 'delete'; product: Product };
 

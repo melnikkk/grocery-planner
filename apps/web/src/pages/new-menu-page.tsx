@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
-import { MenuForm } from '@/features/menus/components/menu-form';
-import { useAddMenu } from '@/features/menus/queries';
+import { MenuForm } from '@/features/menus/manage/menu-form';
+import { useAddMenu } from '@/features/menus/mutations';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 
 export const NewMenuPage = () => {

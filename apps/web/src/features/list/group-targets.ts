@@ -1,4 +1,17 @@
-import { groupKeyOf, type GroupTarget, type ListGroup, type Store } from '@grocery-planner/shared';
+import {
+  groupKeyOf,
+  type GroupTarget,
+  type ListGroup,
+  type ListLine,
+  type Store,
+} from '@grocery-planner/shared';
+
+export const groupTitle = (group: ListLine['group']): string => {
+  if (group.kind === 'store') {
+    return group.store.name;
+  }
+  return group.kind === 'fresh' ? 'Buy fresh' : 'Any store';
+};
 
 export const storeGroups = (stores: ReadonlyArray<Store>): Array<ListGroup> =>
   stores.map(({ id, name }) => ({ kind: 'store', store: { id, name } }));

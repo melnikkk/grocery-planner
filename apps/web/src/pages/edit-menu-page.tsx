@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
-import { MenuForm } from '@/features/menus/components/menu-form';
-import { useMenuToEdit, useUpdateMenu } from '@/features/menus/queries';
+import { MenuForm } from '@/features/menus/manage/menu-form';
+import { useUpdateMenu } from '@/features/menus/mutations';
+import { useMenuToEdit } from '@/features/menus/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';

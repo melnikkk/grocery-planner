@@ -1,7 +1,8 @@
 import { useParams } from 'react-router';
-import { RecipeForm } from '@/features/recipes/components/recipe-form';
-import { useRecipeToEdit, useUpdateRecipe } from '@/features/recipes/queries';
-import { toFormValues } from '@/features/recipes/recipe-form-values';
+import { RecipeForm } from '@/features/recipes/editing/recipe-form';
+import { useUpdateRecipe } from '@/features/recipes/mutations';
+import { useRecipeToEdit } from '@/features/recipes/queries';
+import { toFormValues } from '@/features/recipes/editing/recipe-form-values';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';

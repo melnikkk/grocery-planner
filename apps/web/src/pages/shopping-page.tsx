@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router';
 import { HouseholdLink } from '@/features/members/components/household-link';
-import { readLastListMenu } from '@/features/menus/last-list-menu';
-import { menuToShop } from '@/features/menus/menu-to-shop';
+import { readLastListMenu } from '@/features/menus/list-menu/last-list-menu';
+import { menuToShop } from '@/features/menus/list-menu/menu-to-shop';
 import { useMenus } from '@/features/menus/queries';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { buttonVariants } from '@/shared/ui/button';

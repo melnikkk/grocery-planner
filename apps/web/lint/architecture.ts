@@ -45,7 +45,7 @@ export const locationProblem = (file: string): string | undefined => {
     return 'Put this file in a feature folder: features/<name>/.';
   }
   return rest.length === 1 && file.endsWith('.tsx')
-    ? 'Put feature components in features/<name>/components/.'
+    ? 'Put feature components in a sub-folder: features/<name>/<sub-folder>/ or features/<name>/components/.'
     : undefined;
 };
 

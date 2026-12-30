@@ -3,7 +3,7 @@ import { useAnnouncer } from '@/shared/hooks/use-announcer';
 import { AddRow } from '@/shared/ui/add-row';
 import { QueryContent } from '@/shared/ui/query-content';
 import { useStores } from '../queries';
-import { AddStoreDialog } from './add-store-dialog';
+import { AddStoreDialog } from '../editing/add-store-dialog';
 import { StoreList } from './store-list';
 
 export const StoresSection = () => {

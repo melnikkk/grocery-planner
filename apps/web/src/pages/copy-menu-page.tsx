@@ -1,7 +1,8 @@
 import { useNavigate, useParams } from 'react-router';
 import { formatDateRange } from '@/features/menus/calendar-days';
-import { CopyMenuForm } from '@/features/menus/components/copy-menu-form';
-import { useCopyMenu, useMenu } from '@/features/menus/queries';
+import { CopyMenuForm } from '@/features/menus/manage/copy-menu-form';
+import { useCopyMenu } from '@/features/menus/mutations';
+import { useMenu } from '@/features/menus/queries';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { usePageTitle } from '@/shared/hooks/use-page-title';

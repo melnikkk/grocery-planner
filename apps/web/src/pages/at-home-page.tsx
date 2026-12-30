@@ -1,9 +1,9 @@
 import { Link, useLocation, useParams } from 'react-router';
-import { AtHomeCheck } from '@/features/list/components/at-home-check';
+import { AtHomeCheck } from '@/features/list/at-home/at-home-check';
 import { useList } from '@/features/list/queries';
-import { MissingListMenu } from '@/features/menus/components/missing-list-menu';
+import { MissingListMenu } from '@/features/menus/list-menu/missing-list-menu';
 import { useMenu } from '@/features/menus/queries';
-import { FoodWarningsNotice } from '@/features/restrictions/components/food-warnings-notice';
+import { FoodWarningsNotice } from '@/features/restrictions/warnings/food-warnings-notice';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
 import { QueryContent } from '@/shared/ui/query-content';
