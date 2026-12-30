@@ -1,9 +1,9 @@
 # Grocery Planner: Starter Products
 
-Status: draft v0.1. The 120 products every new household starts with (US-17).
+The 120 products every new household starts with. A test checks that `apps/api/src/db/starter-products.ts` has the same list.
 
-- The unit is only the usual one. A recipe can use any unit from US-03.
-- Store, pack size and brand note are empty and "buy fresh" is off, because they differ between households.
+- The unit is only the usual one. A recipe can use any unit.
+- Store, pack size and brand note are empty and "buy fresh" and "buy often" are off, because they differ between households.
 - The headings only make this file easier to review. The app has no product categories.
 
 ## Vegetables

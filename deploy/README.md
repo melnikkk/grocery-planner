@@ -2,6 +2,13 @@
 
 The app runs as two containers (`app`, `postgres`) from `compose.yaml`. Tailscale runs on the Pi itself and Funnel forwards the public address to `127.0.0.1:3001`. Nothing else is exposed. Replace every `<placeholder>` below with your own value; none of them belongs in the repository.
 
+## Before the first setup
+
+- Choose the final machine and tailnet names first. They make up the public address, and changing it means that everyone installs the app and signs in again.
+- Anyone on the internet can reach the Funnel address, so sign-in is the only protection. Never put anything else behind Funnel, and never write the address in the repository.
+- In Google Cloud, create an OAuth client that requests only email and profile, with the redirect address `https://<your Funnel address>/api/auth/callback/google`. If Google does not let you publish it with a `ts.net` address, keep it in testing mode and add each member as a test user.
+- Keep the address, the details of the Pi and the backup location in a private note, and secrets in a password manager.
+
 ## First setup
 
 1. Install a 64-bit OS, Docker with Compose, [rclone](https://rclone.org) and Tailscale. Keep the Docker data folder (`/var/lib/docker`) on an SSD.
@@ -87,3 +94,7 @@ Use an external uptime monitor (for example UptimeRobot or healthchecks.io) on `
 ## Check that the real client address arrives
 
 Make several wrong sign-in attempts from your phone on mobile data and from another network. Each network must be counted separately (the limit is 20 per 15 minutes): a block on one must not block the other.
+
+## Move to a hosted server
+
+An outage at home makes the list unavailable. If that happens too often, Railway is the fallback: build the same image for its architecture, restore the latest backup there, and set the new address in `APP_ORIGIN` and in the Google client. The code does not change, but the address does, so everyone signs in and installs the app again. Buying a domain first avoids that.

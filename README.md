@@ -4,7 +4,7 @@
 
 A shared grocery planner for a household: plan menus from recipes and get one shopping list that stays in sync across phones.
 
-The project is at an early stage: members can sign in, manage who belongs to their household, define the stores they visit and the products they buy, manage their recipes, plan menus from them, see the shopping list of each menu, add extras to it, adjust it, keep it up to date while the menu changes, tick off what they take while shopping in parallel, move what a store has run out of to another one and record who is allergic to or dislikes what, which menus and shopping lists then warn about. The other features come story by story.
+Members save recipes, plan menus from them, add extras, split up over the stores and tick off one list together. The app also warns about allergies and dislikes. [PRODUCT.md](PRODUCT.md) describes what it does and the rules it follows.
 
 ## Prerequisites
 

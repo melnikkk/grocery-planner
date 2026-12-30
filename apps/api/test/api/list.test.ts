@@ -119,7 +119,7 @@ describe('GET /api/menus/:id/list', () => {
     expect([response.status, response.body]).toEqual([200, []]);
   });
 
-  it('lists the worked example of US-08 alphabetically', async () => {
+  it('lists the worked example alphabetically', async () => {
     const { menuId, storeA } = await addExample();
     const inStoreA = { kind: 'store', store: storeA };
     const pack = { amount: 1, unit: 'kg' };

@@ -1,6 +1,6 @@
 # API architecture
 
-How `apps/api/src` is organised, which imports are allowed and how to write a feature. The [root guide](../../ARCHITECTURE.md) shows how the API fits with the rest, and `docs/TECH.md` explains the wider decisions.
+How `apps/api/src` is organised, which imports are allowed and how to write a feature. The [root guide](../../ARCHITECTURE.md) shows how the API fits with the rest and lists the main decisions.
 
 ## Layers
 
@@ -101,6 +101,8 @@ export const removeMember = (
 
 Throwing inside a transaction is correct, because the exception is what rolls it back. Do not check for duplicates before inserting: insert, then use `isUniqueViolation` to recognise the refused row. Checking first leaves a race.
 
+Every error has the same shape: `{"error":{"code":"PRODUCT_IN_USE","message":"...","details":{}}}`. It never contains a stack trace or SQL.
+
 ### Data ownership
 
 - `features/members` owns `/me` and the members of a household. `auth/membership.ts` only answers who may sign in and links a user to their member.
@@ -120,6 +122,82 @@ Throwing inside a transaction is correct, because the exception is what rolls it
 - Saving a one-off item to Products, and adding a new name while saving it, live in `features/products`, because they may create a product and `list` must not import `products`.
 - `db/menu-dates.ts` holds the rules for when a menu is current and when it has ended. The second is shared by `features/menus`, which reports it, and `features/list`, which stops recalculating.
 - All tables stay in `db/schema.ts`, because they reference each other across features.
+
+## Routes
+
+Everything is JSON under `/api`. `/stores`, `/products`, `/recipes` and `/menus` have the usual routes to list, create, change and delete. The others:
+
+| Route                                            | Purpose                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `GET /me`                                        | The user, the household and its members                       |
+| `POST /members`, `DELETE /members/:id`           | Add by email, remove                                          |
+| `PATCH /products/bulk`                           | Set the store, "buy fresh" or "buy often" of several products |
+| `/menus/:id/dishes`                              | Add, change and remove dishes                                 |
+| `POST /menus/:id/copy`                           | Copy a menu to a new start date                               |
+| `GET /menus/:id/list`                            | The shopping list                                             |
+| `POST /menus/:id/list/items`                     | Add a one-off item or a product extra                         |
+| `POST /menus/:id/list/products`                  | Add a name and save it to Products                            |
+| `POST /menus/:id/list/extras`                    | Add several products that are not on the list                 |
+| `PATCH /list-items/:id`                          | One change to a line: status, move, amount or extra           |
+| `PUT`, `DELETE /list-items/:id`                  | Edit or delete a one-off item                                 |
+| `POST /list-items/:id/product`                   | Save a one-off item to Products                               |
+| `GET /people`                                    | Members and people without the app, with their restrictions   |
+| `POST /people`, `PUT`, `DELETE /people/:id`      | Add, rename and remove a person without the app               |
+| `/restrictions`                                  | Add, change the type of and remove an allergy or dislike      |
+| `GET /events`                                    | Live updates                                                  |
+| `/auth/*`, `GET /sign-in-options`, `GET /health` | The only routes that need no membership                       |
+
+Requests set the result, such as `{"status":"taken"}`, and never toggle, so a retry is safe.
+
+## Sign-in and access
+
+1. Better Auth handles `/api/auth/*`. `auth/routes.ts` lets through only the endpoints the app uses, and is mounted before `express.json()`, because it reads the body itself.
+2. Before a user is created, a database hook checks that their verified Google email is in `members`. If not, sign-in is refused and nothing is stored.
+3. Sessions are rows in our database, with an HTTP-only, same-site cookie. They last 90 days and are extended at most once a day. Better Auth's default of 7 days is too short for a trip every two weeks.
+4. Every request behind `requireMember` looks up the member again, so removing one takes effect at once. It also deletes their sessions and closes their live connections. A signed-in user without a membership is linked to an unclaimed member with their verified email, which covers someone who was removed and added again. Without one, the answer is 403 `NOT_A_MEMBER`.
+5. The name and picture are updated from Google at each sign-in, the email never is. Google's tokens are not stored.
+
+`members.email` and `members.user_id` are each unique over all households. Together they enforce one household for each person.
+
+## Live updates
+
+`GET /api/events` is one server-sent events stream for each open app. An event only says what to refetch: `{"topic":"list","menuId":"..."}`. The topics are in `packages/shared/src/schemas/live-event.ts`.
+
+- `changeHousehold` publishes after the commit, and only to the same household.
+- A ping goes out every 15 seconds, so that the client notices a dead connection.
+- The event bus is in memory, so exactly one API process may run. Move to PostgreSQL `LISTEN/NOTIFY` before running more.
+
+## Consistency
+
+`changeHousehold` locks the household row with `SELECT ... FOR UPDATE`, so changes in one household run one at a time. This prevents conflicting recalculations and deadlocks, and costs nothing noticeable at the size of a household.
+
+Whether a menu has ended is decided at each write, from the end date and the household's time zone. No scheduled job is needed.
+
+## Database
+
+`db/schema.ts` is the reference for tables and constraints. What it does not explain:
+
+- Amounts are `numeric(12,3)`. The amounts of a list line are `numeric(18,3)`, because they add up many amounts times many portions.
+- An amount and its unit are both set or both empty. An ingredient without them is "to taste".
+- `list_items` holds product lines and one-off items together, because both are ticked, moved and edited in the same way.
+- A list line copies the product's name, brand note and pack size, so that the list of an ended menu stays as it was.
+- `group` and `store_id` are a line's normal group. `moved_group` and `moved_store_id` are set only while it is moved.
+- A partial unique index allows one open line for each product on a menu.
+- Deleting a store moves its lines, and the lines moved to it, to "Any store" in the same transaction.
+- Food warnings are not stored. The browser works them out from the restrictions.
+
+The [shared guide](../../packages/shared/ARCHITECTURE.md) explains `covered_*`, `extra_*`, `is_needed` and the recalculation.
+
+Migrations must keep working with the previous release, because a rollback deploys the old version on the new schema.
+
+## Security and reliability
+
+- Helmet sets a content security policy without inline scripts or styles. State-changing routes accept only JSON, up to 100 kB.
+- Sign-in attempts are limited by address and writes by user. `X-Forwarded-For` counts only from `TRUSTED_PROXY_ADDRESS`; otherwise everyone behind Funnel would look like one client.
+- Database queries stop after 10 seconds.
+- On `SIGTERM` the server stops accepting requests, closes live connections, finishes running requests and closes the pool, for at most 10 seconds.
+- Logs are JSON with a request ID, which the answer has as `X-Request-Id`. Error messages are not logged, because database errors can carry the data of a query.
+- The server refuses to start with `AUTH_MODE=test` in production, and listens only on this machine in that mode.
 
 ## Tests
 
