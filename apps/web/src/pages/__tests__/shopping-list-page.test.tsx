@@ -8,7 +8,7 @@ import { menu, productLine, openShoppingList, shownGroups } from '@/test-support
 
 const kilogramPack = { amount: 1, unit: 'kg' } as const;
 
-// The worked example of US-08, in the alphabetical order of the server.
+// The worked example of PRODUCT.md, in the alphabetical order of the server.
 const example: Array<ProductLine> = [
   productLine(1, 'Eggs', { pcs: 3 }),
   productLine(2, 'Milk', { ml: 750 }),
@@ -48,7 +48,7 @@ const openList = async () => {
 };
 
 describe('the shopping list of a menu', () => {
-  it('shows the worked example of US-08 by group', async () => {
+  it('shows the worked example by group', async () => {
     await openList();
 
     expect(shownGroups()).toEqual([

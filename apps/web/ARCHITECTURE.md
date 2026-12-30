@@ -1,6 +1,6 @@
 # Web app architecture
 
-How `apps/web/src` is organised and which imports are allowed. The [root guide](../../ARCHITECTURE.md) shows how the web app fits with the rest, and `docs/TECH.md` explains the wider decisions.
+How `apps/web/src` is organised and which imports are allowed. The [root guide](../../ARCHITECTURE.md) shows how the web app fits with the rest and lists the main decisions.
 
 ## Layers
 
@@ -22,7 +22,7 @@ src/
 └── test-support/       fakes and helpers for tests
 ```
 
-Create a folder when a story first needs it.
+Create a folder when it is first needed.
 
 ## Import rules
 
@@ -67,6 +67,53 @@ Keep pages thin: they set the layout and connect features, without requests or b
 - React Query holds server data. The URL and component state hold the rest, and there is no global state library.
 - `shared/api/live-updates.tsx` receives server events and refetches the matching queries. A query updates live only if its key matches the one in `shared/api/query-keys.ts`.
 - `SessionGate` renders the app only for a member of a household. Below it, `useSession` always returns the member's data.
+- Warnings about allergies and dislikes are worked out in the browser: recipes and dishes carry the IDs of their products, and one request brings everyone's restrictions. If that request fails, the page says so, because a missing warning would look like safe food.
+
+### Staying connected
+
+- On every connect, the active queries are refetched, because events may have been missed.
+- If nothing arrives for 35 seconds, or the connection closes, it reconnects with growing delays of up to 10 seconds. It also reconnects when the app returns to the foreground or the phone is online again.
+- After a second without a connection, a small "Reconnecting…" notice appears. A lost session shows the sign-in screen.
+
+### Changes that show at once
+
+Ticks, "Already at home", moves, portions and days show before they are saved. Forms wait for the server and keep the input if saving fails.
+
+For list lines, `features/list/queries.ts` and `line-changes.ts` do this without changing the cache first:
+
+1. The saved lines are shown with the unsaved changes laid over them. Each change is a mutation. A later change of the same sort on the same line replaces it, and a tick and a move do not replace each other.
+2. Changes to one line are sent in order, with a React Query `scope`. A request is given up after 5 seconds.
+3. After a failure, the saved line shows again with "Not saved" and a retry. There is nothing to roll back, so a failure can never undo a newer change. A move to a store that was deleted can only be dismissed.
+4. After a success, running list queries are cancelled, the answer is written to the cache and the list is refetched, so a line never flickers back.
+
+A request that timed out may still have been saved. The refetch then shows it and clears the message.
+
+## Screens
+
+- An action on one thing opens in a bottom sheet, with deleting at the end. A row opens its page, and its dots button opens its actions.
+- The main button floats above the tabs, in the same place on every screen.
+- The store filter is in the URL, so it is personal and survives a refresh. The last list used and the theme are saved on the device.
+- Save and Cancel go back to the page that editing was opened from.
+- Dialogs use the native `<dialog>` element in `shared/ui/dialog.tsx`, because shadcn/ui's dialogs inject a `<style>` element that the content security policy blocks.
+- Use shadcn/ui for standard elements and add a component when it is first needed. Do not add another component or styling library.
+
+## Colors and theme
+
+`src/index.css` defines the Basil theme: shadcn/ui's color variables with our own values. Components use these variables, never a fixed color, and each has one job in both themes:
+
+| Variable      | For                                                                  |
+| ------------- | -------------------------------------------------------------------- |
+| `primary`     | The one main button of a screen, ticks, progress and the current tab |
+| `accent`      | What is selected, with a `primary` outline                           |
+| `input`       | The outline of fields and other controls                             |
+| `border`      | Lines between rows                                                   |
+| `destructive` | Errors, deleting and allergies, always with words or an icon         |
+| `warning`     | What needs attention, such as "No store"                             |
+
+- The theme is the `dark` class on the root element, set by `app/theme-provider.tsx`. `public/theme.js` sets it before the first paint; a test checks that both read the saved choice in the same way. `next-themes` was not used, because its inline script is blocked by the content security policy.
+- The color variables fade between the themes. Elements have no color transition of their own, which would lag behind.
+- The timing of the fridge switch is in both `light-delays.ts` and `fridge.css`, which must match.
+- A test checks the contrast of the color pairs in use.
 
 ## How the rules are enforced
 

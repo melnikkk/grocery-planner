@@ -20,7 +20,7 @@ const kilogramPack: Quantity = { amount: 1, unit: 'kg' };
 const lineOf = (uses: Array<IngredientUse>, pack: Quantity | null = null): string | null =>
   amountText({ need: needOf(uses), pack });
 
-describe('the worked example of US-08', () => {
+describe('the worked example', () => {
   it('adds up every product of the three recipes', () => {
     expect({
       pizzaFlour: lineOf([pizza({ amount: 500, unit: 'g' })], kilogramPack),

@@ -125,7 +125,7 @@ const listFrame = `event: changed\ndata: {"topic":"list","menuId":`;
 const listFrames = (frames: ReadonlyArray<string>) =>
   frames.filter((frame) => frame.startsWith(listFrame));
 
-describe('the worked examples of US-12', () => {
+describe('the worked examples of a changed plan', () => {
   it('adds a line for 300 g when 800 g are needed and 500 g are taken', async () => {
     await tick();
 

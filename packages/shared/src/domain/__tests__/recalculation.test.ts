@@ -15,7 +15,7 @@ const recalculated = (need: Partial<Need> | null, lines: ReadonlyArray<TestLine>
 
 const unchanged = (...lines: Array<TestLine>) => ({ kept: lines, removed: [], added: null });
 
-describe('the worked examples of US-12', () => {
+describe('the worked examples of a changed plan', () => {
   it('keeps 500 g taken and adds 300 g when 800 g are needed', () => {
     expect(recalculated({ g: 800 }, [taken500])).toEqual({
       ...unchanged(taken500),
