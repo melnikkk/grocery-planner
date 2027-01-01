@@ -12,14 +12,14 @@ const toTaste: IngredientUse = { quantity: null, portions: 4, recipePortions: 4 
 
 describe('needOf', () => {
   it('scales by the portions to cook over the portions of the recipe', () => {
-    expect(needOf([use(500, 'g', 6, 4)])).toEqual({ g: 750, ml: null, pcs: null });
+    expect(needOf([use(500, 'g', 6, 4)])).toEqual({ g: 750, ml: null, pcs: null, pack: null });
   });
 
   it.each<[Array<IngredientUse>, number]>([
     [[use(1, 'kg'), use(200, 'g')], 1200],
     [[use(300, 'g', 4, 2), use(400, 'g', 6, 4)], 1200],
   ])('adds up compatible weights', (uses, grams) => {
-    expect(needOf(uses)).toEqual({ g: grams, ml: null, pcs: null });
+    expect(needOf(uses)).toEqual({ g: grams, ml: null, pcs: null, pack: null });
   });
 
   it('converts every volume unit to millilitres', () => {
@@ -27,20 +27,22 @@ describe('needOf', () => {
       g: null,
       ml: 1065,
       pcs: null,
+      pack: null,
     });
   });
 
   it('keeps incompatible units apart', () => {
-    expect(needOf([use(200, 'g'), use(2, 'pcs'), use(5, 'ml')])).toEqual({
+    expect(needOf([use(200, 'g'), use(2, 'pcs'), use(5, 'ml'), use(1, 'pack')])).toEqual({
       g: 200,
       ml: 5,
       pcs: 2,
+      pack: 1,
     });
   });
 
   it('is to taste without any amount, and shows only the amounts when there are some', () => {
-    expect(needOf([toTaste, toTaste])).toEqual({ g: null, ml: null, pcs: null });
-    expect(needOf([toTaste, use(5, 'g')])).toEqual({ g: 5, ml: null, pcs: null });
+    expect(needOf([toTaste, toTaste])).toEqual({ g: null, ml: null, pcs: null, pack: null });
+    expect(needOf([toTaste, use(5, 'g')])).toEqual({ g: 5, ml: null, pcs: null, pack: null });
   });
 
   it('rounds to 3 decimals only after summing', () => {

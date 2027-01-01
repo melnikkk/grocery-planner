@@ -1,4 +1,4 @@
-import type { Recipe } from '@grocery-planner/shared';
+import { quantityText, type Recipe } from '@grocery-planner/shared';
 
 export const RecipeDetails = ({ recipe }: { recipe: Recipe }) => (
   <div className="space-y-4 break-words">
@@ -10,7 +10,7 @@ export const RecipeDetails = ({ recipe }: { recipe: Recipe }) => (
           <li key={product.id} className="flex justify-between gap-3 py-3">
             <span className="min-w-0 break-words">{product.name}</span>
             <span className="shrink-0 text-muted-foreground">
-              {quantity === null ? 'to taste' : `${quantity.amount} ${quantity.unit}`}
+              {quantity === null ? 'to taste' : quantityText(quantity)}
             </span>
           </li>
         ))}

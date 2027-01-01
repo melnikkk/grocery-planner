@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, needText, partsText } from '../amount-text';
+import { amountText, needText, partsText, quantityText } from '../amount-text';
 import type { Need } from '../need';
 
-const need = (overrides: Partial<Need>): Need => ({ g: null, ml: null, pcs: null, ...overrides });
+const need = (overrides: Partial<Need>): Need => ({
+  g: null,
+  ml: null,
+  pcs: null,
+  pack: null,
+  ...overrides,
+});
+
+describe('quantityText', () => {
+  it.each([
+    [{ amount: 1.5, unit: 'kg' }, '1.5 kg'],
+    [{ amount: 2, unit: 'pcs' }, '2 pcs'],
+    [{ amount: 0.5, unit: 'pack' }, '0.5 pack'],
+    [{ amount: 1, unit: 'pack' }, '1 pack'],
+    [{ amount: 1.5, unit: 'pack' }, '1.5 packs'],
+  ] as const)('reads %o as %s', (quantity, text) => {
+    expect(quantityText(quantity)).toBe(text);
+  });
+});
 
 describe('needText', () => {
   it.each([
@@ -31,8 +49,13 @@ describe('needText', () => {
     expect(needText(need({ pcs: 2.001 }))).toBe('3 pcs');
   });
 
-  it('joins incompatible amounts, weight first and pieces last', () => {
-    expect(needText({ g: 200, ml: 15, pcs: 2 })).toBe('200 g + 15 ml + 2 pcs');
+  it('rounds packs up', () => {
+    expect(needText(need({ pack: 0.5 }))).toBe('1 pack');
+    expect(needText(need({ pack: 1.5 }))).toBe('2 packs');
+  });
+
+  it('joins incompatible amounts, weight first and packs last', () => {
+    expect(needText({ g: 200, ml: 15, pcs: 2, pack: 1 })).toBe('200 g + 15 ml + 2 pcs + 1 pack');
     expect(needText(need({ g: 200, pcs: 2 }))).toBe('200 g + 2 pcs');
   });
 

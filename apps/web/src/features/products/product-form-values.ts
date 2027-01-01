@@ -1,4 +1,4 @@
-import { productInputSchema, units, type Product } from '@grocery-planner/shared';
+import { canHavePackSize, productInputSchema, units, type Product } from '@grocery-planner/shared';
 import { z } from 'zod';
 import { toQuantity } from '@/shared/quantity';
 
@@ -20,7 +20,8 @@ export const productFormSchema = productFormValuesSchema
     ...values,
     storeId: storeId || null,
     brandNote: brandNote || null,
-    pack: toQuantity(pack),
+    // The pack size is hidden for a product counted in packs.
+    pack: canHavePackSize(values.unit) ? toQuantity(pack) : null,
   }))
   .pipe(productInputSchema);
 
@@ -42,7 +43,8 @@ export const toFormValues = (product: Product): ProductFormValues => ({
   buyOften: product.buyOften,
   pack: {
     amount: product.pack?.amount.toString() ?? '',
-    unit: product.pack?.unit ?? product.unit,
+    unit:
+      product.pack?.unit ?? (canHavePackSize(product.unit) ? product.unit : emptyProduct.pack.unit),
   },
   brandNote: product.brandNote ?? '',
 });

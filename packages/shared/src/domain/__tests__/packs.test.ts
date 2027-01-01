@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Need } from '../need';
 import { packsToBuy } from '../packs';
 
-const need = (overrides: Partial<Need>): Need => ({ g: null, ml: null, pcs: null, ...overrides });
+const need = (overrides: Partial<Need>): Need => ({
+  g: null,
+  ml: null,
+  pcs: null,
+  pack: null,
+  ...overrides,
+});
 
 describe('packsToBuy', () => {
   it.each([

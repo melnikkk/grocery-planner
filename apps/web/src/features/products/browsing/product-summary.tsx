@@ -1,4 +1,4 @@
-import type { Product, Store } from '@grocery-planner/shared';
+import { quantityText, type Product, type Store } from '@grocery-planner/shared';
 import { SpokenPause } from '@/shared/ui/spoken-pause';
 
 interface ProductSummaryProps {
@@ -13,7 +13,7 @@ export const ProductSummary = ({ product, stores }: ProductSummaryProps) => {
   const otherDetails = [
     product.buyFresh && 'Buy fresh',
     product.buyOften && 'Buy often',
-    product.pack !== null && `Pack ${product.pack.amount} ${product.pack.unit}`,
+    product.pack !== null && `Pack ${quantityText(product.pack)}`,
     product.brandNote,
   ].filter(Boolean);
 

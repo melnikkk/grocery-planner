@@ -288,17 +288,20 @@ export const listItems = pgTable(
     needG: neededAmount('need_g'),
     needMl: neededAmount('need_ml'),
     needPcs: neededAmount('need_pcs'),
+    needPack: neededAmount('need_pack'),
     customAmount: numeric('custom_amount', { precision: 12, scale: 3, mode: 'number' }),
     customUnit: unit('custom_unit'),
     status: lineStatus('status').default('open').notNull(),
     coveredG: neededAmount('covered_g'),
     coveredMl: neededAmount('covered_ml'),
     coveredPcs: neededAmount('covered_pcs'),
+    coveredPack: neededAmount('covered_pack'),
     isNeeded: boolean('is_needed').default(true).notNull(),
     isExtra: boolean('is_extra').default(false).notNull(),
     extraG: neededAmount('extra_g'),
     extraMl: neededAmount('extra_ml'),
     extraPcs: neededAmount('extra_pcs'),
+    extraPack: neededAmount('extra_pack'),
     group: listGroup('group').notNull(),
     storeId: uuid('store_id').references(() => stores.id),
     movedGroup: listGroup('moved_group'),
@@ -322,16 +325,16 @@ export const listItems = pgTable(
     ),
     check(
       'list_items_open_uncovered',
-      sql`${table.status} <> 'open' or num_nonnulls(${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}) = 0`,
+      sql`${table.status} <> 'open' or num_nonnulls(${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.coveredPack}) = 0`,
     ),
     check(
       'list_items_extra_amounts',
-      sql`${table.isExtra} or num_nonnulls(${table.extraG}, ${table.extraMl}, ${table.extraPcs}) = 0`,
+      sql`${table.isExtra} or num_nonnulls(${table.extraG}, ${table.extraMl}, ${table.extraPcs}, ${table.extraPack}) = 0`,
     ),
     // A one-off item has no product, so nothing calculated or copied from one.
     check(
       'list_items_one_off_fields',
-      sql`${table.productId} is not null or (${table.status} <> 'at_home' and ${table.isNeeded} and not ${table.isExtra} and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
+      sql`${table.productId} is not null or (${table.status} <> 'at_home' and ${table.isNeeded} and not ${table.isExtra} and num_nonnulls(${table.needG}, ${table.needMl}, ${table.needPcs}, ${table.needPack}, ${table.coveredG}, ${table.coveredMl}, ${table.coveredPcs}, ${table.coveredPack}, ${table.brandNote}, ${table.packAmount}, ${table.packUnit}) = 0)`,
     ),
     uniqueIndex('list_items_menu_product_open_unique')
       .on(table.menuId, table.productId)

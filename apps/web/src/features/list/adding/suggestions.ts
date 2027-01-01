@@ -1,4 +1,4 @@
-import type { Product, Store } from '@grocery-planner/shared';
+import { quantityText, type Product, type Store } from '@grocery-planner/shared';
 
 const comparable = (name: string): string => name.trim().toLocaleLowerCase();
 
@@ -37,7 +37,7 @@ export const suggestionDetails = (
 ): string =>
   [
     placeOf(product, stores),
-    product.pack !== null && `${product.pack.amount} ${product.pack.unit} pack`,
+    product.pack !== null && `${quantityText(product.pack)} pack`,
     onList && 'On the list',
   ]
     .filter(Boolean)

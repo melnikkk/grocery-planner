@@ -77,7 +77,7 @@ describe('adding several products to a list', () => {
 
     await addSeveral([soap, coffee, basil], { kind: 'store', storeId: aldi.id }).expect(204);
 
-    const extra = { g: null, ml: null, pcs: null };
+    const extra = { g: null, ml: null, pcs: null, pack: null };
     const added = { isNeeded: false, extra, status: 'open' };
     expect(await productLines()).toMatchObject([
       { ...added, productId: basil.id, group: { kind: 'fresh' } },

@@ -1,7 +1,7 @@
 import {
   coveredForMenu,
   noAmounts,
-  suggestedQuantity,
+  quantitiesOf,
   type Need,
   type Quantity,
 } from '@grocery-planner/shared';
@@ -23,10 +23,8 @@ import {
 import { ownLine } from './lines';
 
 // A one-off item holds one quantity, so an extra in several units needs one item for each.
-const quantitiesOf = (extra: Need): Array<Quantity | null> => {
-  const quantities = (['g', 'ml', 'pcs'] as const)
-    .map((unit) => suggestedQuantity({ ...noAmounts, [unit]: extra[unit] }))
-    .filter((quantity) => quantity !== null);
+const itemQuantitiesOf = (extra: Need): Array<Quantity | null> => {
+  const quantities = quantitiesOf(extra);
   return quantities.length === 0 ? [null] : quantities;
 };
 
@@ -56,7 +54,7 @@ const nothingFromAProduct = {
 
 // A menu part, which a deleted recipe can still ask for, stays a product line beside the items.
 const planLine = (line: LineRow, extra: Need) => {
-  const items = quantitiesOf(extra).map((quantity) => oneOffOf(line, quantity));
+  const items = itemQuantitiesOf(extra).map((quantity) => oneOffOf(line, quantity));
   if (line.isNeeded) {
     const covered = coveredForMenu({ covered: coveredOfRow(line), extra });
     return { changed: { ...extraColumns(null), ...coveredColumns(covered) }, added: items };

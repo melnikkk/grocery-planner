@@ -19,6 +19,7 @@ const needSchema = z.object({
   g: neededAmountSchema,
   ml: neededAmountSchema,
   pcs: neededAmountSchema,
+  pack: neededAmountSchema,
 });
 
 const lineFields = {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { areCompatibleUnits, units } from '../domain/units';
+import { areCompatibleUnits, canHavePackSize, units } from '../domain/units';
 import { nameSchema } from './name';
 import { optionalTextSchema } from './optional-text';
 import { quantitySchema } from './quantity';
@@ -14,11 +14,15 @@ export const productInputSchema = z
     pack: quantitySchema.nullable(),
     brandNote: optionalTextSchema(200, 'This note is too long'),
   })
-  .refine(({ unit, pack }) => pack === null || areCompatibleUnits(unit, pack.unit), {
-    path: ['pack', 'unit'],
-    error: 'Choose a pack unit that fits the usual unit',
-    when: ({ issues }) => issues.length === 0,
-  });
+  .refine(
+    ({ unit, pack }) =>
+      pack === null || (canHavePackSize(unit) && areCompatibleUnits(unit, pack.unit)),
+    {
+      path: ['pack', 'unit'],
+      error: 'Choose a pack unit that fits the usual unit',
+      when: ({ issues }) => issues.length === 0,
+    },
+  );
 
 export type ProductInput = z.output<typeof productInputSchema>;
 

@@ -64,7 +64,8 @@ afterAll(async () => {
 
 const grams = (amount: number) => ({ amount, unit: 'g' });
 const pieces = (amount: number) => ({ amount, unit: 'pcs' });
-const g = (amount: number | null) => ({ g: amount, ml: null, pcs: null });
+const packs = (amount: number) => ({ amount, unit: 'pack' });
+const g = (amount: number | null) => ({ g: amount, ml: null, pcs: null, pack: null });
 const nothing = g(null);
 
 const postItem = (body: object, agent: Agent = ana, menu = menuId) =>
@@ -514,7 +515,10 @@ describe('saving a one-off item to Products', () => {
 
     const more = await addedExtra(eggs, pieces(2));
 
-    expect(more).toMatchObject({ status: 'open', extra: { g: null, ml: null, pcs: 1.5 } });
+    expect(more).toMatchObject({
+      status: 'open',
+      extra: { g: null, ml: null, pcs: 1.5, pack: null },
+    });
   });
 
   it('adds the amount of an open item to the open line of the product', async () => {
@@ -579,17 +583,18 @@ describe('deleting a product that has extras', () => {
     ]);
   });
 
-  it('gives an extra in two units one item for each', async () => {
+  it('gives an extra in several units one item for each', async () => {
     const oil = await addedProduct(ana, { name: 'Oil' });
     await addedExtra(oil, grams(100));
     await addedExtra(oil, pieces(2));
+    await addedExtra(oil, packs(1));
 
     await deleteProduct(oil);
 
     const items = await linesNamed('Oil');
     const quantities = items.map((item) => item.kind === 'one_off' && item.quantity);
-    expect(quantities).toHaveLength(2);
-    expect(quantities).toEqual(expect.arrayContaining([grams(100), pieces(2)]));
+    expect(quantities).toHaveLength(3);
+    expect(quantities).toEqual(expect.arrayContaining([grams(100), pieces(2), packs(1)]));
   });
 
   it('keeps the menu part of a deleted recipe beside the one-off item', async () => {

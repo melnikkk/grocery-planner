@@ -64,6 +64,10 @@ describe('what a taken line covers', () => {
     );
   });
 
+  it('rounds a product counted in packs up', () => {
+    expect(coveredBy('taken', line({ pack: 1.5 }))).toEqual(amounts({ pack: 2 }));
+  });
+
   it('adds no pack for floating point noise', () => {
     const pack: Quantity = { amount: 0.1, unit: 'g' };
 

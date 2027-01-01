@@ -13,11 +13,15 @@ const measureText = (amount: number, unit: 'g' | 'ml', largeUnit: 'kg' | 'l'): s
   return shown < 1000 ? `${shown} ${unit}` : `${toHundredths(amount / 1000)} ${largeUnit}`;
 };
 
-export const needText = ({ g, ml, pcs }: Need): string | null => {
+export const quantityText = ({ amount, unit }: Quantity): string =>
+  `${amount} ${unit === 'pack' && amount > 1 ? 'packs' : unit}`;
+
+export const needText = ({ g, ml, pcs, pack }: Need): string | null => {
   const parts = [
     g === null ? null : measureText(g, 'g', 'kg'),
     ml === null ? null : measureText(ml, 'ml', 'l'),
     pcs === null ? null : `${Math.ceil(pcs)} pcs`,
+    pack === null ? null : quantityText({ amount: Math.ceil(pack), unit: 'pack' }),
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : parts.join(' + ');
 };
@@ -33,7 +37,7 @@ export const amountText = ({ need, pack }: ShownAmount): string | null => {
   const count = pack === null ? null : packsToBuy(need, pack);
   return amount === null || pack === null || count === null
     ? amount
-    : `${amount} (${count} × ${pack.amount} ${pack.unit})`;
+    : `${amount} (${count} × ${quantityText(pack)})`;
 };
 
 // Both parts of a line, for example "20 g menu + 250 g extra". Null unless both have amounts.

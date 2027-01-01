@@ -1,6 +1,12 @@
-import type { Product, ProductInput, Store } from '@grocery-planner/shared';
+import {
+  canHavePackSize,
+  packSizeUnits,
+  type Product,
+  type ProductInput,
+  type Store,
+} from '@grocery-planner/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/shared/ui/button';
 import { ErrorMessage } from '@/shared/ui/error-message';
 import { Field } from '@/shared/ui/field';
@@ -27,6 +33,7 @@ export const ProductForm = ({
   onCancel,
 }: ProductFormProps) => {
   const {
+    control: formControl,
     register,
     handleSubmit,
     setError,
@@ -35,6 +42,8 @@ export const ProductForm = ({
     resolver: zodResolver(productFormSchema),
     defaultValues: initialValues,
   });
+
+  const showsPackSize = canHavePackSize(useWatch({ control: formControl, name: 'unit' }));
 
   const submit = handleSubmit(async (input) => {
     // The chosen store can be deleted while the form is open. The field then shows "No store".
@@ -74,25 +83,27 @@ export const ProductForm = ({
         <ProductSwitch {...register('buyFresh')}>Buy fresh, on small trips nearby</ProductSwitch>
         <ProductSwitch {...register('buyOften')}>Buy often, to add again quickly</ProductSwitch>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Pack size (optional)" error={errors.pack?.amount?.message}>
-          {(control) => (
-            <Input
-              inputMode="decimal"
-              autoComplete="off"
-              {...control}
-              {...register('pack.amount')}
-            />
-          )}
-        </Field>
-        <Field label="Pack unit" error={errors.pack?.unit?.message}>
-          {(control) => (
-            <Select {...control} {...register('pack.unit')}>
-              <UnitOptions />
-            </Select>
-          )}
-        </Field>
-      </div>
+      {showsPackSize && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Pack size (optional)" error={errors.pack?.amount?.message}>
+            {(control) => (
+              <Input
+                inputMode="decimal"
+                autoComplete="off"
+                {...control}
+                {...register('pack.amount')}
+              />
+            )}
+          </Field>
+          <Field label="Pack unit" error={errors.pack?.unit?.message}>
+            {(control) => (
+              <Select {...control} {...register('pack.unit')}>
+                <UnitOptions offered={packSizeUnits} />
+              </Select>
+            )}
+          </Field>
+        </div>
+      )}
       <Field
         label="Brand note (optional)"
         hint="For example “Caputo, blue pack”."
