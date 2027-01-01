@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ShoppingListLink } from '@/features/list/components/shopping-list-link';
 import { formatDateRange } from '@/features/menus/calendar-days';
 import { MenuActions } from '@/features/menus/manage/menu-actions';
@@ -11,6 +11,7 @@ import { useRecipes } from '@/features/recipes/queries';
 import { FoodWarningsNotice } from '@/features/restrictions/warnings/food-warnings-notice';
 import { isMissingRecord } from '@/shared/api/missing-record';
 import { ActionsButton } from '@/shared/ui/actions-button';
+import { BackLink } from '@/shared/ui/back-link';
 import { ErrorMessage } from '@/shared/ui/error-message';
 import { PageHeader } from '@/shared/ui/page-header';
 import { QueryContent } from '@/shared/ui/query-content';
@@ -29,10 +30,11 @@ export const MenuPage = () => {
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-6">
-      <Link to="/menus" className="inline-flex min-h-11 items-center underline underline-offset-4">
-        Back to menus
-      </Link>
-      <PageHeader title={title} headingRef={headingRef}>
+      <PageHeader
+        title={title}
+        headingRef={headingRef}
+        back={<BackLink to="/menus" label="Back to menus" />}
+      >
         {menu.data !== undefined && !missing && (
           <ActionsButton label={`More actions for ${formatDateRange(menu.data)}`}>
             {(close) => (

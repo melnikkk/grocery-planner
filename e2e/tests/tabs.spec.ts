@@ -82,9 +82,18 @@ test('the household opens from its circle and passes the accessibility check', a
   await circle.click();
   await expect(page).toHaveURL(/\/household$/);
   await expect(page).toHaveTitle('Household | Grocery Planner');
-  await expect(page.getByRole('heading', { name: 'Alder household' })).toBeVisible();
+  const heading = page.getByRole('heading', { name: 'Alder household' });
+  await expect(heading).toBeVisible();
   await expectNoAccessibilityViolations(page);
-  await page.getByRole('link', { name: 'Back to menus' }).click();
+  const back = page.getByRole('link', { name: 'Back to menus' });
+  const backBox = await back.boundingBox();
+  const headingBox = await heading.boundingBox();
+  expect(backBox?.height).toBeGreaterThanOrEqual(44);
+  expect((backBox?.y ?? Number.NaN) + (backBox?.height ?? 0) / 2).toBeCloseTo(
+    (headingBox?.y ?? Number.NaN) + (headingBox?.height ?? 0) / 2,
+    0,
+  );
+  await back.click();
   await expect(page).toHaveURL(/\/menus$/);
 });
 
