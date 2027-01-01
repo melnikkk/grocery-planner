@@ -35,6 +35,8 @@ describe('productInputSchema', () => {
     ['g', 'ml'],
     ['ml', 'kg'],
     ['pcs', 'g'],
+    ['pack', 'g'],
+    ['pack', 'pack'],
   ])('refuses a product in %s with a pack in %s', (unit, packUnit) => {
     expect(problemsOf({ unit, pack: { amount: 1, unit: packUnit } })).toEqual(['pack.unit']);
   });

@@ -3,7 +3,7 @@ import type { CountedLine, LineParts } from './line-parts';
 import type { lineStatuses } from './line-status';
 import { eachDimension, largerNeed, missingNeed, noAmounts, type Need } from './need';
 import { packsToBuy } from './packs';
-import type { Quantity } from './units';
+import { isCountedUnit, type Quantity } from './units';
 
 type CoveringStatus = Exclude<(typeof lineStatuses)[number], 'open'>;
 
@@ -36,6 +36,6 @@ export const coveredBy = (status: CoveringStatus, before: CoveredLine): Need => 
   const held = largerNeed(asked, boughtInPacks(line));
   return eachDimension((unit) => {
     const amount = held[unit];
-    return amount === null || unit !== 'pcs' ? amount : Math.ceil(amount);
+    return amount === null || !isCountedUnit(unit) ? amount : Math.ceil(amount);
   });
 };

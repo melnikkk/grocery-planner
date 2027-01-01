@@ -441,8 +441,15 @@ describe('ticking a line', () => {
 
     expect(await linesOf(ana, menuId)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id, status: 'taken', need: { g: 500, ml: null, pcs: null } }),
-        expect.objectContaining({ status: 'open', need: { g: 300, ml: null, pcs: null } }),
+        expect.objectContaining({
+          id,
+          status: 'taken',
+          need: { g: 500, ml: null, pcs: null, pack: null },
+        }),
+        expect.objectContaining({
+          status: 'open',
+          need: { g: 300, ml: null, pcs: null, pack: null },
+        }),
       ]),
     );
   });

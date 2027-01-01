@@ -85,7 +85,7 @@ describe('adding a new name and saving it to Products', () => {
       productId: product.id,
       group: { kind: 'store', store: { id: lidl.id } },
       isNeeded: false,
-      extra: { g: null, ml: null, pcs: null },
+      extra: { g: null, ml: null, pcs: null, pack: null },
     });
     expect(await linesOf(ana, menuId)).toEqual([line]);
   });
@@ -94,7 +94,7 @@ describe('adding a new name and saving it to Products', () => {
     const line = await added('Flour', grams(500));
 
     expect(await onlyProduct()).toMatchObject({ unit: 'g', storeId: null });
-    expect(asProductLine(line).extra).toEqual({ g: 500, ml: null, pcs: null });
+    expect(asProductLine(line).extra).toEqual({ g: 500, ml: null, pcs: null, pack: null });
   });
 
   it('keeps a line in Buy fresh without marking the product fresh', async () => {
@@ -125,7 +125,7 @@ describe('adding a new name and saving it to Products', () => {
     const second = await added('butter', grams(250));
 
     expect(second.id).toBe(first.id);
-    expect(asProductLine(second).extra).toEqual({ g: 350, ml: null, pcs: null });
+    expect(asProductLine(second).extra).toEqual({ g: 350, ml: null, pcs: null, pack: null });
     expect(await linesOf(ana, menuId)).toHaveLength(1);
   });
 

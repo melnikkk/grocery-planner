@@ -26,7 +26,7 @@ const coffee = product(1, 'Coffee', { pack: { amount: 250, unit: 'g' }, brandNot
 const filters = product(2, 'Coffee filters', { storeId: null });
 const basil = product(3, 'Basil', { buyFresh: true });
 
-const noAmount = { g: null, ml: null, pcs: null };
+const noAmount = { g: null, ml: null, pcs: null, pack: null };
 const coffeeLine = productLine(1, 'Coffee', {}, { isNeeded: false, extra: noAmount });
 const napkins = product(4, 'Napkins', { unit: 'pcs', storeId: null });
 

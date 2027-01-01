@@ -3,27 +3,41 @@ import type { listItems } from '../../db/schema';
 
 export type LineRow = typeof listItems.$inferSelect;
 
-export const needOfRow = ({ needG, needMl, needPcs }: LineRow): Need => ({
+export const needOfRow = ({ needG, needMl, needPcs, needPack }: LineRow): Need => ({
   g: needG,
   ml: needMl,
   pcs: needPcs,
+  pack: needPack,
 });
 
-export const coveredOfRow = ({ coveredG, coveredMl, coveredPcs }: LineRow): Need => ({
+export const coveredOfRow = ({ coveredG, coveredMl, coveredPcs, coveredPack }: LineRow): Need => ({
   g: coveredG,
   ml: coveredMl,
   pcs: coveredPcs,
+  pack: coveredPack,
 });
 
-export const extraOfRow = ({ isExtra, extraG, extraMl, extraPcs }: LineRow): Need | null =>
-  isExtra ? { g: extraG, ml: extraMl, pcs: extraPcs } : null;
+export const extraOfRow = ({
+  isExtra,
+  extraG,
+  extraMl,
+  extraPcs,
+  extraPack,
+}: LineRow): Need | null =>
+  isExtra ? { g: extraG, ml: extraMl, pcs: extraPcs, pack: extraPack } : null;
 
-export const needColumns = ({ g, ml, pcs }: Need) => ({ needG: g, needMl: ml, needPcs: pcs });
+export const needColumns = ({ g, ml, pcs, pack }: Need) => ({
+  needG: g,
+  needMl: ml,
+  needPcs: pcs,
+  needPack: pack,
+});
 
-export const coveredColumns = ({ g, ml, pcs }: Need) => ({
+export const coveredColumns = ({ g, ml, pcs, pack }: Need) => ({
   coveredG: g,
   coveredMl: ml,
   coveredPcs: pcs,
+  coveredPack: pack,
 });
 
 export const extraColumns = (extra: Need | null) => ({
@@ -31,6 +45,7 @@ export const extraColumns = (extra: Need | null) => ({
   extraG: extra?.g ?? null,
   extraMl: extra?.ml ?? null,
   extraPcs: extra?.pcs ?? null,
+  extraPack: extra?.pack ?? null,
 });
 
 export const customQuantityOf = ({ customAmount, customUnit }: LineRow): Quantity | null =>

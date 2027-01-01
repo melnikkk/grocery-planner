@@ -6,17 +6,19 @@
 
 ## Units
 
-Amounts are entered in any unit and calculated in three base units, called dimensions here:
+Amounts are entered in any unit and calculated in four base units, called dimensions here:
 
 | Dimension | Base unit | Conversions                                 |
 | --------- | --------- | ------------------------------------------- |
 | Weight    | g         | 1 kg = 1000 g                               |
 | Volume    | ml        | 1 l = 1000 ml, 1 tsp = 5 ml, 1 tbsp = 15 ml |
 | Pieces    | pcs       | none                                        |
+| Packs     | pack      | none                                        |
 
+- The `pack` unit counts packs of any weight. It is not the pack size of a product, and the two are never converted into each other.
 - A `Need` has one amount for each dimension. All empty means "to taste".
 - Round to 3 decimals after summing and before counting packs, so that floating-point noise never adds a pack. A positive amount never becomes zero.
-- Round for display only in `amount-text.ts`: whole g and ml from 10, up to 2 decimals below that and for kg and l, and pieces up.
+- Round for display only in `amount-text.ts`: whole g and ml from 10, up to 2 decimals below that and for kg and l, and pieces and packs up.
 
 ## Lines are stored, not calculated on read
 
@@ -39,8 +41,8 @@ A line of a product has up to two parts: what the menu needs, and an extra. It c
 
 Saved when a line is taken or marked at home, and cleared when it is reopened. This is how lowering and raising a need never asks for something twice.
 
-- **At home:** the larger of the need and the manual amount, plus the extra. Packs do not count.
-- **Taken:** the same, or what the packs bought hold if that is more. Pieces are rounded up.
+- **At home:** the larger of the need and the manual amount, plus the extra. What a pack size would add does not count.
+- **Taken:** the same, or what the packs bought hold if that is more. Pieces and packs are rounded up.
 
 The larger amount is chosen for each dimension apart. A line that switches directly between taken and at home never covers less than before.
 

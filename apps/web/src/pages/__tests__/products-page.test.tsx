@@ -402,6 +402,34 @@ describe('editing a product', () => {
     expect(writes).toEqual([{ request: `PUT /api/products/${id}`, body: fields }]);
   });
 
+  it('has no pack size for a product counted in packs', async () => {
+    answerWrite = () => json(200, flour);
+    await renderPage();
+    const dialog = openProduct('Pizza flour');
+
+    fill(dialog, 'Usual unit', 'pack');
+    expect(dialog.queryByLabelText('Pack size (optional)')).toBeNull();
+    expect(dialog.queryByLabelText('Pack unit')).toBeNull();
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ unit: 'pack', pack: null });
+  });
+
+  it('can give a product counted in packs another unit and a pack size', async () => {
+    products = [{ ...flour, unit: 'pack', pack: null }];
+    answerWrite = () => json(200, flour);
+    await renderPage();
+    const dialog = openProduct('Pizza flour');
+
+    fill(dialog, 'Usual unit', 'g');
+    fill(dialog, 'Pack size (optional)', '500');
+    save(dialog);
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ unit: 'g', pack: { amount: 500, unit: 'g' } });
+  });
+
   it('clears the pack size when it is emptied', async () => {
     answerWrite = () => json(200, flour);
     await renderPage();

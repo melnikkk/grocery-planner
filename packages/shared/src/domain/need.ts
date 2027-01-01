@@ -4,16 +4,17 @@ import { toBaseUnit, type BaseUnit, type Quantity } from './units';
 // How much of one product is needed. All null means "to taste".
 export type Need = Record<BaseUnit, number | null>;
 
-export const noAmounts: Need = { g: null, ml: null, pcs: null };
+export const noAmounts: Need = { g: null, ml: null, pcs: null, pack: null };
 
 export const eachDimension = (amountOf: (unit: BaseUnit) => number | null): Need => ({
   g: amountOf('g'),
   ml: amountOf('ml'),
   pcs: amountOf('pcs'),
+  pack: amountOf('pack'),
 });
 
-export const hasAmounts = ({ g, ml, pcs }: Need): boolean =>
-  g !== null || ml !== null || pcs !== null;
+export const hasAmounts = ({ g, ml, pcs, pack }: Need): boolean =>
+  g !== null || ml !== null || pcs !== null || pack !== null;
 
 export interface IngredientUse {
   quantity: Quantity | null;

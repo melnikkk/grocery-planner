@@ -11,7 +11,7 @@ const line = (name: string, group: ProductLine['group']): ProductLine => ({
   extra: null,
   brandNote: null,
   pack: null,
-  need: { g: null, ml: null, pcs: null },
+  need: { g: null, ml: null, pcs: null, pack: null },
   customQuantity: null,
   status: 'open',
   group,

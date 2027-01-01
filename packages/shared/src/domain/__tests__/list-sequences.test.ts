@@ -33,7 +33,9 @@ const randomNeed = (random: Random): Need | null =>
 
 const randomQuantity = (random: Random): Quantity | null => {
   const amount = randomAmount(random);
-  return amount === null ? null : { amount, unit: (['g', 'ml', 'pcs'] as const)[random(3)]! };
+  return amount === null
+    ? null
+    : { amount, unit: (['g', 'ml', 'pcs', 'pack'] as const)[random(4)]! };
 };
 
 const totalExtra = (lines: ReadonlyArray<TestLine>): Need =>
@@ -120,7 +122,7 @@ const assertCovers = (need: Need | null, lines: ReadonlyArray<TestLine>): void =
   }
   const covered = summedNeed(lines.map(coveredForMenu));
   const openNeed = summedNeed(open.map((line) => line.need));
-  for (const unit of ['g', 'ml', 'pcs'] as const) {
+  for (const unit of ['g', 'ml', 'pcs', 'pack'] as const) {
     const needed = need[unit] ?? 0;
     const held = covered[unit] ?? 0;
     expect(held + (openNeed[unit] ?? 0)).toBeGreaterThanOrEqual(needed - 1e-9);

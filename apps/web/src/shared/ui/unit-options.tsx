@@ -1,7 +1,11 @@
-import { units } from '@grocery-planner/shared';
+import { units, type Unit } from '@grocery-planner/shared';
 
-export const UnitOptions = () =>
-  units.map((unit) => (
+interface UnitOptionsProps {
+  offered?: ReadonlyArray<Unit>;
+}
+
+export const UnitOptions = ({ offered = units }: UnitOptionsProps) =>
+  offered.map((unit) => (
     <option key={unit} value={unit}>
       {unit}
     </option>

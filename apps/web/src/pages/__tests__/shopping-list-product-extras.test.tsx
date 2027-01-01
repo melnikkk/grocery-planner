@@ -21,8 +21,8 @@ import {
   unfoldAtHome,
 } from '@/test-support/shopping-list';
 
-const grams = (g: number) => ({ g, ml: null, pcs: null });
-const noAmount = { g: null, ml: null, pcs: null };
+const grams = (g: number) => ({ g, ml: null, pcs: null, pack: null });
+const noAmount = { g: null, ml: null, pcs: null, pack: null };
 
 const butter = product(1, 'Butter');
 const menuButter = productLine(1, 'Butter', { g: 20 });
@@ -307,7 +307,7 @@ describe('the actions of a line with an extra', () => {
   });
 
   it('starts empty for an extra in two units', async () => {
-    serveButter({ ...bothButter, extra: { g: 250, ml: null, pcs: 1 } });
+    serveButter({ ...bothButter, extra: { g: 250, ml: null, pcs: 1, pack: null } });
     await openShoppingList();
     await openActions();
 
@@ -393,7 +393,7 @@ describe('saving a one-off item to Products', () => {
     3,
     'Soap',
     {},
-    { id: soap.id, isNeeded: false, extra: { g: null, ml: null, pcs: 2 } },
+    { id: soap.id, isNeeded: false, extra: { g: null, ml: null, pcs: 2, pack: null } },
   );
 
   beforeEach(() => {
@@ -416,7 +416,12 @@ describe('saving a one-off item to Products', () => {
   });
 
   it('says when the item was joined with the line of the product', async () => {
-    const listed = productLine(4, 'Soap', { pcs: 1 }, { extra: { g: null, ml: null, pcs: 2 } });
+    const listed = productLine(
+      4,
+      'Soap',
+      { pcs: 1 },
+      { extra: { g: null, ml: null, pcs: 2, pack: null } },
+    );
     listServer.lines = [soap, { ...listed, extra: null }];
     listServer.answerWrite = () => {
       listServer.lines = [listed];

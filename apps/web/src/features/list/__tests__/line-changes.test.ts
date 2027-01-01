@@ -18,7 +18,7 @@ const line: ProductLine = {
   extra: null,
   brandNote: null,
   pack: null,
-  need: { g: null, ml: 750, pcs: null },
+  need: { g: null, ml: 750, pcs: null, pack: null },
   customQuantity: null,
   status: 'open',
   group: { kind: 'any' },

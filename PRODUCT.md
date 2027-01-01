@@ -62,8 +62,8 @@ Four tabs: **Menus**, **Shopping**, **Recipes** and **Products**. Stores open fr
 
 - Names of stores, and of products, are unique within the household, ignoring letter case.
 - Deleting a store warns how many products use it. They then have no store, and its list lines move to "Any store".
-- A product needs only a name and a unit: g, kg, ml, l, tsp, tbsp or pcs.
-- A product can have one usual store, a pack size in a unit that fits its own, and a brand note. Brands are a note, not separate products.
+- A product needs only a name and a unit: g, kg, ml, l, tsp, tbsp, pcs or pack. Pack is for what is bought by the pack whatever it weighs, such as gnocchi.
+- A product can have one usual store, a pack size in a unit that fits its own, and a brand note. A product counted in packs has no pack size. Brands are a note, not separate products.
 - **Buy fresh** puts a product in its own group on lists, for small trips nearby, whatever its store is.
 - **Buy often** offers a product for adding again. It never adds anything by itself.
 - What cannot replace each other is separate: "Pizza flour" and "Regular flour" are two products and are never combined.
@@ -96,9 +96,9 @@ A new household starts with its own copy of the 120 [starter products](docs/STAR
 ### What it contains
 
 - Amounts scale with portions: amount × portions to cook ÷ portions of the recipe.
-- The same product is added up over all dishes, converting between units that fit: g and kg; ml, l, tsp (5 ml) and tbsp (15 ml); pcs.
+- The same product is added up over all dishes, converting between units that fit: g and kg; ml, l, tsp (5 ml) and tbsp (15 ml); pcs; pack.
 - Amounts that do not fit stay apart on one line: "200 g + 2 pcs". A product needed only "to taste" has no amount.
-- 1000 g and 1000 ml or more read as kg and l. Pieces are rounded up.
+- 1000 g and 1000 ml or more read as kg and l. Pieces and packs are rounded up.
 - With a pack size, the line also shows the packs to buy, rounded up. Amounts in a unit that does not fit the pack are not counted in packs.
 - Lines are grouped by usual store, then "Buy fresh", then "Any store" for products without a store.
 

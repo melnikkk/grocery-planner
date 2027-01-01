@@ -49,6 +49,7 @@ const need = (amounts: Partial<ProductLine['need']>): ProductLine['need'] => ({
   g: null,
   ml: null,
   pcs: null,
+  pack: null,
   ...amounts,
 });
 
@@ -176,6 +177,24 @@ describe('GET /api/menus/:id/list', () => {
     const lines = await listOf(menuId);
 
     expect(lines.map((line) => line.need)).toEqual([need({ g: 1500, pcs: 2 })]);
+  });
+
+  it('adds up packs, apart from a weight of the same product', async () => {
+    const gnocchi = await addedProduct(ana, { name: 'Gnocchi', unit: 'pack' });
+    const baked = await addedRecipe(ana, 'Baked', 2, [[gnocchi, 1, 'pack']]);
+    const soup = await addedRecipe(ana, 'Soup', 1, [[gnocchi, 200, 'g']]);
+    const menuId = await addedMenuId(ana);
+    await addedDishId(ana, menuId, baked);
+    await addedDishId(ana, menuId, baked, 1);
+    await addedDishId(ana, menuId, soup);
+
+    const lines = await listOf(menuId);
+
+    expect(lines.map((line) => line.need)).toEqual([need({ g: 200, pack: 1.5 })]);
+
+    await addedDishId(ana, menuId, baked);
+
+    expect((await listOf(menuId)).map((line) => line.need)).toEqual([need({ g: 200, pack: 2.5 })]);
   });
 
   it('saves a recipe and a list with a huge amount', async () => {

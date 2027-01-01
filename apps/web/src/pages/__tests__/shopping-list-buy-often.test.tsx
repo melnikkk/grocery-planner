@@ -21,7 +21,7 @@ const soap = product(3, 'Soap', { buyOften: true, storeId: null });
 const flour = product(4, 'Flour');
 
 const coffeeLine = productLine(1, 'Coffee', {});
-const noAmount = { g: null, ml: null, pcs: null };
+const noAmount = { g: null, ml: null, pcs: null, pack: null };
 const flourExtra = productLine(4, 'Flour', {}, { isNeeded: false, extra: noAmount });
 
 const saved = (): Response => new Response(null, { status: 204 });

@@ -42,7 +42,7 @@ export const productLine = (
   extra: null,
   brandNote: null,
   pack: null,
-  need: { g: null, ml: null, pcs: null, ...need },
+  need: { g: null, ml: null, pcs: null, pack: null, ...need },
   customQuantity: null,
   status: 'open',
   group: storeA,

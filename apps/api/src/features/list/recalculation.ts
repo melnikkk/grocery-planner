@@ -13,6 +13,7 @@ import {
 } from '../../db/schema';
 import { inSequence } from '../../platform/in-sequence';
 import { announceLists } from './announce-lists';
+import type { needColumns } from './line-amounts';
 import { menusWithLines } from './lines';
 import { endReturnedMoves } from './moves';
 import { planLines } from './plan-lines';
@@ -88,6 +89,14 @@ const selectProducts = (
 
 const proposed = (column: PgColumn): SQL => sql`excluded.${sql.identifier(column.name)}`;
 
+// Typed by the columns of a need, so that none can be left out.
+const proposedNeed: Record<keyof ReturnType<typeof needColumns>, SQL> = {
+  needG: proposed(listItems.needG),
+  needMl: proposed(listItems.needMl),
+  needPcs: proposed(listItems.needPcs),
+  needPack: proposed(listItems.needPack),
+};
+
 // An existing line is updated in place, so that it keeps its ID and what a member changed.
 const saveLines = async (
   transaction: Transaction,
@@ -103,9 +112,7 @@ const saveLines = async (
         brandNote: proposed(listItems.brandNote),
         packAmount: proposed(listItems.packAmount),
         packUnit: proposed(listItems.packUnit),
-        needG: proposed(listItems.needG),
-        needMl: proposed(listItems.needMl),
-        needPcs: proposed(listItems.needPcs),
+        ...proposedNeed,
         isNeeded: proposed(listItems.isNeeded),
         group: proposed(listItems.group),
         storeId: proposed(listItems.storeId),
