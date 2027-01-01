@@ -36,7 +36,7 @@ export const MenuSwitcher = ({
       <DialogTrigger
         variant="ghost"
         aria-haspopup="dialog"
-        className="h-auto min-h-11 max-w-full justify-start px-0 text-left text-2xl font-semibold whitespace-normal"
+        className="h-auto min-h-11 max-w-full justify-start text-left text-2xl font-semibold whitespace-normal"
         onClick={() => {
           setChoosing(true);
         }}

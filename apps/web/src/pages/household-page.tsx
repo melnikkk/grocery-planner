@@ -4,8 +4,10 @@ import { useSignOutAction } from '@/auth/use-sign-out-action';
 import { MembersSection } from '@/features/members/components/members-section';
 import { LookSection } from '@/features/theme/components/look-section';
 import { usePageTitle } from '@/shared/hooks/use-page-title';
+import { BackLink } from '@/shared/ui/back-link';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { ErrorMessage } from '@/shared/ui/error-message';
+import { PageHeader } from '@/shared/ui/page-header';
 
 export const HouseholdPage = () => {
   usePageTitle('Household');
@@ -14,15 +16,7 @@ export const HouseholdPage = () => {
 
   return (
     <main className="mx-auto max-w-xl space-y-8 p-6">
-      <div className="space-y-1">
-        <Link
-          to="/menus"
-          className="inline-flex min-h-11 items-center underline underline-offset-4"
-        >
-          Back to menus
-        </Link>
-        <h1 className="text-2xl font-semibold break-words">{me.household.name}</h1>
-      </div>
+      <PageHeader title={me.household.name} back={<BackLink to="/menus" label="Back to menus" />} />
       <MembersSection />
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Food</h2>
